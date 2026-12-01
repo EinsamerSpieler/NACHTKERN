@@ -64,7 +64,17 @@ elseif(CASE STREQUAL "bench")
   string(JSON p50 GET "${out}" p50_ms)
   string(JSON p95 GET "${out}" p95_ms)
   string(JSON measurement GET "${out}" measurement)
-  if(NOT count EQUAL 8 OR NOT warmup EQUAL 2 OR p50 LESS_EQUAL 0 OR p95 LESS p50 OR
+  foreach(series caller_cpu_ms after_end_frame_until_completion_ms gpu_execution_ms)
+    string(JSON sample_count LENGTH "${out}" "${series}")
+    if(NOT sample_count EQUAL count)
+      message(FATAL_ERROR "Benchmark series ${series} is not aligned with frame samples")
+    endif()
+  endforeach()
+  string(JSON fastest GET "${out}" min_ms)
+  string(JSON slowest GET "${out}" max_ms)
+  string(JSON throughput GET "${out}" throughput_fps)
+  if(NOT count EQUAL 8 OR NOT warmup EQUAL 2 OR fastest LESS_EQUAL 0 OR
+      fastest GREATER p50 OR p95 GREATER slowest OR throughput LESS_EQUAL 0 OR p95 LESS p50 OR
       NOT measurement STREQUAL "cpu_wall_ms_submit_and_wait")
     message(FATAL_ERROR "Incomplete benchmark report")
   endif()

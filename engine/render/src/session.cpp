@@ -42,6 +42,8 @@
 #include <memory>
 #include <string>
 #include <thread>
+#include <ctime>
+#include <map>
 #include <vector>
 
 namespace nk::render {
@@ -124,7 +126,7 @@ public:
     explicit RenderSession(bool windowed) : platform_(windowed) {}
     ~RenderSession();
 
-    [[nodiscard]] bool open(bool debug_triangle = true);
+    [[nodiscard]] bool open(bool debug_triangle = true, bool descent = false);
     [[nodiscard]] world::Result<std::vector<asset::AssetInfo>> attach(const world::Scene& scene);
     void set_camera(const world::Camera& settings, const world::CameraPose& pose);
     [[nodiscard]] bool set_output(SDL_Window* window, Extent extent);
@@ -132,6 +134,9 @@ public:
     [[nodiscard]] bool wait();
     [[nodiscard]] unsigned presented_frames() const { return platform_.presented_frames(); }
     [[nodiscard]] nlohmann::json device_info() const { return device_; }
+
+    auto frame_history() const { return renderer_->getFrameInfoHistory(renderer_->getMaxFrameHistorySize()); }
+    nlohmann::json memory_budget() const;
 
 private:
     VulkanPlatform platform_;
@@ -188,11 +193,20 @@ RenderSession::~RenderSession() {
     engine_.reset();
 }
 
-bool RenderSession::open(bool debug_triangle) {
+bool RenderSession::open(bool debug_triangle, bool descent) {
+    filament::Engine::Config config;
+    if (descent) {
+        config.commandBufferSizeMB = 192;
+        config.minCommandBufferSizeMB = 32;
+        config.perRenderPassArenaSizeMB = 64;
+        config.perFrameCommandsSizeMB = 24;
+        config.driverHandleArenaSizeMB = 64;
+    }
     debug_triangle_ = debug_triangle;
     engine_.reset(filament::Engine::Builder()
         .backend(filament::Engine::Backend::VULKAN)
         .platform(&platform_)
+        .config(descent ? &config : nullptr)
         .build());
     if (!engine_ || engine_->getBackend() != filament::Engine::Backend::VULKAN) {
         return report_error("Filament Vulkan initialization failed");
@@ -206,6 +220,16 @@ bool RenderSession::open(bool debug_triangle) {
     }
     device_ = {{"backend", "Vulkan"}, {"device", gpu.deviceName}, {"vendor_id", gpu.vendorID},
         {"device_id", gpu.deviceID}, {"driver_version_raw", gpu.driverVersion}, {"vulkan_api_raw", gpu.apiVersion}};
+    if (gpu.apiVersion >= VK_API_VERSION_1_2 && bluevk::vkGetPhysicalDeviceProperties2) {
+        VkPhysicalDeviceDriverProperties driver{};
+        driver.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES;
+        VkPhysicalDeviceProperties2 properties{};
+        properties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+        properties.pNext = &driver;
+        bluevk::vkGetPhysicalDeviceProperties2(platform_.getPhysicalDevice(), &properties);
+        device_["driver_name"] = driver.driverName;
+        device_["driver_info"] = driver.driverInfo;
+    }
     std::printf("backend=Vulkan device=%s vendor=%04x device_id=%04x api=%u.%u.%u\n",
         gpu.deviceName, gpu.vendorID, gpu.deviceID, VK_API_VERSION_MAJOR(gpu.apiVersion),
         VK_API_VERSION_MINOR(gpu.apiVersion), VK_API_VERSION_PATCH(gpu.apiVersion));
@@ -287,6 +311,38 @@ void RenderSession::set_camera(const world::Camera& settings, const world::Camer
         camera_->setProjection(filament::Camera::Projection::ORTHO, -half_width, half_width,
             -half_height, half_height, settings.near_plane, settings.far_plane);
     }
+}
+
+nlohmann::json RenderSession::memory_budget() const {
+    // The extension reports an implementation estimate for this process, by heap.
+    const auto physical = platform_.getPhysicalDevice();
+    std::uint32_t count{};
+    if (bluevk::vkEnumerateDeviceExtensionProperties(physical, nullptr, &count, nullptr) != VK_SUCCESS) return nullptr;
+    std::vector<VkExtensionProperties> extensions(count);
+    if (bluevk::vkEnumerateDeviceExtensionProperties(physical, nullptr, &count, extensions.data()) != VK_SUCCESS ||
+        !std::ranges::any_of(extensions, [](const auto& extension) {
+            return std::strcmp(extension.extensionName, VK_EXT_MEMORY_BUDGET_EXTENSION_NAME) == 0;
+        }) || !bluevk::vkGetPhysicalDeviceMemoryProperties2) return nullptr;
+    VkPhysicalDeviceMemoryBudgetPropertiesEXT budget{};
+    budget.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT;
+    VkPhysicalDeviceMemoryProperties2 properties{};
+    properties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2;
+    properties.pNext = &budget;
+    bluevk::vkGetPhysicalDeviceMemoryProperties2(physical, &properties);
+    auto heaps = nlohmann::json::array();
+    for (std::uint32_t i = 0; i < properties.memoryProperties.memoryHeapCount; ++i) {
+        if (properties.memoryProperties.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) {
+            heaps.push_back({{"heap", i}, {"estimated_usage_bytes", budget.heapUsage[i]},
+                {"estimated_budget_bytes", budget.heapBudget[i]}});
+        }
+    }
+    return heaps.empty() ? nlohmann::json(nullptr) : heaps;
+}
+
+std::int64_t thread_cpu_ns() {
+    timespec stamp{};
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &stamp) != 0) return -1;
+    return static_cast<std::int64_t>(stamp.tv_sec) * 1'000'000'000 + stamp.tv_nsec;
 }
 
 bool RenderSession::wait() {
@@ -486,7 +542,7 @@ world::Result<std::string> run_scene(const world::Scene& source, const SceneRequ
     bool released = false;
     if (capture) pixels.resize(static_cast<std::size_t>(requested.width) * requested.height * 4);
     RenderSession session{interactive};
-    if (!session.open(false)) return std::unexpected("could not initialize Filament");
+    if (!session.open(false, request.descent)) return std::unexpected("could not initialize Filament");
     auto assets = session.attach(source);
     if (!assets) return std::unexpected(assets.error());
     json report{{"schema_version", 1}, {"gpu", session.device_info()},
@@ -577,13 +633,57 @@ world::Result<std::string> run_scene(const world::Scene& source, const SceneRequ
         for (std::uint32_t i = 0; i < request.warmup; ++i) {
             if (!session.draw() || !session.wait()) return std::unexpected("benchmark warmup frame failed");
         }
+        using Clock = std::chrono::steady_clock;
+        using Ms = std::chrono::duration<double, std::milli>;
         std::vector<double> samples;
-        samples.reserve(request.frames);
+        std::vector<std::pair<Clock::time_point, Clock::time_point>> submission;
+        std::map<std::int64_t, double> gpu_reports;
+        auto cpu = json::array();
+        auto latency = json::array();
+        auto collect_gpu = [&] {
+            for (const auto& frame : session.frame_history()) {
+                if (frame.gpuFrameDuration > 0) {
+                    gpu_reports[frame.beginFrame] = static_cast<double>(frame.gpuFrameDuration) / 1e6;
+                }
+            }
+        };
         for (std::uint32_t i = 0; i < request.frames; ++i) {
-            const auto start = std::chrono::steady_clock::now();
-            if (!session.draw() || !session.wait()) return std::unexpected("benchmark frame failed");
-            samples.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+            const auto start = Clock::now();
+            const auto cpu_start = thread_cpu_ns();
+            if (!session.draw()) return std::unexpected("benchmark frame submission failed");
+            const auto cpu_end = thread_cpu_ns();
+            const auto submitted = Clock::now();
+            if (!session.wait()) return std::unexpected("benchmark frame completion failed");
+            const auto completed = Clock::now();
+            samples.push_back(Ms(completed - start).count());
+            latency.push_back(Ms(completed - submitted).count());
+            cpu.push_back(cpu_start < 0 || cpu_end < cpu_start ? json(nullptr) :
+                json(static_cast<double>(cpu_end - cpu_start) / 1e6));
+            submission.emplace_back(start, submitted);
+            collect_gpu();
         }
+        report["device_local_heap_estimates"] = session.memory_budget();
+        // Drain timing history and measure throughput separately with up to eight frames in flight.
+        const auto throughput_start = Clock::now();
+        for (std::uint32_t i = 0; i < request.frames; ++i) {
+            if (!session.draw() && (!session.wait() || !session.draw()))
+                return std::unexpected("benchmark throughput frame failed");
+            if ((i + 1) % 8 == 0 && !session.wait())
+                return std::unexpected("benchmark throughput batch failed");
+        }
+        if (!session.wait()) return std::unexpected("benchmark throughput completion failed");
+        report["throughput_fps"] = 1000.0 * request.frames / Ms(Clock::now() - throughput_start).count();
+        collect_gpu();
+        auto gpu = json::array();
+        for (const auto& [start, submitted] : submission) {
+            const auto stamp = std::chrono::duration_cast<std::chrono::nanoseconds>(start.time_since_epoch()).count();
+            const auto end = std::chrono::duration_cast<std::chrono::nanoseconds>(submitted.time_since_epoch()).count();
+            const auto match = gpu_reports.lower_bound(stamp);
+            gpu.push_back(match != gpu_reports.end() && match->first <= end ? json(match->second) : json(nullptr));
+        }
+        report["caller_cpu_ms"] = std::move(cpu);
+        report["after_end_frame_until_completion_ms"] = std::move(latency);
+        report["gpu_execution_ms"] = std::move(gpu);
         auto sorted = samples;
         std::ranges::sort(sorted);
         const auto rank = [&](std::size_t percentage) {
@@ -594,6 +694,8 @@ world::Result<std::string> run_scene(const world::Scene& source, const SceneRequ
         report["frames"] = request.frames;
         report["frametimes_ms"] = samples;
         report["mean_ms"] = std::accumulate(samples.begin(), samples.end(), 0.0) / static_cast<double>(samples.size());
+        report["min_ms"] = sorted.front();
+        report["max_ms"] = sorted.back();
         report["p50_ms"] = rank(50);
         report["p95_ms"] = rank(95);
         report["p99_ms"] = rank(99);

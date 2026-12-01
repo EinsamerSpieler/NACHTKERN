@@ -67,6 +67,12 @@ Use WASD and the mouse in the Wayland window. Escape closes it. The scene also d
 
 Graphics commands return JSON on stdout and send renderer diagnostics to stderr. Benchmark samples measure wall time from frame submission through GPU completion after warmup. They include CPU cost and exclude screenshot encoding. The benchmark has no window or VSync.
 
+## DESCENT rendering benchmark
+
+DESCENT measures Vulkan rendering scale from 9 to 50,000 visible instances at native 1080p, 1440p, and 4K. The chart shows the median p50 full frame time over independent runs. Reproduction commands, metric definitions, and the chart data are in the [benchmark documentation](docs/benchmarks/).
+
+![NACHTKERN DESCENT Vulkan scaling chart](docs/benchmarks/performance.svg)
+
 ## Project status
 
 The roadmap, architecture, and test gates are in [docs](docs/). Selected reproducible test logs, Vulkan validation results, actual GPU captures, checksums, and raw benchmark references are preserved in [0.0.2 evidence](docs/evidence/v002/). The verified 0.0.2 scope is Linux x86-64 on the recorded AMD GPU. Windows, XWayland rendering, other GPUs, and audio remain unverified. The engine source is licensed under MPL-2.0. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).

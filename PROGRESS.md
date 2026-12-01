@@ -120,3 +120,25 @@ The test helper records both the default graphics sanitizer run and the CachyOS 
 - No GitHub remote was configured or contacted, and nothing was published. The project still needs a configured, user-confirmed Git author identity and a reviewed first commit before push.
 
 Public evidence contains the real 0.0.2 CTest outputs, Vulkan validation outputs, RADV sanitizer reproducer results, three actual Release Vulkan captures, their SHA-256 digests, and the three raw 120-frame benchmark runs in `docs/evidence/v002/`. The private working `artifacts/` directory remains ignored.
+
+## DESCENT rendering scaling
+
+The local `benchmark/descent` branch adds a deterministic Vulkan scaling matrix. It uses the engine's existing glTF renderer and the pinned Filament 1.81.0 frame history. DESCENT records serialized full frame wall time, calling thread CPU time, API endFrame-to-fence latency, raw GPU duration and a separate batched throughput measurement. Linux process RSS and peak RSS are recorded independently from the estimated device-local heap usage reported by VK_EXT_memory_budget.
+
+The 9-cube workload is the like-for-like baseline. The original 9-instance reference room retains its separate 0.0.2 measurements. All scaling scenes reuse one mesh, material definition and texture, with 12 source triangles per placement. The framebuffer check verifies that each projected cube center differs from the empty border. Source triangles include hidden back faces and exclude counting additional passes. The largest smoke workload required larger Filament arenas, now selected only with `--descent`. The loader accepts up to 65,536 entities and 32 MiB of scene JSON.
+
+See [the benchmark protocol](docs/benchmarks/README.md) for reproduction. Local evidence and raw samples are under `artifacts/descent/`. Source provenance includes the base Git commit, executable digest and exact measured source diff (`artifacts/descent/measured-source.patch`).
+
+On CachyOS x86-64, Ryzen 7 5800X and Radeon RX 9070 GRE with RADV Mesa 26.3.1-arch3.5, all 15 native offscreen configurations passed. The run produced 45 independent measurements and 15 framebuffer PNGs. Each measurement used 30 warmup frames, 120 serialized samples and 120 additional throughput frames. Each run yielded 118 matched GPU timestamps. The two unavailable timestamps remain null and are excluded from GPU percentiles. The highest process peak RSS was 677,556 KiB. The highest sampled device-local usage estimate was 604,844,032 bytes. This estimate is a heap snapshot. Peak VRAM is unavailable.
+
+| Visible cubes | Source triangles | 1080p p50 (ms) | 1440p p50 (ms) | 4K p50 (ms) |
+|---:|---:|---:|---:|---:|
+| 9 | 108 | 0.281 | 0.382 | 0.688 |
+| 100 | 1,200 | 0.411 | 0.528 | 0.889 |
+| 1,000 | 12,000 | 1.412 | 1.576 | 2.019 |
+| 10,000 | 120,000 | 12.852 | 13.113 | 13.533 |
+| 50,000 | 600,000 | 78.595 | 78.821 | 79.722 |
+
+The table presents the median of the three per-run full frame p50 values. See `artifacts/descent/matrix/{results.json,results.csv,screenshot-sha256.txt}` and the per-run JSON files for complete statistics and logs. The README SVG regenerates byte for byte from the checked-in summary and the full result JSON.
+
+Graphics Debug and Release builds passed without compiler warnings. Both passed 17/17 regression tests and Vulkan core plus synchronization validation in ten instances each. A separate 1,000-cube DESCENT smoke run passed with core and synchronization validation active for both capture and benchmark. The watchdog timeout and RSS limit were exercised with controlled child processes. The performance matrix ran with validation off to avoid instrumentation overhead.

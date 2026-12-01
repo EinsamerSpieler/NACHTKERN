@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="625" viewBox="0 0 1000 625" role="img" aria-labelledby="title description">
+<title id="title">NACHTKERN DESCENT Vulkan scaling</title>
+<desc id="description">Median across independent runs of p50 full frame time in milliseconds on a logarithmic axis. Missing configurations are marked unavailable.</desc>
+<rect width="1000" height="625" rx="18" fill="#0a0a0b"/>
+<g font-family="system-ui,sans-serif" fill="#f7f7f7">
+<text x="54" y="58" font-size="32" font-weight="700">NACHTKERN / DESCENT</text>
+<text x="55" y="92" font-size="17" fill="#b8b8ba">Vulkan scaling · full frame p50 · median of independent runs</text>
+<text x="102" y="132" font-size="13" fill="#b8b8ba">Milliseconds per frame (log scale)</text>
+<path d="M102 500.00H930" stroke="#373739"/>
+<text x="87" y="504.00" text-anchor="end" font-size="13">0.1</text>
+<path d="M102 383.33H930" stroke="#373739"/>
+<text x="87" y="387.33" text-anchor="end" font-size="13">1</text>
+<path d="M102 266.67H930" stroke="#373739"/>
+<text x="87" y="270.67" text-anchor="end" font-size="13">10</text>
+<path d="M102 150.00H930" stroke="#373739"/>
+<text x="87" y="154.00" text-anchor="end" font-size="13">100</text>
+<text x="102.00" y="527" text-anchor="middle" font-size="14">9</text>
+<text x="309.00" y="527" text-anchor="middle" font-size="14">100</text>
+<text x="516.00" y="527" text-anchor="middle" font-size="14">1,000</text>
+<text x="723.00" y="527" text-anchor="middle" font-size="14">10,000</text>
+<text x="930.00" y="527" text-anchor="middle" font-size="14">50,000</text>
+<text x="516" y="550" text-anchor="middle" font-size="13" fill="#b8b8ba">Visible model instances</text>
+<text x="104" y="579" font-size="14" fill="#8bd69d">● 1920 × 1080</text>
+<circle cx="102.00" cy="447.57" r="5" fill="#8bd69d"><title>1920 × 1080, 9 instances: 0.281 ms</title></circle>
+<path d="M102.00 447.57L309.00 428.36" stroke="#8bd69d" stroke-width="2.5"/>
+<circle cx="309.00" cy="428.36" r="5" fill="#8bd69d"><title>1920 × 1080, 100 instances: 0.411 ms</title></circle>
+<path d="M309.00 428.36L516.00 365.85" stroke="#8bd69d" stroke-width="2.5"/>
+<circle cx="516.00" cy="365.85" r="5" fill="#8bd69d"><title>1920 × 1080, 1,000 instances: 1.412 ms</title></circle>
+<path d="M516.00 365.85L723.00 253.95" stroke="#8bd69d" stroke-width="2.5"/>
+<circle cx="723.00" cy="253.95" r="5" fill="#8bd69d"><title>1920 × 1080, 10,000 instances: 12.852 ms</title></circle>
+<path d="M723.00 253.95L930.00 162.20" stroke="#8bd69d" stroke-width="2.5"/>
+<circle cx="930.00" cy="162.20" r="5" fill="#8bd69d"><title>1920 × 1080, 50,000 instances: 78.595 ms</title></circle>
+<text x="294" y="579" font-size="14" fill="#d9d9db">● 2560 × 1440</text>
+<circle cx="102.00" cy="432.11" r="5" fill="#d9d9db"><title>2560 × 1440, 9 instances: 0.382 ms</title></circle>
+<path d="M102.00 432.11L309.00 415.67" stroke="#d9d9db" stroke-width="2.5"/>
+<circle cx="309.00" cy="415.67" r="5" fill="#d9d9db"><title>2560 × 1440, 100 instances: 0.528 ms</title></circle>
+<path d="M309.00 415.67L516.00 360.28" stroke="#d9d9db" stroke-width="2.5"/>
+<circle cx="516.00" cy="360.28" r="5" fill="#d9d9db"><title>2560 × 1440, 1,000 instances: 1.576 ms</title></circle>
+<path d="M516.00 360.28L723.00 252.93" stroke="#d9d9db" stroke-width="2.5"/>
+<circle cx="723.00" cy="252.93" r="5" fill="#d9d9db"><title>2560 × 1440, 10,000 instances: 13.113 ms</title></circle>
+<path d="M723.00 252.93L930.00 162.06" stroke="#d9d9db" stroke-width="2.5"/>
+<circle cx="930.00" cy="162.06" r="5" fill="#d9d9db"><title>2560 × 1440, 50,000 instances: 78.821 ms</title></circle>
+<text x="484" y="579" font-size="14" fill="#ff667b">● 3840 × 2160</text>
+<circle cx="102.00" cy="402.30" r="5" fill="#ff667b"><title>3840 × 2160, 9 instances: 0.688 ms</title></circle>
+<path d="M102.00 402.30L309.00 389.30" stroke="#ff667b" stroke-width="2.5"/>
+<circle cx="309.00" cy="389.30" r="5" fill="#ff667b"><title>3840 × 2160, 100 instances: 0.889 ms</title></circle>
+<path d="M309.00 389.30L516.00 347.73" stroke="#ff667b" stroke-width="2.5"/>
+<circle cx="516.00" cy="347.73" r="5" fill="#ff667b"><title>3840 × 2160, 1,000 instances: 2.019 ms</title></circle>
+<path d="M516.00 347.73L723.00 251.34" stroke="#ff667b" stroke-width="2.5"/>
+<circle cx="723.00" cy="251.34" r="5" fill="#ff667b"><title>3840 × 2160, 10,000 instances: 13.533 ms</title></circle>
+<path d="M723.00 251.34L930.00 161.48" stroke="#ff667b" stroke-width="2.5"/>
+<circle cx="930.00" cy="161.48" r="5" fill="#ff667b"><title>3840 × 2160, 50,000 instances: 79.722 ms</title></circle>
+<text x="104" y="606" font-size="12" fill="#b8b8ba">AMD Radeon RX 9070 GRE (RADV GFX1201) · native offscreen resolution · × unavailable</text>
+</g>
+</svg>
