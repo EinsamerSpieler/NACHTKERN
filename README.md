@@ -69,7 +69,7 @@ Graphics commands return JSON on stdout and send renderer diagnostics to stderr.
 
 ## DESCENT rendering benchmark
 
-DESCENT measures Vulkan rendering scale from 9 to 50,000 visible instances at native 1080p, 1440p, and 4K. The chart shows the median p50 full frame time over independent runs. Reproduction commands, metric definitions, and the chart data are in the [benchmark documentation](docs/benchmarks/).
+DESCENT measures Vulkan rendering scale from 9 to 50,000 visible instances at native 1080p, 1440p, and 4K. The chart shows the median p50 full frame time over independent runs. Reproduction commands, metric definitions, and the chart data are in the [benchmark documentation](docs/benchmarks/README.md).
 
 ![NACHTKERN DESCENT Vulkan scaling chart](docs/benchmarks/performance.svg)
 
