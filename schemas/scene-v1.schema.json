@@ -6,7 +6,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {"const": 1},
-    "entities": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/$defs/entity"}}
+    "entities": {"type": "array", "maxItems": 65536, "items": {"$ref": "#/$defs/entity"}}
   },
   "$defs": {
     "uuid": {

@@ -94,6 +94,10 @@ int scene_graphics(const Scene& scene, nk::render::SceneAction action, int argc,
             request.smoke = true;
             continue;
         }
+        if ((action == SceneAction::render || action == SceneAction::benchmark) && flag == "--descent") {
+            request.descent = true;
+            continue;
+        }
         if (++i == argc) return usage_error();
         const std::string_view value = argv[i];
         if (flag == "--camera" && nk::world::valid_uuid(value)) request.camera = value;

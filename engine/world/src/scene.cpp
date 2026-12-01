@@ -14,8 +14,8 @@ namespace {
 
 using Json = nlohmann::json;
 namespace fs = std::filesystem;
-constexpr std::size_t max_document = 4 * 1024 * 1024;
-constexpr std::size_t max_entities = 4096;
+constexpr std::size_t max_document = 32 * 1024 * 1024;
+constexpr std::size_t max_entities = 65536;
 
 Json parse_document(std::string_view bytes) {
     std::vector<std::set<std::string>> keys;
