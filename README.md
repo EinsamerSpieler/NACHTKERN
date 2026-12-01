@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/branding/nachtkern-banner.png" alt="NACHTKERN Engine banner" width="100%">
+</p>
+
 # NACHTKERN Engine
 
 NACHTKERN is a local C++23 game engine project for realistic 3D games and automated content development. Version 0.0.2 adds an EnTT world, versioned scene files, textured glTF and GLB instances, and a Vulkan reference room with interactive and automated cameras.
@@ -65,4 +69,4 @@ Graphics commands return JSON on stdout and send renderer diagnostics to stderr.
 
 ## Project status
 
-The roadmap, architecture, and test gates are in [docs](docs/). Selected reproducible test logs, Vulkan validation results, actual GPU captures, checksums, and raw benchmark references are preserved in [0.0.2 evidence](docs/evidence/v002/). The verified 0.0.2 scope is Linux x86-64 on the recorded AMD GPU. Windows, XWayland rendering, other GPUs, and audio remain unverified. The engine source is licensed under MPL-2.0. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md). No public repository or binary release has been published.
+The roadmap, architecture, and test gates are in [docs](docs/). Selected reproducible test logs, Vulkan validation results, actual GPU captures, checksums, and raw benchmark references are preserved in [0.0.2 evidence](docs/evidence/v002/). The verified 0.0.2 scope is Linux x86-64 on the recorded AMD GPU. Windows, XWayland rendering, other GPUs, and audio remain unverified. The engine source is licensed under MPL-2.0. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
