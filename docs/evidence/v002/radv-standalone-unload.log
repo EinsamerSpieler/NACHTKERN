@@ -1,0 +1,11 @@
+WARNING: radv is not a conformant Vulkan implementation, testing use only.
+
+=================================================================
+==19839==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 128 byte(s) in 1 object(s) allocated from:
+    #0 0x5608862b9e62 in realloc (<project>/artifacts/vulkan-leak-repro+0x113e62) (BuildId: 891712f4aef5d8d4772055554d861a3c250ba08e)
+    #1 0x7bc298e83c1f  (<unknown module>)
+    #2 0x7bc298e84325  (<unknown module>)
+
+SUMMARY: AddressSanitizer: 128 byte(s) leaked in 1 allocation(s).

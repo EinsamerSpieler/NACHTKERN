@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "milestone": "0.0.2",
+  "dependencies": {
+    "filament": {
+      "version": "v1.81.0",
+      "commit": "22c5385ad79d62893d2c49b8fa9b2c0f9112b1cc",
+      "license": "Apache-2.0",
+      "sdk": {
+        "origin": "official upstream Linux x86-64 release",
+        "url": "https://github.com/google/filament/releases/download/v1.81.0/filament-v1.81.0-linux.tgz",
+        "sha256": "ce4ee046c9ed7254448bca2a08fd25afce5481ec48d8c457391d19bfddda3a1f"
+      },
+      "headers": {
+        "origin": "matching commit archive",
+        "url": "https://codeload.github.com/google/filament/tar.gz/22c5385ad79d62893d2c49b8fa9b2c0f9112b1cc",
+        "sha256": "b97db5f019d11853b1524f30663f2a5f744d4fd716c1df0b37df3207d2222392",
+        "path": "libs/bluevk/include",
+        "import_paths": [
+          "third_party/cgltf/cgltf.h",
+          "third_party/stb/stb_image.h"
+        ]
+      },
+      "build": "Official prebuilt SDK, libc++ ABI, -fno-rtti for the adapter, matc -p desktop -a vulkan",
+      "patches": [],
+      "notice_sources": [
+        "LICENSE",
+        "third_party/abseil/LICENSE",
+        "third_party/dawn/LICENSE",
+        "third_party/smol-v/LICENSE",
+        "third_party/zstd/LICENSE",
+        "third_party/cgltf/LICENSE",
+        "third_party/stb/LICENSE",
+        "third_party/meshoptimizer/LICENSE",
+        "third_party/draco/LICENSE",
+        "third_party/basisu/LICENSE",
+        "third_party/perfetto/perfetto/perfetto.h",
+        "third_party/glslang/LICENSE",
+        "third_party/spirv-cross/LICENSE",
+        "third_party/spirv-tools/LICENSE"
+      ]
+    },
+    "sdl3": {
+      "version": "3.4.20",
+      "origin": "CachyOS sdl3 3.4.20-1.1",
+      "url": "https://github.com/libsdl-org/SDL/releases/tag/release-3.4.20",
+      "license": "Zlib"
+    },
+    "libpng": {
+      "version": "1.6.59",
+      "origin": "CachyOS libpng 1.6.59-1.1, dynamically linked",
+      "url": "https://github.com/pnggroup/libpng/tree/v1.6.59",
+      "license": "PNG Reference Library License version 2"
+    },
+    "libx11": {
+      "version": "1.8.14",
+      "origin": "CachyOS libx11 1.8.14-1.1, dynamically linked for SDK archive references",
+      "url": "https://gitlab.freedesktop.org/xorg/lib/libx11",
+      "license": "MIT-style, see upstream COPYING"
+    },
+    "libcxx": {
+      "version": "23.1.5",
+      "origin": "CachyOS signed packages 23.1.5-2, extracted project-locally",
+      "url": "https://github.com/llvm/llvm-project/tree/llvmorg-23.1.5",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "libcxx_sha256": "3e3c2fabf496775af9d806724b82758359c431b39c64591ef8d9d4c818ac555d",
+      "libcxxabi_sha256": "ed29ab3bea512b0d30291187bda6846aa63a1697a0d250cd7d5f97ec041de86a"
+    },
+    "vulkan_validation_layers": {
+      "version": "1.4.363.1",
+      "origin": "CachyOS signed package 1.4.363.1-1.1, extracted locally for tests",
+      "url": "https://github.com/KhronosGroup/Vulkan-ValidationLayers",
+      "license": "Apache-2.0",
+      "sha256": "e3cde2cc418ed214408e3877430c274ada68ca376a279816f7f14815dddd790b"
+    },
+    "entt": {
+      "version": "3.15.0",
+      "url": "https://codeload.github.com/skypjack/entt/tar.gz/refs/tags/v3.15.0",
+      "sha256": "01466fcbf77618a79b62891510c0bbf25ac2804af5751c84982b413852234d66",
+      "origin": "upstream versioned source archive",
+      "license": "MIT",
+      "build": "header-only, private to nk_world",
+      "notice": "LICENSE",
+      "patches": []
+    },
+    "nlohmann_json": {
+      "version": "3.12.0",
+      "url": "https://codeload.github.com/nlohmann/json/tar.gz/refs/tags/v3.12.0",
+      "sha256": "4b92eb0c06d10683f7447ce9406cb97cd4b453be18d7279320f7b2f025c10187",
+      "origin": "upstream versioned source archive",
+      "license": "MIT",
+      "build": "header-only",
+      "notice": "LICENSE.MIT",
+      "patches": []
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {"name":"linux-debug","generator":"Ninja","binaryDir":"${sourceDir}/build/debug","cacheVariables":{"CMAKE_BUILD_TYPE":"Debug","BUILD_TESTING":"ON"}},
+    {"name":"linux-release","inherits":"linux-debug","binaryDir":"${sourceDir}/build/release","cacheVariables":{"CMAKE_BUILD_TYPE":"Release"}},
+    {"name":"linux-sanitize","inherits":"linux-debug","binaryDir":"${sourceDir}/build/sanitize","cacheVariables":{"NK_SANITIZERS":"ON"}},
+    {"name":"linux-gpu-debug","inherits":"linux-debug","binaryDir":"${sourceDir}/build/gpu-debug","cacheVariables":{"NK_GRAPHICS":"ON","CMAKE_CXX_COMPILER":"clang++"}},
+    {"name":"linux-gpu-release","inherits":"linux-gpu-debug","binaryDir":"${sourceDir}/build/gpu-release","cacheVariables":{"CMAKE_BUILD_TYPE":"Release"}},
+    {"name":"linux-gpu-sanitize","inherits":"linux-gpu-debug","binaryDir":"${sourceDir}/build/gpu-sanitize","cacheVariables":{"NK_SANITIZERS":"ON"}}
+  ],
+  "buildPresets": [
+    {"name":"linux-debug","configurePreset":"linux-debug","jobs":4},
+    {"name":"linux-release","configurePreset":"linux-release","jobs":4},
+    {"name":"linux-sanitize","configurePreset":"linux-sanitize","jobs":4},
+    {"name":"linux-gpu-debug","configurePreset":"linux-gpu-debug","jobs":4},
+    {"name":"linux-gpu-release","configurePreset":"linux-gpu-release","jobs":4},
+    {"name":"linux-gpu-sanitize","configurePreset":"linux-gpu-sanitize","jobs":4}
+  ],
+  "testPresets": [
+    {"name":"linux-debug","configurePreset":"linux-debug","output":{"outputOnFailure":true}},
+    {"name":"linux-release","configurePreset":"linux-release","output":{"outputOnFailure":true}},
+    {"name":"linux-sanitize","configurePreset":"linux-sanitize","output":{"outputOnFailure":true}},
+    {"name":"linux-gpu-debug","configurePreset":"linux-gpu-debug","output":{"outputOnFailure":true}},
+    {"name":"linux-gpu-release","configurePreset":"linux-gpu-release","output":{"outputOnFailure":true}},
+    {"name":"linux-gpu-sanitize","configurePreset":"linux-gpu-sanitize","output":{"outputOnFailure":true}}
+  ]
+}

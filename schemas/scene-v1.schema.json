@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NACHTKERN Scene v1",
+  "type": "object",
+  "required": ["schema_version", "entities"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "entities": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/$defs/entity"}}
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "not": {"const": "00000000-0000-0000-0000-000000000000"}
+    },
+    "vec3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "quaternion": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "transform"],
+      "properties": {
+        "id": {"$ref": "#/$defs/uuid"},
+        "name": {"type": "string", "maxLength": 256},
+        "parent": {"$ref": "#/$defs/uuid"},
+        "asset": {"type": "string", "minLength": 1, "maxLength": 1024, "pattern": "\\.(gltf|glb)$"},
+        "transform": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["position", "rotation", "scale"],
+          "properties": {
+            "position": {"$ref": "#/$defs/vec3"},
+            "rotation": {"$ref": "#/$defs/quaternion"},
+            "scale": {"$ref": "#/$defs/vec3"}
+          }
+        },
+        "camera": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["projection", "fov_degrees", "ortho_height", "near", "far"],
+          "properties": {
+            "projection": {"enum": ["perspective", "orthographic"]},
+            "fov_degrees": {"type": "number", "minimum": 1, "maximum": 175},
+            "ortho_height": {"type": "number", "minimum": 0.01, "maximum": 100000},
+            "near": {"type": "number", "minimum": 0.001},
+            "far": {"type": "number", "maximum": 1000000}
+          }
+        }
+      }
+    }
+  }
+}

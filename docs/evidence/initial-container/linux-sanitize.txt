@@ -1,0 +1,31 @@
+Preset CMake variables:
+
+  BUILD_TESTING="ON"
+  CMAKE_BUILD_TYPE="Debug"
+  NK_SANITIZERS="ON"
+
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: <project>/build/sanitize
+[1/5] Building CXX object CMakeFiles/nk_core.dir/engine/core/src/fixed_step.cpp.o
+[2/5] Linking CXX static library libnk_core.a
+[3/5] Linking CXX executable nk
+[4/5] Building CXX object CMakeFiles/nk_core_tests.dir/tests/core_tests.cpp.o
+[5/5] Linking CXX executable nk_core_tests
+Test project <project>/build/sanitize
+    Start 1: core
+1/6 Test #1: core .............................   Passed    0.02 sec
+    Start 2: cli_version
+2/6 Test #2: cli_version ......................   Passed    0.03 sec
+    Start 3: cli_help
+3/6 Test #3: cli_help .........................   Passed    0.02 sec
+    Start 4: cli_doctor
+4/6 Test #4: cli_doctor .......................   Passed    0.02 sec
+    Start 5: cli_invalid
+5/6 Test #5: cli_invalid ......................   Passed    0.02 sec
+    Start 6: cli_invalid_doctor
+6/6 Test #6: cli_invalid_doctor ...............   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 6
+
+Total Test time (real) =   0.13 sec

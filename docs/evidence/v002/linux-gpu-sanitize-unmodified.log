@@ -1,0 +1,324 @@
+Test project <project>/build/gpu-sanitize
+      Start  1: core
+ 1/17 Test  #1: core .............................   Passed    0.01 sec
+      Start  2: cli_version
+ 2/17 Test  #2: cli_version ......................   Passed    0.01 sec
+      Start  3: cli_help
+ 3/17 Test  #3: cli_help .........................   Passed    0.01 sec
+      Start  4: cli_doctor
+ 4/17 Test  #4: cli_doctor .......................   Passed    0.01 sec
+      Start  5: cli_invalid
+ 5/17 Test  #5: cli_invalid ......................   Passed    0.01 sec
+      Start  6: cli_invalid_doctor
+ 6/17 Test  #6: cli_invalid_doctor ...............   Passed    0.01 sec
+      Start  7: render_capture
+ 7/17 Test  #7: render_capture ...................***Failed    0.27 sec
+CMake Error at <project>/tests/render.cmake:10 (message):
+  Vulkan capture failed (1)
+
+  FEngine (64 bits) created at 0x7e6ee27e0200 (threading is enabled)
+
+  Vulkan device driver: radv Mesa 26.3.1-arch3.5
+
+  Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1
+  physical devices.  (vendor 0x1002, device 0x7550, driver 0x6803001, api
+  1.4)
+
+  Backend feature level: 3
+
+  FEngine feature level: 1
+
+  backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002
+  device_id=7550 api=1.4.363
+
+
+  capture=<project>/build/gpu-sanitize/triangle-640x480.png
+  extent=640x480 format=RGBA8-sRGB
+
+
+
+  WARNING: radv is not a conformant Vulkan implementation, testing use only.
+
+
+
+  =================================================================
+
+  ==18344==ERROR: LeakSanitizer: detected memory leaks
+
+
+
+  Direct leak of 128 byte(s) in 1 object(s) allocated from:
+
+      #0 0x56342ff543a2 in realloc (<project>/build/gpu-sanitize/nk-render+0x33e3a2) (BuildId: 3e80dce1c53236917b104c46835eb9f532cb2beb)
+      #1 0x7bdecbe83c1f  (<unknown module>)
+      #2 0x7bdecbe84325  (<unknown module>)
+
+
+
+  SUMMARY: AddressSanitizer: 128 byte(s) leaked in 1 allocation(s).
+
+
+
+
+      Start  8: render_window
+ 8/17 Test  #8: render_window ....................***Failed    0.40 sec
+-- FEngine (64 bits) created at 0x7e334a1ea200 (threading is enabled)
+Vulkan device driver: radv Mesa 26.3.1-arch3.5
+Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+Backend feature level: 3
+FEngine feature level: 1
+backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+window=wayland
+vkCreateSwapchain: 640x480, 43, 0, swapchain-size=4, identity-transform=true, depth=126, protected=false
+presented initial=640x480
+vkCreateSwapchain: 800x520, 43, 0, swapchain-size=4, identity-transform=true, depth=126, protected=false
+presented resized=800x520
+window closed
+FEngine (64 bits) created at 0x7e334a203200 (threading is enabled)
+Vulkan device driver: radv Mesa 26.3.1-arch3.5
+Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+Backend feature level: 3
+FEngine feature level: 1
+backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+window=wayland
+vkCreateSwapchain: 640x480, 43, 0, swapchain-size=4, identity-transform=true, depth=126, protected=false
+presented initial=640x480
+vkCreateSwapchain: 800x520, 43, 0, swapchain-size=4, identity-transform=true, depth=126, protected=false
+presented resized=800x520
+window closed
+FEngine (64 bits) created at 0x7e334a226200 (threading is enabled)
+Vulkan device driver: radv Mesa 26.3.1-arch3.5
+Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+Backend feature level: 3
+FEngine feature level: 1
+backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+window=wayland
+vkCreateSwapchain: 640x480, 43, 0, swapchain-size=4, identity-transform=true, depth=126, protected=false
+presented initial=640x480
+vkCreateSwapchain: 800x520, 43, 0, swapchain-size=4, identity-transform=true, depth=126, protected=false
+presented resized=800x520
+window closed
+WARNING: radv is not a conformant Vulkan implementation, testing use only.
+WARNING: radv is not a conformant Vulkan implementation, testing use only.
+WARNING: radv is not a conformant Vulkan implementation, testing use only.
+
+=================================================================
+==18373==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 256 byte(s) in 2 object(s) allocated from:
+    #0 0x55b438d403a2 in realloc (<project>/build/gpu-sanitize/nk-render+0x33e3a2) (BuildId: 3e80dce1c53236917b104c46835eb9f532cb2beb)
+    #1 0x7ba336e83c1f  (<unknown module>)
+    #2 0x7ba336e84325  (<unknown module>)
+
+Direct leak of 128 byte(s) in 1 object(s) allocated from:
+    #0 0x55b438d403a2 in realloc (<project>/build/gpu-sanitize/nk-render+0x33e3a2) (BuildId: 3e80dce1c53236917b104c46835eb9f532cb2beb)
+    #1 0x7ba345683c1f  (<unknown module>)
+    #2 0x7ba345684325  (<unknown module>)
+
+SUMMARY: AddressSanitizer: 384 byte(s) leaked in 3 allocation(s).
+
+CMake Error at <project>/tests/render.cmake:57 (message):
+  Expected three native Wayland lifecycle cycles (1, native_windows=3)
+
+
+
+      Start  9: render_usage
+ 9/17 Test  #9: render_usage .....................   Passed    0.05 sec
+      Start 10: render_output_error
+10/17 Test #10: render_output_error ..............***Failed    0.25 sec
+FEngine (64 bits) created at 0x7ddd611e0200 (threading is enabled)
+Vulkan device driver: radv Mesa 26.3.1-arch3.5
+Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+Backend feature level: 3
+FEngine feature level: 1
+backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+CMake Error at <project>/tests/render.cmake:37 (message):
+  Expected clean output failure (1)
+
+  WARNING: radv is not a conformant Vulkan implementation, testing use only.
+
+  nk-render: cannot replace PNG at
+  <project>/build/gpu-sanitize/destination.png: Is a
+  directory
+
+
+
+  =================================================================
+
+  ==18459==ERROR: LeakSanitizer: detected memory leaks
+
+
+
+  Direct leak of 128 byte(s) in 1 object(s) allocated from:
+
+      #0 0x55f2907003a2 in realloc (<project>/build/gpu-sanitize/nk-render+0x33e3a2) (BuildId: 3e80dce1c53236917b104c46835eb9f532cb2beb)
+      #1 0x7b4d4a883c1f  (<unknown module>)
+      #2 0x7b4d4a884325  (<unknown module>)
+
+
+
+  SUMMARY: AddressSanitizer: 128 byte(s) leaked in 1 allocation(s).
+
+
+
+  Remaining files:
+
+
+
+      Start 11: render_no_display
+11/17 Test #11: render_no_display ................   Passed    0.02 sec
+      Start 12: world
+12/17 Test #12: world ............................   Passed    0.02 sec
+      Start 13: scene_cli
+13/17 Test #13: scene_cli ........................   Passed    0.10 sec
+      Start 14: reference_capture
+14/17 Test #14: reference_capture ................***Failed    0.28 sec
+-- {"assets":[{"instances":5,"materials":1,"meshes":1,"path":"models/block.gltf","textures":1},{"instances":4,"materials":1,"meshes":1,"path":"models/paint.glb","textures":1}],"camera":"60000000-0000-4000-8000-000000000011","gpu":{"backend":"Vulkan","device":"AMD Radeon RX 9070 GRE (RADV GFX1201)","device_id":30032,"driver_version_raw":109064193,"vendor_id":4098,"vulkan_api_raw":4211051},"height":320,"output":"<project>/build/gpu-sanitize/reference-capture/camera-11.png","schema_version":1,"unique_assets":2,"width":480}
+WARNING: radv is not a conformant Vulkan implementation, testing use only.
+FEngine (64 bits) created at 0x7e37d21f4200 (threading is enabled)
+Vulkan device driver: radv Mesa 26.3.1-arch3.5
+Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+Backend feature level: 3
+FEngine feature level: 1
+backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+
+=================================================================
+==18522==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 128 byte(s) in 1 object(s) allocated from:
+    #0 0x55de021423a2 in realloc (<project>/build/gpu-sanitize/nk+0x36d3a2) (BuildId: e34397699446a9eb1727f5ce788060388533c448)
+    #1 0x7ba7bba83c1f  (<unknown module>)
+    #2 0x7ba7bba84325  (<unknown module>)
+
+SUMMARY: AddressSanitizer: 128 byte(s) leaked in 1 allocation(s).
+
+CMake Error at <project>/tests/reference.cmake:10 (message):
+  Reference command failed (1)
+Call Stack (most recent call first):
+  <project>/tests/reference.cmake:21 (check_result)
+
+
+
+      Start 15: reference_window
+15/17 Test #15: reference_window .................***Failed    0.28 sec
+-- {"assets":[{"instances":5,"materials":1,"meshes":1,"path":"models/block.gltf","textures":1},{"instances":4,"materials":1,"meshes":1,"path":"models/paint.glb","textures":1}],"camera":"60000000-0000-4000-8000-000000000011","gpu":{"backend":"Vulkan","device":"AMD Radeon RX 9070 GRE (RADV GFX1201)","device_id":30032,"driver_version_raw":109064193,"vendor_id":4098,"vulkan_api_raw":4211051},"input_probe":true,"presented_frames":2,"schema_version":1,"unique_assets":2,"window":"wayland"}
+WARNING: radv is not a conformant Vulkan implementation, testing use only.
+FEngine (64 bits) created at 0x7e73063fe200 (threading is enabled)
+Vulkan device driver: radv Mesa 26.3.1-arch3.5
+Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+Backend feature level: 3
+FEngine feature level: 1
+backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+vkCreateSwapchain: 640x480, 43, 0, swapchain-size=4, identity-transform=true, depth=126, protected=false
+
+=================================================================
+==18551==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 128 byte(s) in 1 object(s) allocated from:
+    #0 0x558f6089a3a2 in realloc (<project>/build/gpu-sanitize/nk+0x36d3a2) (BuildId: e34397699446a9eb1727f5ce788060388533c448)
+    #1 0x7be301a83c1f  (<unknown module>)
+    #2 0x7be301a84325  (<unknown module>)
+
+SUMMARY: AddressSanitizer: 128 byte(s) leaked in 1 allocation(s).
+
+CMake Error at <project>/tests/reference.cmake:10 (message):
+  Reference command failed (1)
+Call Stack (most recent call first):
+  <project>/tests/reference.cmake:49 (check_result)
+
+
+
+      Start 16: reference_bench
+16/17 Test #16: reference_bench ..................***Failed    0.26 sec
+-- {"assets":[{"instances":5,"materials":1,"meshes":1,"path":"models/block.gltf","textures":1},{"instances":4,"materials":1,"meshes":1,"path":"models/paint.glb","textures":1}],"camera":"60000000-0000-4000-8000-000000000011","frames":8,"frametimes_ms":[0.245379,0.23622,0.229759,0.2471,0.219389,0.22456,0.224269,0.23431],"gpu":{"backend":"Vulkan","device":"AMD Radeon RX 9070 GRE (RADV GFX1201)","device_id":30032,"driver_version_raw":109064193,"vendor_id":4098,"vulkan_api_raw":4211051},"height":240,"mean_ms":0.23262325,"measurement":"cpu_wall_ms_submit_and_wait","p50_ms":0.229759,"p95_ms":0.2471,"p99_ms":0.2471,"schema_version":1,"unique_assets":2,"warmup_frames":2,"width":320}
+WARNING: radv is not a conformant Vulkan implementation, testing use only.
+FEngine (64 bits) created at 0x7e4008df4200 (threading is enabled)
+Vulkan device driver: radv Mesa 26.3.1-arch3.5
+Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+Backend feature level: 3
+FEngine feature level: 1
+backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+
+=================================================================
+==18581==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 128 byte(s) in 1 object(s) allocated from:
+    #0 0x5607d16803a2 in realloc (<project>/build/gpu-sanitize/nk+0x36d3a2) (BuildId: e34397699446a9eb1727f5ce788060388533c448)
+    #1 0x7baff2683c1f  (<unknown module>)
+    #2 0x7baff2684325  (<unknown module>)
+
+SUMMARY: AddressSanitizer: 128 byte(s) leaked in 1 allocation(s).
+
+CMake Error at <project>/tests/reference.cmake:10 (message):
+  Reference command failed (1)
+Call Stack (most recent call first):
+  <project>/tests/reference.cmake:60 (check_result)
+
+
+
+      Start 17: reference_errors
+17/17 Test #17: reference_errors .................***Failed    0.25 sec
+CMake Error at <project>/tests/reference.cmake:95 (message):
+  Unexpected invalid asset result for missing.gltf (1)
+
+
+
+  WARNING: radv is not a conformant Vulkan implementation, testing use only.
+
+  FEngine (64 bits) created at 0x7de3f77f4200 (threading is enabled)
+
+  Vulkan device driver: radv Mesa 26.3.1-arch3.5
+
+  Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1
+  physical devices.  (vendor 0x1002, device 0x7550, driver 0x6803001, api
+  1.4)
+
+  Backend feature level: 3
+
+  FEngine feature level: 1
+
+  backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002
+  device_id=7550 api=1.4.363
+
+  nk: missing.gltf: filesystem error: in canonical: No such file or directory
+  ["<project>/build/gpu-sanitize/reference-errors/models/missing.png"]
+  [""]
+
+
+
+  =================================================================
+
+  ==18610==ERROR: LeakSanitizer: detected memory leaks
+
+
+
+  Direct leak of 128 byte(s) in 1 object(s) allocated from:
+
+      #0 0x55ba690243a2 in realloc (<project>/build/gpu-sanitize/nk+0x36d3a2) (BuildId: e34397699446a9eb1727f5ce788060388533c448)
+      #1 0x7b53e1083c1f  (<unknown module>)
+      #2 0x7b53e1084325  (<unknown module>)
+
+
+
+  SUMMARY: AddressSanitizer: 128 byte(s) leaked in 1 allocation(s).
+
+
+
+
+
+59% tests passed, 7 tests failed out of 17
+
+Label Time Summary:
+gpu    =   1.99 sec*proc (7 tests)
+
+Total Test time (real) =   2.24 sec
+
+The following tests FAILED:
+	  7 - render_capture (Failed)                           gpu
+	  8 - render_window (Failed)                            gpu
+	 10 - render_output_error (Failed)                      gpu
+	 14 - reference_capture (Failed)                        gpu
+	 15 - reference_window (Failed)                         gpu
+	 16 - reference_bench (Failed)                          gpu
+	 17 - reference_errors (Failed)                         gpu
+Errors while running CTest

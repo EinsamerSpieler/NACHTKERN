@@ -1,0 +1,122 @@
+# Development checkpoint
+
+NACHTKERN 0.0.2 passed the Linux World & Assets gate on the CachyOS owner workstation on 2026-12-01. The founder accepted the earlier 0.0.1 Linux foundation. The owner selected MPL-2.0 for the engine on 2026-12-01. No public repository or binary release has been published. Git has no configured author identity, so the commit is still pending. Local source checkpoints are in `artifacts/v002/source-0.0.1.tar.gz` and `artifacts/v002/source-0.0.2.tar.gz`.
+
+## 0.0.2 work packages
+
+| Package | Result |
+|---|---|
+| NK-005 | EnTT registry with distinct transform, parent and metadata components, stable UUIDs and tested subtree deletion, cycle rejection and world-matrix composition |
+| NK-006 | Version 1 JSON snapshots, deterministic UUID ordering, validated atomic save and CLI editing, with duplicate-key, schema, graph, transform and path checks |
+| NK-007 | Filament gltfio imports textured glTF and GLB meshes and materials on Vulkan. glTF uses external buffer and texture resources. The GLB embeds both and includes an internal node transform. Reference geometry and textures are original procedural assets |
+| NK-008 | Perspective and orthographic cameras, configurable vertical FOV, dt-based first-person movement and relative SDL mouse input. Wayland presented before and after the queued SDL keyboard/mouse probe |
+| NK-009 | Two canonical model sources share geometry and texture resources across nine Filament instances. Asset diagnostics list counts and source paths. Negative tests cover missing textures, corrupt images, truncated buffers, encoded traversal and malformed GLB |
+| NK-010 | JSON room with a ground plane, walls, multiple textured PBR objects, directional shadows, three camera captures and a fixed-camera frametime benchmark |
+
+See `docs/ROADMAP.md`, `docs/ARCHITECTURE.md` and `docs/adr/002-world-and-assets.md`. The dependency lock records EnTT 3.15.0 and nlohmann/json 3.12.0 alongside the pinned Filament SDK. Asset provenance and fixture hashes are in `examples/reference/`.
+
+## 0.0.2 verification
+
+The host runs KDE Wayland on an AMD Radeon RX 9070 GRE with Mesa RADV 26.3.1-arch3.5. Builds used GCC 16.2.1 for the core and Clang/libc++ 23.1.5 for graphics. Build concurrency remained at four.
+
+| Configuration | Result |
+|---|---|
+| Core Debug, Release and ASan/UBSan | 8/8 each |
+| Vulkan Debug and Release | 17/17 each |
+| Vulkan ASan/UBSan with RADV retained for each test process | 17/17 with LeakSanitizer active |
+| Vulkan core and synchronization validation, Debug and Release | Active in 10 Vulkan instances per configuration. Zero validation errors and warnings |
+
+Final builds emitted no compiler warnings. Runtime and build logs are in `artifacts/v002/linux-*-{tests,build}.log`. Vulkan validation logs are in `artifacts/v002/vulkan-validation-linux-gpu-{debug,release}.log`.
+
+The three 960×640 Release Vulkan PNGs passed RGBA8 format, opacity and textured geometry checks. They are `artifacts/v002/{entry,overview,detail}.png`, with SHA-256 digests in `artifacts/v002/capture-sha256.txt`. The two perspective views and the orthographic overview have distinct hashes. Native presentation and asset reuse reports are in `artifacts/v002/window.json` and `artifacts/v002/assets.json`.
+
+### DESCENT baseline
+
+The headless Release baseline used the Entry camera at 960×640. Each of three runs discarded 30 warmup frames and recorded 120 submitted frames with GPU completion awaited after each frame. The method measures CPU wall time for the full submit-and-wait path. It excludes readback and PNG encoding. Raw samples are in `artifacts/v002/benchmark-{1,2,3}.json`.
+
+| Run | Mean | p50 | p95 | p99 |
+|---|---:|---:|---:|---:|
+| 1 | 0.2188 ms | 0.2153 ms | 0.2358 ms | 0.2386 ms |
+| 2 | 0.2261 ms | 0.2206 ms | 0.2566 ms | 0.2810 ms |
+| 3 | 0.2230 ms | 0.2177 ms | 0.2426 ms | 0.2726 ms |
+
+### Known RADV leak on driver unload
+
+The unmodified graphics sanitizer run passed 10/17. All seven failures were Vulkan paths with the previously isolated RADV CPU topology allocation during unload. The standalone Vulkan reproducer again reported 128 bytes and exited 1. Its process-local RADV-retained run exited 0 with LeakSanitizer active. Engine tests used the same scoped loader variant. No global setting was changed. See `artifacts/v002/linux-gpu-sanitize-unmodified.log`, `artifacts/v002/radv-standalone-unload.log` and `artifacts/v002/radv-standalone-resident.log`. The pinned Filament SDK is prebuilt and outside source-level sanitizer instrumentation.
+
+### Reproduce 0.0.2
+
+```sh
+export PATH="$PWD/.deps/cmake/cmake/data/bin:$PWD/.deps/ninja/usr/bin:$PATH"
+bash tools/fetch-world.sh
+bash tools/fetch-filament.sh
+timeout 360s bash artifacts/v002/check-gate.sh
+timeout 150s bash artifacts/v002/render-evidence.sh
+```
+
+The renderer adapter remains Linux-specific. World, scene and camera logic have no SDL or GPU dependency. Windows, XWayland rendering, other GPUs and audio remain unverified. NK-011 is the next planned 0.1.0 graphics task.
+
+## Historical 0.0.1 evidence
+
+## NK-001 — Host inventory
+
+CachyOS x86-64, kernel 7.3.6-3-cachyos, Ryzen 7 5800X, 31 GiB reported RAM, and active KDE Wayland. XWayland is available. The primary output reported 2560×1440 at 239.88 Hz through XWayland. Native Wayland globals and the active session are recorded separately.
+
+`vulkaninfo --summary` exited 0 and enumerated the discrete AMD Radeon RX 9070 GRE (1002:7550, GFX1201) via amdgpu and Mesa RADV 26.3.1-arch3.5. The loader and device API are 1.4.363. RADV emitted its non-conformance warning.
+
+Evidence is in `artifacts/doctor-initial.log`, `artifacts/session.log`, and `artifacts/wayland-info.log`. Reproduce the inventory with `bash tools/inventory.sh` and `timeout 15s wayland-info > artifacts/wayland-info.log`.
+
+## NK-002 — Core, CLI, and Git
+
+Initialized the project's local Git repository and preserved the original tree as `artifacts/original-source.tar.gz`. GCC 16.2.1 and Clang 23.1.5 were available. CMake 3.31.6 and Ninja 1.13.2 were prepared in `.deps/` from a checksum-verified wheel and a signature-verified CachyOS package. libc++ and libc++abi 23.1.5 and Vulkan validation 1.4.363.1 came from signature-verified CachyOS packages extracted in the project. Build concurrency was capped at four.
+
+Before integrating graphics, the original Debug, Release, and ASan/UBSan builds each passed 6/6 CTest cases on this host. The three final core builds also passed 6/6 each. See `artifacts/linux-{debug,release,sanitize}-baseline.log`, the corresponding `-final.log` files, and `artifacts/doctor-0.0.1.json`. The 18 historical Debian executions remain in `docs/evidence/initial-container/`.
+
+## NK-003 — Filament and SDL3
+
+Verified the official Filament v1.81.0 SDK SHA-256 against the upstream release digest. The SDK and BlueVK/Vulkan headers are pinned to commit `22c5385ad79d62893d2c49b8fa9b2c0f9112b1cc`. The compiled spike opened a 640×480 native SDL3 Wayland Vulkan swapchain on the Radeon. The graphics builds use Clang 23.1.5, libc++ 23.1.5, SDL3 3.4.20 and libpng 1.6.59. See `docs/dependencies.lock.json`, `docs/adr/001-filament-vulkan-wayland.md`, `artifacts/fetch-filament.log` and `artifacts/wayland-spike.log`.
+
+The extracted SDK uses 255 MiB and the matching header directory uses 1.6 MiB. The clean graphics Release build exited 0 with a maximum individual child RSS of 238,648 KiB. See `artifacts/gpu-release-build-peak.log`.
+
+## NK-004 — Triangle, presentation, and framebuffer capture
+
+`nk-render window` presents the debug triangle through Filament Vulkan. Its smoke mode performed three startup, resize and close cycles in one process. Each cycle successfully presented at 640×480 and again at 800×520. `nk-render capture` read the GPU framebuffer with display variables unset and an invalid SDL video driver, then atomically wrote an RGBA8 sRGB PNG. The decoded images had 60,480 triangle pixels at 640×480 and 23,513 at 300×500, with the expected color corners, orientation and opaque black background. Negative tests covered invalid dimensions, a failed output rename with temporary-file cleanup, and a missing Wayland compositor.
+
+| Final graphics check | Result |
+|---|---|
+| Debug | Built and passed 11/11 |
+| Release | Built and passed 11/11 |
+| ASan/UBSan with RADV kept loaded for the test process | Built and passed 11/11 with leak detection active |
+| Default graphics ASan/UBSan on this host | 8/11. Three Vulkan tests reported a RADV CPU-topology allocation left over on driver unload |
+| Vulkan validation in Debug and Release | Core and synchronization validation active in five Vulkan instances per build, including both captures and all three window cycles. Zero validation errors and warnings |
+
+The default sanitizer failure was reproduced with a standalone Vulkan C program that only creates an instance, enumerates devices, and destroys the instance. It reports 128 bytes per unloaded driver instance. Loader address mappings and driver symbols identify `get_cpu_topology` and `_util_cpu_detect_once`. The passing test variant loads `/usr/lib/libvulkan_radeon.so` for the duration of the sanitizer process. This scope leaves LeakSanitizer enabled and avoids the RADV unload path during that check. Filament is a prebuilt SDK and is outside source-level sanitizer instrumentation. Evidence is in `artifacts/vulkan-leak-repro.c`, `artifacts/vulkan-leak-repro.log`, `artifacts/leak-module.log`, and `artifacts/linux-gpu-sanitize-unmodified.log`.
+
+The Release CLI also produced valid PNG headers at 1×1 and 4096×64. See `artifacts/capture-boundaries.log`.
+
+The final image and its verification are `artifacts/nachtkern-0.0.1-triangle.png` and `artifacts/capture-0.0.1-release.log`. Build and test details are in `artifacts/linux-gpu-{debug,release,sanitize}-{build,integration}.log` and `artifacts/vulkan-validation-linux-gpu-{debug,release}.log`.
+
+## Reproduce the acceptance runs
+
+```sh
+export PATH="$PWD/.deps/cmake/cmake/data/bin:$PWD/.deps/ninja/usr/bin:$PATH"
+bash tools/fetch-filament.sh
+bash artifacts/check-core-gate.sh
+bash artifacts/check-gpu-gate.sh
+timeout 15s env -u WAYLAND_DISPLAY -u DISPLAY SDL_VIDEO_DRIVER=invalid \
+  build/gpu-release/nk-render capture artifacts/nachtkern-0.0.1-triangle.png 640 480
+build/gpu-release/nk_png_check artifacts/nachtkern-0.0.1-triangle.png 640 480
+```
+
+The test helper records both the default graphics sanitizer run and the CachyOS RADV test variant. To rerun just the latter, use `env LD_PRELOAD=/usr/lib/libvulkan_radeon.so ctest --preset linux-gpu-sanitize` on this workstation.
+
+## GitHub publication preparation (2026-12-01)
+
+- Local Git object format is SHA-1 (`git rev-parse --show-object-format`). The repository has no commits; its local branch is now `main`. No author name/email is configured, so no commit was created.
+- Added the official unmodified MPL-2.0 text and SPDX identifiers for authored code/build scripts, following the owner's explicit licensing decision. Public distribution is still pending explicit publication approval.
+- Reworked `.gitignore` for C++/CMake/Ninja outputs, Vulkan/Filament generated data, downloaded `.deps/`, local artifacts, editor files, and common credentials/environment files. The generated benchmark, rendered captures, and test logs were curated into `docs/evidence/v002/`; build trees and dependency binaries remain excluded.
+- Added `THIRD_PARTY_NOTICES.md` and copied the upstream notices checked for pinned EnTT, nlohmann/json, Filament/cgltf/stb and listed Filament components, plus host SDL3/libpng/X11 and LLVM toolchain notices. `matc --license` was captured from the pinned SDK. This source-only inventory is not a binary SBOM; exact per-target runtime libraries and all SDK bundled notices must be rechecked before distributing binaries.
+- Public file review excluded internal `AGENTS.md` and `START_CODEX.md` (these mention private project context). Historical checkout prefixes in the three initial-container test logs were replaced with `<project>`, and home-directory paths in Vulkan loader logs with `<home>`. A scan of public candidate text found no credential values or local checkout paths. Upstream copyright emails in license notices are retained as required notice content.
+- No GitHub remote was configured or contacted, and nothing was published. The project still needs a configured, user-confirmed Git author identity and a reviewed first commit before push.
+
+Public evidence contains the real 0.0.2 CTest outputs, Vulkan validation outputs, RADV sanitizer reproducer results, three actual Release Vulkan captures, their SHA-256 digests, and the three raw 120-frame benchmark runs in `docs/evidence/v002/`. The private working `artifacts/` directory remains ignored.

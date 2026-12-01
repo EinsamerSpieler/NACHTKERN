@@ -1,0 +1,70 @@
+UpdateCTestConfiguration  from :<project>/DartConfiguration.tcl
+UpdateCTestConfiguration  from :<project>/build/sanitize/DartConfiguration.tcl
+Parse Config file:<project>/build/sanitize/DartConfiguration.tcl
+Test project <project>/build/sanitize
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: core
+
+1: Test command: <project>/build/sanitize/nk_core_tests
+1: Working Directory: <project>/build/sanitize
+1: Test timeout computed to be: 10
+1/8 Test #1: core .............................   Passed    0.01 sec
+test 2
+    Start 2: cli_version
+
+2: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/sanitize/nk" "-DCASE=version" "-DNK_GRAPHICS=OFF" "-P" "<project>/tests/cli.cmake"
+2: Working Directory: <project>/build/sanitize
+2: Test timeout computed to be: 10
+2/8 Test #2: cli_version ......................   Passed    0.01 sec
+test 3
+    Start 3: cli_help
+
+3: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/sanitize/nk" "-DCASE=help" "-DNK_GRAPHICS=OFF" "-P" "<project>/tests/cli.cmake"
+3: Working Directory: <project>/build/sanitize
+3: Test timeout computed to be: 10
+3/8 Test #3: cli_help .........................   Passed    0.01 sec
+test 4
+    Start 4: cli_doctor
+
+4: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/sanitize/nk" "-DCASE=doctor" "-DNK_GRAPHICS=OFF" "-P" "<project>/tests/cli.cmake"
+4: Working Directory: <project>/build/sanitize
+4: Test timeout computed to be: 10
+4/8 Test #4: cli_doctor .......................   Passed    0.01 sec
+test 5
+    Start 5: cli_invalid
+
+5: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/sanitize/nk" "-DCASE=invalid" "-DNK_GRAPHICS=OFF" "-P" "<project>/tests/cli.cmake"
+5: Working Directory: <project>/build/sanitize
+5: Test timeout computed to be: 10
+5/8 Test #5: cli_invalid ......................   Passed    0.01 sec
+test 6
+    Start 6: cli_invalid_doctor
+
+6: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/sanitize/nk" "-DCASE=invalid_doctor" "-DNK_GRAPHICS=OFF" "-P" "<project>/tests/cli.cmake"
+6: Working Directory: <project>/build/sanitize
+6: Test timeout computed to be: 10
+6/8 Test #6: cli_invalid_doctor ...............   Passed    0.01 sec
+test 7
+    Start 7: world
+
+7: Test command: <project>/build/sanitize/nk_world_tests "<project>/build/sanitize/world-test"
+7: Working Directory: <project>/build/sanitize
+7: Test timeout computed to be: 15
+7/8 Test #7: world ............................   Passed    0.02 sec
+test 8
+    Start 8: scene_cli
+
+8: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/sanitize/nk" "-DOUTPUT=<project>/build/sanitize/scene-cli" "-P" "<project>/tests/scene_cli.cmake"
+8: Working Directory: <project>/build/sanitize
+8: Test timeout computed to be: 15
+8/8 Test #8: scene_cli ........................   Passed    0.11 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.20 sec

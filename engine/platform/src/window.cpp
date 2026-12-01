@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: MPL-2.0
+#include <nk/platform/window.hpp>
+
+#include <SDL3/SDL.h>
+#include <cstdio>
+#include <string_view>
+
+namespace nk::platform {
+
+Window::~Window() {
+    if (window_) SDL_DestroyWindow(window_);
+    if (video_initialized_) SDL_QuitSubSystem(SDL_INIT_VIDEO);
+}
+
+bool Window::open(const char* title) {
+    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "wayland");
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
+        std::fprintf(stderr, "SDL video initialization failed: %s\n", SDL_GetError());
+        return false;
+    }
+    video_initialized_ = true;
+    const char* driver = SDL_GetCurrentVideoDriver();
+    if (!driver || std::string_view{driver} != "wayland") {
+        std::fprintf(stderr, "Native Wayland required, SDL selected %s\n", driver ? driver : "no video driver");
+        return false;
+    }
+    window_ = SDL_CreateWindow(title, 640, 480,
+        SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    if (!window_) {
+        std::fprintf(stderr, "SDL window creation failed: %s\n", SDL_GetError());
+        return false;
+    }
+    return true;
+}
+
+bool Window::poll() {
+    SDL_Event event{};
+    mouse_x_ = mouse_y_ = 0;
+    const auto id = SDL_GetWindowID(window_);
+    constexpr std::array keys{SDL_SCANCODE_W, SDL_SCANCODE_S, SDL_SCANCODE_D, SDL_SCANCODE_A};
+    while (SDL_PollEvent(&event)) {
+        if (event.type == SDL_EVENT_QUIT ||
+            (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE &&
+                event.key.windowID == id) ||
+            (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED &&
+                event.window.windowID == id)) {
+            return false;
+        }
+        if ((event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) && event.key.windowID == id) {
+            for (std::size_t i = 0; i < keys.size(); ++i) {
+                if (keys[i] == event.key.scancode) movement_[i] = event.type == SDL_EVENT_KEY_DOWN;
+            }
+        } else if (event.type == SDL_EVENT_MOUSE_MOTION && event.motion.windowID == id) {
+            mouse_x_ += event.motion.xrel;
+            mouse_y_ += event.motion.yrel;
+        } else if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST && event.window.windowID == id) {
+            movement_.fill(false);
+            mouse_x_ = mouse_y_ = 0;
+        }
+    }
+    return true;
+}
+
+bool Window::capture_mouse() {
+    if (SDL_SetWindowRelativeMouseMode(window_, true)) return true;
+    std::fprintf(stderr, "SDL relative mouse mode failed: %s\n", SDL_GetError());
+    return false;
+}
+
+FirstPersonInput Window::first_person_input() const {
+    return {static_cast<double>(movement_[0]) - movement_[1],
+        static_cast<double>(movement_[2]) - movement_[3], mouse_x_, mouse_y_};
+}
+
+bool Window::request_input_probe() const {
+    SDL_Event key{};
+    key.type = SDL_EVENT_KEY_DOWN;
+    key.key.windowID = SDL_GetWindowID(window_);
+    key.key.scancode = SDL_SCANCODE_W;
+    SDL_Event mouse{};
+    mouse.type = SDL_EVENT_MOUSE_MOTION;
+    mouse.motion.windowID = key.key.windowID;
+    mouse.motion.xrel = 40;
+    mouse.motion.yrel = -20;
+    return SDL_PushEvent(&key) && SDL_PushEvent(&mouse);
+}
+
+bool Window::pixel_extent(Extent& extent) const {
+    int width{};
+    int height{};
+    if (!SDL_GetWindowSizeInPixels(window_, &width, &height)) {
+        std::fprintf(stderr, "SDL pixel size query failed: %s\n", SDL_GetError());
+        return false;
+    }
+    extent = (SDL_GetWindowFlags(window_) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN))
+        ? Extent{} : Extent{static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)};
+    return true;
+}
+
+bool Window::resize(int width, int height) const {
+    if (SDL_SetWindowSize(window_, width, height)) return true;
+    std::fprintf(stderr, "SDL resize request failed: %s\n", SDL_GetError());
+    return false;
+}
+
+bool Window::request_close() const {
+    SDL_Event event{};
+    event.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+    event.window.windowID = SDL_GetWindowID(window_);
+    if (SDL_PushEvent(&event)) return true;
+    std::fprintf(stderr, "SDL close request failed: %s\n", SDL_GetError());
+    return false;
+}
+
+}

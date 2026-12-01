@@ -1,0 +1,254 @@
+// SPDX-License-Identifier: MPL-2.0
+#include <nk/world/scene.hpp>
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <fstream>
+#include <random>
+#include <set>
+#include <stdexcept>
+
+namespace nk::world {
+namespace {
+
+using Json = nlohmann::json;
+namespace fs = std::filesystem;
+constexpr std::size_t max_document = 4 * 1024 * 1024;
+constexpr std::size_t max_entities = 4096;
+
+Json parse_document(std::string_view bytes) {
+    std::vector<std::set<std::string>> keys;
+    return Json::parse(bytes, [&](int depth, Json::parse_event_t event, Json& value) {
+        if (depth > 32) throw std::runtime_error("JSON nesting exceeds 32 levels");
+        if (event == Json::parse_event_t::object_start) keys.emplace_back();
+        if (event == Json::parse_event_t::object_end) keys.pop_back();
+        if (event == Json::parse_event_t::key && !keys.back().insert(value.get<std::string>()).second) {
+            throw std::runtime_error("duplicate JSON object key");
+        }
+        return true;
+    });
+}
+
+void fields(const Json& value, std::initializer_list<std::string_view> allowed) {
+    if (!value.is_object()) throw std::runtime_error("expected JSON object");
+    for (const auto& entry : value.items()) {
+        if (std::ranges::find(allowed, entry.key()) == allowed.end()) {
+            throw std::runtime_error("unknown field: " + entry.key());
+        }
+    }
+}
+
+template<std::size_t N>
+std::array<double, N> numbers(const Json& data) {
+    if (!data.is_array() || data.size() != N ||
+        !std::ranges::all_of(data, [](const Json& value) { return value.is_number(); })) {
+        throw std::runtime_error("invalid numeric array");
+    }
+    return data.get<std::array<double, N>>();
+}
+
+Entity parse_entity(const Json& value) {
+    fields(value, {"id", "name", "transform", "parent", "asset", "camera"});
+    Entity entity;
+    entity.id = value.at("id").get<std::string>();
+    entity.name = value.at("name").get<std::string>();
+    if (entity.name.size() > 256) throw std::runtime_error("entity name exceeds 256 bytes");
+    const auto& transform = value.at("transform");
+    fields(transform, {"position", "rotation", "scale"});
+    entity.transform = {numbers<3>(transform.at("position")), numbers<4>(transform.at("rotation")),
+        numbers<3>(transform.at("scale"))};
+    if (value.contains("parent")) entity.parent = value.at("parent").get<std::string>();
+    if (value.contains("asset")) {
+        entity.asset = value.at("asset").get<std::string>();
+        if (!safe_relative_path(*entity.asset) ||
+            !(entity.asset->ends_with(".gltf") || entity.asset->ends_with(".glb"))) {
+            throw std::runtime_error("invalid model path: " + *entity.asset);
+        }
+    }
+    if (value.contains("camera")) {
+        const auto& camera = value.at("camera");
+        fields(camera, {"projection", "fov_degrees", "ortho_height", "near", "far"});
+        const auto projection = camera.at("projection").get<std::string>();
+        if (projection != "perspective" && projection != "orthographic") {
+            throw std::runtime_error("unknown camera projection");
+        }
+        entity.camera = Camera{
+            projection == "perspective" ? Camera::Projection::perspective : Camera::Projection::orthographic,
+            camera.at("fov_degrees").get<double>(), camera.at("ortho_height").get<double>(),
+            camera.at("near").get<double>(), camera.at("far").get<double>()};
+    }
+    return entity;
+}
+
+Result<Scene> decode(const Json& value, fs::path root) {
+    fields(value, {"schema_version", "entities"});
+    const auto& version = value.at("schema_version");
+    if (!version.is_number_integer() || version != 1) return std::unexpected("unsupported scene schema version");
+    const auto& entities = value.at("entities");
+    if (!entities.is_array() || entities.size() > max_entities) return std::unexpected("invalid entity array");
+    Scene scene{World{}, std::move(root)};
+    std::vector<std::pair<std::string, std::string>> parents;
+    for (const auto& item : entities) {
+        auto entity = parse_entity(item);
+        if (entity.parent) parents.emplace_back(entity.id, std::move(*entity.parent));
+        entity.parent.reset();
+        if (auto result = scene.world.create(std::move(entity)); !result) return std::unexpected(result.error());
+    }
+    for (const auto& [id, parent] : parents) {
+        if (auto result = scene.world.reparent(id, parent); !result) return std::unexpected(id + ": " + result.error());
+    }
+    for (const auto& id : scene.world.ids()) {
+        if (auto matrix = scene.world.world_matrix(id); !matrix) return std::unexpected(id + ": " + matrix.error());
+    }
+    return scene;
+}
+
+Json encode(const Scene& scene) {
+    Json entities = Json::array();
+    for (const auto& id : scene.world.ids()) {
+        const auto entity = scene.world.find(id).value();
+        const auto& transform = entity.transform;
+        Json value{{"id", id}, {"name", entity.name},
+            {"transform", {{"position", transform.position}, {"rotation", transform.rotation}, {"scale", transform.scale}}}};
+        if (entity.parent) value["parent"] = *entity.parent;
+        if (entity.asset) value["asset"] = *entity.asset;
+        if (entity.camera) {
+            const auto& camera = *entity.camera;
+            value["camera"] = {{"projection", camera.projection == Camera::Projection::perspective ? "perspective" : "orthographic"},
+                {"fov_degrees", camera.fov_degrees}, {"ortho_height", camera.ortho_height},
+                {"near", camera.near_plane}, {"far", camera.far_plane}};
+        }
+        entities.push_back(std::move(value));
+    }
+    return {{"schema_version", 1}, {"entities", std::move(entities)}};
+}
+
+struct TemporaryDirectory {
+    fs::path path;
+    ~TemporaryDirectory() {
+        std::error_code error;
+        fs::remove(path / "scene", error);
+        fs::remove(path, error);
+    }
+};
+
+}
+
+bool safe_relative_path(std::string_view path) noexcept {
+    if (path.empty() || path.size() > 1024 || path.back() == '/') return false;
+    while (!path.empty()) {
+        const auto slash = path.find('/');
+        const auto part = path.substr(0, slash);
+        if (part.empty() || part == "." || part == ".." || part.back() == '.' || part.back() == ' ') return false;
+        for (const char raw : part) {
+            const auto c = static_cast<unsigned char>(raw);
+            if (c < 32 || c >= 127 || std::string_view("\\:%?#<>|\"*").find(static_cast<char>(c)) != std::string_view::npos) return false;
+        }
+        if (slash == std::string_view::npos) return true;
+        path.remove_prefix(slash + 1);
+    }
+    return false;
+}
+
+Result<fs::path> resolve_asset(const fs::path& root, std::string_view path) try {
+    if (!safe_relative_path(path)) return std::unexpected("unsafe asset path: " + std::string(path));
+    const auto base = fs::canonical(root);
+    const auto candidate = fs::canonical(base / fs::path(path));
+    const auto [root_end, candidate_end] = std::mismatch(base.begin(), base.end(), candidate.begin(), candidate.end());
+    if (root_end != base.end() || candidate_end == candidate.end() || !fs::is_regular_file(candidate)) {
+        return std::unexpected("asset is outside the scene root or not a regular file: " + std::string(path));
+    }
+    return candidate;
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
+Result<std::string> read_file(const fs::path& file, std::size_t limit) try {
+    if (!fs::is_regular_file(file)) return std::unexpected("expected a regular file: " + file.string());
+    std::ifstream input(file, std::ios::binary | std::ios::ate);
+    const auto length = input.tellg();
+    if (length < 0 || static_cast<std::uintmax_t>(length) > limit) {
+        return std::unexpected("unreadable file or size limit exceeded: " + file.string());
+    }
+    std::string data(static_cast<std::size_t>(length), '\0');
+    input.seekg(0);
+    if (!input.read(data.data(), static_cast<std::streamsize>(data.size())) || input.peek() != std::char_traits<char>::eof()) {
+        return std::unexpected("file changed while reading: " + file.string());
+    }
+    return data;
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
+Result<Scene> load_scene(const fs::path& file) try {
+    auto bytes = read_file(file, max_document);
+    if (!bytes) return std::unexpected(bytes.error());
+    return decode(parse_document(*bytes), fs::canonical(file).parent_path());
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
+Result<void> validate_scene_assets(const Scene& scene) try {
+    for (const auto& id : scene.world.ids()) {
+        const auto entity = scene.world.find(id);
+        if (!entity->asset) continue;
+        auto file = resolve_asset(scene.root, *entity->asset);
+        if (!file) return std::unexpected(id + ": " + file.error());
+    }
+    return {};
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
+Result<std::string> serialize_scene(const Scene& scene) try {
+    auto json = encode(scene);
+    if (auto valid = decode(json, scene.root); !valid) return std::unexpected(valid.error());
+    auto bytes = json.dump(2) + '\n';
+    if (bytes.size() > max_document) return std::unexpected("serialized scene exceeds the file size limit");
+    return bytes;
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
+Result<void> save_scene(const Scene& scene, const fs::path& file, SaveMode mode) try {
+    if (file.filename().empty()) return std::unexpected("missing scene filename");
+    const auto output_directory = fs::absolute(file).parent_path();
+    auto data = serialize_scene(scene);
+    if (!data) return std::unexpected(data.error());
+    std::random_device random;
+    for (int attempt = 0; attempt < 8; ++attempt) {
+        auto temporary = output_directory / (".nk-scene-" + std::to_string(random()));
+        if (!fs::create_directory(temporary)) continue;
+        TemporaryDirectory cleanup{std::move(temporary)};
+        const auto path = cleanup.path / "scene";
+        std::ofstream output(path, std::ios::binary);
+        output.write(data->data(), static_cast<std::streamsize>(data->size()));
+        output.close();
+        if (!output) return std::unexpected("could not write scene");
+        if (mode == SaveMode::create) fs::create_hard_link(path, file);
+        else fs::rename(path, file);
+        return {};
+    }
+    return std::unexpected("could not reserve a temporary directory");
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
+Result<Scene> edit_scene(const Scene& scene, const fs::path& patch) try {
+    auto bytes = read_file(patch, max_document);
+    if (!bytes) return std::unexpected(bytes.error());
+    const auto changes = parse_document(*bytes);
+    if (!changes.is_array() || changes.size() > 256) return std::unexpected("invalid scene patch size");
+    for (const auto& change : changes) {
+        const auto op = change.at("op").get<std::string>();
+        if (op != "add" && op != "remove" && op != "replace" && op != "test" && op != "move") {
+            return std::unexpected("unsupported scene patch operation: " + op);
+        }
+    }
+    return decode(encode(scene).patch(changes), scene.root);
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
+}

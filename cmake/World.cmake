@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MPL-2.0
+set(NK_ENTT_INCLUDE "${PROJECT_SOURCE_DIR}/.deps/world/entt-3.15.0/src" CACHE PATH "Pinned EnTT headers")
+set(NK_JSON_INCLUDE "${PROJECT_SOURCE_DIR}/.deps/world/json-3.12.0/single_include" CACHE PATH "Pinned nlohmann/json headers")
+if(NOT EXISTS "${NK_ENTT_INCLUDE}/entt/entity/registry.hpp" OR NOT EXISTS "${NK_JSON_INCLUDE}/nlohmann/json.hpp")
+  message(FATAL_ERROR "World dependencies are missing. Run bash tools/fetch-world.sh")
+endif()
+add_library(nk_json INTERFACE)
+target_include_directories(nk_json SYSTEM INTERFACE "${NK_JSON_INCLUDE}")
+add_library(nk_world STATIC engine/world/src/world.cpp engine/world/src/scene.cpp engine/world/src/camera.cpp)
+target_include_directories(nk_world PUBLIC engine/world/include)
+target_include_directories(nk_world SYSTEM PRIVATE "${NK_ENTT_INCLUDE}")
+target_link_libraries(nk_world PRIVATE nk_options nk_json)

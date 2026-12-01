@@ -1,0 +1,23 @@
+=== OS ===
+NAME="Debian GNU/Linux"
+VERSION_ID="13"
+Linux 6.18.64 x86_64 GNU/Linux
+=== CPU / RAM ===
+Architecture:                            x86_64
+CPU(s):                                  5
+Model name:                              AMD EPYC 9V74 80-Core Processor
+               total        used        free      shared  buff/cache   available
+Mem:           5.8Gi       1.1Gi       4.8Gi        12Ki        88Mi       4.7Gi
+Swap:             0B          0B          0B
+=== Tools ===
+cmake version 3.31.6
+1.12.1
+c++ (Debian 14.2.0-19) 14.2.0
+git version 2.47.3
+=== Session ===
+XDG_SESSION_TYPE=unset
+=== GPU ===
+lspci unavailable
+/dev/dri absent
+=== Vulkan ===
+vulkaninfo unavailable

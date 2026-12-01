@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: MPL-2.0
+#pragma once
+
+#include <array>
+#include <cstdint>
+
+struct SDL_Window;
+
+namespace nk::platform {
+
+struct Extent {
+    std::uint32_t width{};
+    std::uint32_t height{};
+
+    bool operator==(const Extent&) const = default;
+};
+
+struct FirstPersonInput {
+    double forward{};
+    double right{};
+    double mouse_x{};
+    double mouse_y{};
+};
+
+class Window final {
+public:
+    Window() = default;
+    ~Window();
+    Window(const Window&) = delete;
+    Window& operator=(const Window&) = delete;
+
+    [[nodiscard]] bool open(const char* title = "NACHTKERN — Debug Triangle");
+    [[nodiscard]] bool poll();
+    [[nodiscard]] bool capture_mouse();
+    [[nodiscard]] FirstPersonInput first_person_input() const;
+    [[nodiscard]] bool request_input_probe() const;
+    [[nodiscard]] bool pixel_extent(Extent& extent) const;
+    [[nodiscard]] bool resize(int width, int height) const;
+    [[nodiscard]] bool request_close() const;
+
+    [[nodiscard]] SDL_Window* native_window() const { return window_; }
+
+private:
+    bool video_initialized_{};
+    SDL_Window* window_{};
+    std::array<bool, 4> movement_{};
+    double mouse_x_{};
+    double mouse_y_{};
+};
+
+}

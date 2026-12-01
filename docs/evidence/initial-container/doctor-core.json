@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "engine_version": "0.0.1-dev",
+  "platform": "Linux",
+  "compiler": "GCC 14.2.0",
+  "pointer_bits": 64,
+  "hardware_threads_hint": 5,
+  "session_type": null,
+  "renderer": "not_integrated",
+  "gpu_probe": "not_performed",
+  "audio_probe": "not_performed"
+}

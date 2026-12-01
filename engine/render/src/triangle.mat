@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+material {
+    name : "NACHTKERN debug triangle",
+    shadingModel : unlit,
+    requires : [ color ],
+    culling : none
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = getColor();
+    }
+}

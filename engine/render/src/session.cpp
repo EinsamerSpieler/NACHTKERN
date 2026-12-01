@@ -1,0 +1,606 @@
+// SPDX-License-Identifier: MPL-2.0
+#include <nk/render/triangle.hpp>
+#include <nk/render/scene_render.hpp>
+#include <nk/world/camera.hpp>
+
+#include "asset_manager.hpp"
+#include <nlohmann/json.hpp>
+#include <nk/platform/window.hpp>
+
+#include <backend/PixelBufferDescriptor.h>
+#include <backend/platforms/VulkanPlatform.h>
+#include <filament/Camera.h>
+#include <filament/Engine.h>
+#include <filament/IndexBuffer.h>
+#include <filament/IndirectLight.h>
+#include <filament/LightManager.h>
+#include <filament/Skybox.h>
+#include <filament/Material.h>
+#include <filament/RenderableManager.h>
+#include <filament/Renderer.h>
+#include <filament/Scene.h>
+#include <filament/SwapChain.h>
+#include <filament/VertexBuffer.h>
+#include <filament/View.h>
+#include <filament/Viewport.h>
+#include <utils/EntityManager.h>
+
+#include <SDL3/SDL_vulkan.h>
+#include <png.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <array>
+#include <numeric>
+#include <atomic>
+#include <cerrno>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <exception>
+#include <memory>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace nk::render {
+namespace {
+
+using nk::platform::Extent;
+using namespace std::chrono_literals;
+
+constexpr std::uint64_t gpu_timeout_ns = 5'000'000'000;
+constexpr std::uint8_t triangle_material[] = {
+#include "triangle_material.inc"
+};
+
+struct Vertex {
+    float x, y, z;
+    std::array<std::uint8_t, 4> color;
+};
+
+// Immutable data outlives Filament's asynchronous geometry upload.
+constexpr Vertex vertices[] = {
+    {-0.75f, -0.65f, -2.0f, {255, 0, 0, 255}},
+    { 0.75f, -0.65f, -2.0f, {0, 255, 0, 255}},
+    { 0.00f,  0.75f, -2.0f, {0, 0, 255, 255}},
+};
+constexpr std::uint16_t indices[] = {0, 1, 2};
+
+bool report_error(const char* message) {
+    std::fprintf(stderr, "nk-render: %s\n", message);
+    return false;
+}
+
+class VulkanPlatform final : public filament::backend::VulkanPlatform {
+public:
+    struct Surface {
+        VkSurfaceKHR handle{VK_NULL_HANDLE};
+        VkExtent2D extent{};
+    };
+
+    explicit VulkanPlatform(bool windowed) : windowed_(windowed) {}
+
+    VkInstance instance() const { return instance_; }
+    unsigned presented_frames() const { return presented_frames_.load(std::memory_order_relaxed); }
+
+private:
+    ExtensionSet getSwapchainInstanceExtensions() const override {
+        if (windowed_) return {"VK_KHR_wayland_surface"};
+        return {};
+    }
+
+    VkInstance createVkInstance(const VkInstanceCreateInfo& info) noexcept override {
+        instance_ = filament::backend::VulkanPlatform::createVkInstance(info);
+        return instance_;
+    }
+
+    SurfaceBundle createVkSurfaceKHR(void* handle, VkInstance, std::uint64_t) const noexcept override {
+        // Filament's driver thread takes ownership of the surface supplied by the main thread.
+        const auto& surface = *static_cast<const Surface*>(handle);
+        return {surface.handle, surface.extent};
+    }
+
+    VkResult present(SwapChainPtr handle, std::uint32_t index, VkSemaphore finished) override {
+        const VkResult result = filament::backend::VulkanPlatform::present(handle, index, finished);
+        if (windowed_ && (result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR)) {
+            presented_frames_.fetch_add(1, std::memory_order_relaxed);
+        }
+        return result;
+    }
+
+    bool windowed_;
+    VkInstance instance_{VK_NULL_HANDLE};
+    std::atomic<unsigned> presented_frames_{};
+};
+
+struct DestroyEngine {
+    void operator()(filament::Engine* engine) const { filament::Engine::destroy(engine); }
+};
+
+class RenderSession final {
+public:
+    explicit RenderSession(bool windowed) : platform_(windowed) {}
+    ~RenderSession();
+
+    [[nodiscard]] bool open(bool debug_triangle = true);
+    [[nodiscard]] world::Result<std::vector<asset::AssetInfo>> attach(const world::Scene& scene);
+    void set_camera(const world::Camera& settings, const world::CameraPose& pose);
+    [[nodiscard]] bool set_output(SDL_Window* window, Extent extent);
+    [[nodiscard]] bool draw(filament::backend::PixelBufferDescriptor* readback = nullptr);
+    [[nodiscard]] bool wait();
+    [[nodiscard]] unsigned presented_frames() const { return platform_.presented_frames(); }
+    [[nodiscard]] nlohmann::json device_info() const { return device_; }
+
+private:
+    VulkanPlatform platform_;
+    std::unique_ptr<filament::Engine, DestroyEngine> engine_;
+    VulkanPlatform::Surface surface_;
+    filament::SwapChain* swapchain_{};
+    filament::Renderer* renderer_{};
+    filament::Scene* scene_{};
+    std::unique_ptr<asset::AssetManager> assets_;
+    filament::IndirectLight* ambient_{};
+    filament::Skybox* sky_{};
+    utils::Entity light_{};
+    filament::View* view_{};
+    filament::Camera* camera_{};
+    filament::Material* material_{};
+    filament::VertexBuffer* vertices_{};
+    filament::IndexBuffer* indices_{};
+    utils::Entity camera_entity_{};
+    utils::Entity mesh_entity_{};
+    Extent extent_{};
+    bool debug_triangle_{true};
+    nlohmann::json device_;
+};
+
+RenderSession::~RenderSession() {
+    if (!engine_) return;
+    if (view_) engine_->destroy(view_);
+    assets_.reset();
+    if (scene_) {
+        scene_->setIndirectLight(nullptr);
+        scene_->setSkybox(nullptr);
+        engine_->destroy(scene_);
+    }
+    if (ambient_) engine_->destroy(ambient_);
+    if (sky_) engine_->destroy(sky_);
+    if (light_) {
+        engine_->destroy(light_);
+        utils::EntityManager::get().destroy(light_);
+    }
+    if (mesh_entity_) {
+        engine_->destroy(mesh_entity_);
+        utils::EntityManager::get().destroy(mesh_entity_);
+    }
+    if (camera_entity_) {
+        engine_->destroyCameraComponent(camera_entity_);
+        utils::EntityManager::get().destroy(camera_entity_);
+    }
+    if (indices_) engine_->destroy(indices_);
+    if (vertices_) engine_->destroy(vertices_);
+    if (material_) engine_->destroy(material_);
+    if (renderer_) engine_->destroy(renderer_);
+    if (swapchain_) engine_->destroy(swapchain_);
+    // Join the driver and retire the swapchain before the SDL window or surface record dies.
+    engine_.reset();
+}
+
+bool RenderSession::open(bool debug_triangle) {
+    debug_triangle_ = debug_triangle;
+    engine_.reset(filament::Engine::Builder()
+        .backend(filament::Engine::Backend::VULKAN)
+        .platform(&platform_)
+        .build());
+    if (!engine_ || engine_->getBackend() != filament::Engine::Backend::VULKAN) {
+        return report_error("Filament Vulkan initialization failed");
+    }
+
+    VkPhysicalDeviceProperties gpu{};
+    bluevk::vkGetPhysicalDeviceProperties(platform_.getPhysicalDevice(), &gpu);
+    if (gpu.deviceType != VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU &&
+        gpu.deviceType != VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU) {
+        return report_error("Filament requires a hardware Vulkan device");
+    }
+    device_ = {{"backend", "Vulkan"}, {"device", gpu.deviceName}, {"vendor_id", gpu.vendorID},
+        {"device_id", gpu.deviceID}, {"driver_version_raw", gpu.driverVersion}, {"vulkan_api_raw", gpu.apiVersion}};
+    std::printf("backend=Vulkan device=%s vendor=%04x device_id=%04x api=%u.%u.%u\n",
+        gpu.deviceName, gpu.vendorID, gpu.deviceID, VK_API_VERSION_MAJOR(gpu.apiVersion),
+        VK_API_VERSION_MINOR(gpu.apiVersion), VK_API_VERSION_PATCH(gpu.apiVersion));
+
+    auto& entities = utils::EntityManager::get();
+    renderer_ = engine_->createRenderer();
+    scene_ = engine_->createScene();
+    view_ = engine_->createView();
+    camera_entity_ = entities.create();
+    camera_ = engine_->createCamera(camera_entity_);
+    view_->setScene(scene_);
+    view_->setCamera(camera_);
+    renderer_->setClearOptions({.clearColor = {0.0, 0.0, 0.0, 1.0}, .clear = true});
+    if (!debug_triangle_) return true;
+    material_ = filament::Material::Builder().package(triangle_material, sizeof(triangle_material)).build(*engine_);
+    if (!material_) return report_error("debug triangle material could not be loaded");
+
+    using AttributeType = filament::VertexBuffer::AttributeType;
+    vertices_ = filament::VertexBuffer::Builder()
+        .vertexCount(std::size(vertices)).bufferCount(1)
+        .attribute(filament::VertexAttribute::POSITION, 0, AttributeType::FLOAT3, 0, sizeof(Vertex))
+        .attribute(filament::VertexAttribute::COLOR, 0, AttributeType::UBYTE4, offsetof(Vertex, color), sizeof(Vertex))
+        .normalized(filament::VertexAttribute::COLOR)
+        .build(*engine_);
+    indices_ = filament::IndexBuffer::Builder().indexCount(std::size(indices))
+        .bufferType(filament::IndexBuffer::IndexType::USHORT).build(*engine_);
+    using filament::backend::BufferDescriptor;
+    vertices_->setBufferAt(*engine_, 0, BufferDescriptor(vertices, sizeof(vertices)));
+    indices_->setBuffer(*engine_, BufferDescriptor(indices, sizeof(indices)));
+
+    mesh_entity_ = entities.create();
+    const auto built = filament::RenderableManager::Builder(1)
+        .boundingBox({{0.0f, 0.05f, -2.0f}, {0.75f, 0.70f, 0.01f}})
+        .geometry(0, filament::RenderableManager::PrimitiveType::TRIANGLES, vertices_, indices_)
+        .material(0, material_->getDefaultInstance())
+        .castShadows(false).receiveShadows(false)
+        .build(*engine_, mesh_entity_);
+    if (built != filament::RenderableManager::Builder::Success) {
+        return report_error("Filament could not create the debug triangle");
+    }
+
+    scene_->addEntity(mesh_entity_);
+    view_->setPostProcessingEnabled(false);
+    return true;
+}
+
+world::Result<std::vector<asset::AssetInfo>> RenderSession::attach(const world::Scene& source) {
+    assets_ = std::make_unique<asset::AssetManager>(*engine_, *scene_);
+    auto loaded = assets_->populate(source);
+    if (!loaded) return loaded;
+
+    constexpr filament::math::float3 ambient_color{0.6f, 0.64f, 0.75f};
+    ambient_ = filament::IndirectLight::Builder().irradiance(1, &ambient_color)
+        .intensity(4400).build(*engine_);
+    sky_ = filament::Skybox::Builder().color({0.055f, 0.08f, 0.12f, 1.0f}).build(*engine_);
+    scene_->setIndirectLight(ambient_);
+    scene_->setSkybox(sky_);
+    light_ = utils::EntityManager::get().create();
+    if (filament::LightManager::Builder(filament::LightManager::Type::DIRECTIONAL)
+        .direction({0.35f, -0.8f, -0.55f}).color({1.0f, 0.88f, 0.72f})
+        .intensity(23500).castShadows(true).build(*engine_, light_) != filament::LightManager::Builder::Success) {
+        return std::unexpected("could not create the reference light");
+    }
+    scene_->addEntity(light_);
+    camera_->setExposure(8, 1.0f / 125.0f, 100);
+    return loaded;
+}
+
+void RenderSession::set_camera(const world::Camera& settings, const world::CameraPose& pose) {
+    const auto [x, y, z] = pose.eye;
+    camera_->lookAt({x, y, z}, {x + pose.forward[0], y + pose.forward[1], z + pose.forward[2]},
+        {pose.up[0], pose.up[1], pose.up[2]});
+    const double aspect = static_cast<double>(extent_.width) / extent_.height;
+    if (settings.projection == world::Camera::Projection::perspective) {
+        camera_->setProjection(settings.fov_degrees, aspect, settings.near_plane, settings.far_plane);
+    } else {
+        const double half_height = settings.ortho_height / 2;
+        const double half_width = half_height * aspect;
+        camera_->setProjection(filament::Camera::Projection::ORTHO, -half_width, half_width,
+            -half_height, half_height, settings.near_plane, settings.far_plane);
+    }
+}
+
+bool RenderSession::wait() {
+    return engine_->flushAndWait(gpu_timeout_ns) || report_error("Vulkan work did not complete");
+}
+
+bool RenderSession::set_output(SDL_Window* window, Extent extent) {
+    if (swapchain_) {
+        engine_->destroy(swapchain_);
+        swapchain_ = nullptr;
+        if (!wait()) return false;
+    }
+
+    constexpr auto srgb = filament::SwapChain::CONFIG_SRGB_COLORSPACE;
+    if (window) {
+        surface_ = {.extent = {extent.width, extent.height}};
+        if (!SDL_Vulkan_CreateSurface(window, platform_.instance(), nullptr, &surface_.handle)) {
+            std::fprintf(stderr, "nk-render: SDL Vulkan surface creation failed: %s\n", SDL_GetError());
+            return false;
+        }
+        swapchain_ = engine_->createSwapChain(&surface_, srgb);
+    } else {
+        swapchain_ = engine_->createSwapChain(extent.width, extent.height, srgb | filament::SwapChain::CONFIG_READABLE);
+    }
+    extent_ = extent;
+    view_->setViewport({0, 0, extent.width, extent.height});
+    if (!debug_triangle_) return true;
+    const double aspect = static_cast<double>(extent.width) / extent.height;
+    const double half_width = aspect >= 1.0 ? aspect : 1.0;
+    const double half_height = aspect >= 1.0 ? 1.0 : 1.0 / aspect;
+    camera_->setProjection(filament::Camera::Projection::ORTHO,
+        -half_width, half_width, -half_height, half_height, 0.1, 10.0);
+    return true;
+}
+
+bool RenderSession::draw(filament::backend::PixelBufferDescriptor* readback) {
+    if (!renderer_->beginFrame(swapchain_)) return false;
+    renderer_->render(view_);
+    if (readback) {
+        renderer_->readPixels(0, 0, extent_.width, extent_.height, std::move(*readback));
+    }
+    renderer_->endFrame();
+    return true;
+}
+
+bool write_png(const char* path, Extent extent, const std::uint8_t* pixels) {
+    std::string temporary = std::string{path} + ".XXXXXX";
+    const int fd = mkstemp(temporary.data());
+    if (fd < 0) {
+        std::fprintf(stderr, "nk-render: cannot create PNG at %s: %s\n", path, std::strerror(errno));
+        return false;
+    }
+    FILE* file = fdopen(fd, "wb");
+    if (!file) {
+        const int error = errno;
+        close(fd);
+        unlink(temporary.c_str());
+        std::fprintf(stderr, "nk-render: cannot open PNG stream: %s\n", std::strerror(error));
+        return false;
+    }
+
+    png_image image{};
+    image.version = PNG_IMAGE_VERSION;
+    image.width = extent.width;
+    image.height = extent.height;
+    image.format = PNG_FORMAT_RGBA;
+    const bool encoded = png_image_write_to_stdio(&image, file, 0, pixels, 0, nullptr) != 0;
+    if (!encoded) std::fprintf(stderr, "nk-render: PNG encoding failed: %s\n", image.message);
+    png_image_free(&image);
+    const bool closed = std::fclose(file) == 0;
+    if (!closed) std::fprintf(stderr, "nk-render: PNG close failed: %s\n", std::strerror(errno));
+    if (encoded && closed && std::rename(temporary.c_str(), path) == 0) return true;
+    if (encoded && closed) {
+        std::fprintf(stderr, "nk-render: cannot replace PNG at %s: %s\n", path, std::strerror(errno));
+    }
+    unlink(temporary.c_str());
+    return false;
+}
+
+}
+
+bool show_triangle(bool smoke_test) noexcept try {
+    platform::Window window;
+    if (!window.open()) return false;
+
+    RenderSession triangle{true};
+    if (!triangle.open()) return false;
+
+    std::puts("window=wayland");
+    Extent current{};
+    const auto deadline = std::chrono::steady_clock::now() + 8s;
+    Extent initial{};
+    bool close_requested = false;
+    while (window.poll()) {
+        if (smoke_test && std::chrono::steady_clock::now() >= deadline) {
+            return report_error("Wayland smoke test timed out");
+        }
+
+        Extent extent{};
+        if (!window.pixel_extent(extent)) return false;
+        if (extent.width == 0 || extent.height == 0) {
+            std::this_thread::sleep_for(16ms);
+            continue;
+        }
+        if (extent != current) {
+            if (!triangle.set_output(window.native_window(), extent)) return false;
+            current = extent;
+        }
+        const unsigned before = triangle.presented_frames();
+        if (!triangle.draw()) {
+            std::this_thread::sleep_for(1ms);
+            continue;
+        }
+        if (!smoke_test) continue;
+        if (!triangle.wait()) return false;
+        if (triangle.presented_frames() == before) return report_error("Wayland presentation failed");
+
+        if (initial == Extent{}) {
+            std::printf("presented initial=%ux%u\n", extent.width, extent.height);
+            if (!window.resize(800, 520)) return false;
+            initial = extent;
+        } else if (extent != initial) {
+            std::printf("presented resized=%ux%u\n", extent.width, extent.height);
+            if (!window.request_close()) return false;
+            close_requested = true;
+        }
+    }
+    if (smoke_test && !close_requested) return report_error("window closed before the smoke test completed");
+    std::puts("window closed");
+    return true;
+} catch (const std::exception& error) {
+    return report_error(error.what());
+}
+
+bool capture_triangle(const char* path, std::uint32_t width, std::uint32_t height) noexcept try {
+    if (!path || *path == '\0' || width == 0 || height == 0 ||
+        width > max_capture_size || height > max_capture_size) {
+        return report_error("invalid capture path or dimensions");
+    }
+    const Extent extent{width, height};
+    // Keep transfer storage and callback state alive until after the engine has joined its driver.
+    std::vector<std::uint8_t> pixels(static_cast<std::size_t>(width) * height * 4);
+    bool released = false;
+    RenderSession triangle{false};
+    if (!triangle.open() || !triangle.set_output(nullptr, extent)) return false;
+
+    using Descriptor = filament::backend::PixelBufferDescriptor;
+    Descriptor readback{pixels.data(), pixels.size(), Descriptor::PixelDataFormat::RGBA,
+        Descriptor::PixelDataType::UBYTE, [](void*, std::size_t, void* state) {
+            *static_cast<bool*>(state) = true;
+        }, &released};
+    if (!triangle.draw(&readback)) return report_error("offscreen frame was skipped");
+    if (!triangle.wait()) return false;
+    if (!released || pixels[3] != 255) return report_error("offscreen framebuffer readback was incomplete");
+
+    if (!write_png(path, extent, pixels.data())) return false;
+    std::printf("capture=%s extent=%ux%u format=RGBA8-sRGB\n", path, width, height);
+    return true;
+} catch (const std::exception& error) {
+    return report_error(error.what());
+}
+
+world::Result<std::string> run_scene(const world::Scene& source, const SceneRequest& request) try {
+    using nlohmann::json;
+    const bool interactive = request.action == SceneAction::play;
+    const bool capture = request.action == SceneAction::render;
+    const bool benchmark = request.action == SceneAction::benchmark;
+    const bool inspect = request.action == SceneAction::inspect;
+
+    world::Camera settings;
+    world::CameraPose pose{};
+    if (!inspect) {
+        const auto entity = source.world.find(request.camera);
+        if (!entity || !entity->camera) return std::unexpected("camera UUID not found in scene");
+        const auto matrix = source.world.world_matrix(entity->id);
+        if (!matrix) return std::unexpected(matrix.error());
+        settings = *entity->camera;
+        if (request.fov_degrees) settings.fov_degrees = *request.fov_degrees;
+        if (!world::valid_camera(settings)) return std::unexpected("invalid camera parameters");
+        pose = world::camera_pose(*matrix);
+    }
+    const Extent requested{request.width, request.height};
+    if (!inspect && !interactive && (requested.width == 0 || requested.height == 0 ||
+            requested.width > max_capture_size || requested.height > max_capture_size)) {
+        return std::unexpected("invalid framebuffer dimensions");
+    }
+    if (capture && request.output.empty()) return std::unexpected("missing output PNG");
+    if (benchmark && (request.frames == 0 || request.frames > 10000 || request.warmup > 10000)) {
+        return std::unexpected("benchmark frame count outside supported bounds");
+    }
+
+    platform::Window window;
+    if (interactive && (!window.open("NACHTKERN — World & Assets") || !window.capture_mouse())) {
+        return std::unexpected("could not initialize the native camera window");
+    }
+    std::vector<std::uint8_t> pixels;
+    bool released = false;
+    if (capture) pixels.resize(static_cast<std::size_t>(requested.width) * requested.height * 4);
+    RenderSession session{interactive};
+    if (!session.open(false)) return std::unexpected("could not initialize Filament");
+    auto assets = session.attach(source);
+    if (!assets) return std::unexpected(assets.error());
+    json report{{"schema_version", 1}, {"gpu", session.device_info()},
+        {"unique_assets", assets->size()}, {"assets", json::array()}};
+    for (const auto& asset : *assets) {
+        report["assets"].push_back({{"path", asset.path}, {"instances", asset.instances},
+            {"meshes", asset.meshes}, {"materials", asset.materials}, {"textures", asset.textures}});
+    }
+    if (inspect) {
+        if (!session.wait()) return std::unexpected("asset upload did not complete");
+        return report.dump();
+    }
+
+    report["camera"] = request.camera;
+    if (interactive) {
+        world::FirstPerson camera(pose);
+        auto last_frame = std::chrono::steady_clock::now();
+        const auto deadline = last_frame + 8s;
+        Extent previous{};
+        bool confirmed_present = false;
+        bool probe_requested = false;
+        bool probe_applied = false;
+        while (window.poll()) {
+            const auto now = std::chrono::steady_clock::now();
+            if (request.smoke && now >= deadline) return std::unexpected("reference window timed out");
+            const double seconds = std::min(0.1, std::chrono::duration<double>(now - last_frame).count());
+            last_frame = now;
+            const auto input = window.first_person_input();
+            const auto before = camera.pose();
+            camera.update({input.forward, input.right, input.mouse_x, input.mouse_y}, seconds);
+            if (request.smoke && probe_requested && input.forward > 0 && input.mouse_x != 0) {
+                const auto after = camera.pose();
+                probe_applied = probe_applied || (after.eye != before.eye && after.forward != before.forward);
+            }
+            Extent extent{};
+            if (!window.pixel_extent(extent)) return std::unexpected("window pixel query failed");
+            if (extent.width == 0 || extent.height == 0) {
+                std::this_thread::sleep_for(16ms);
+                continue;
+            }
+            if (extent != previous) {
+                if (!session.set_output(window.native_window(), extent)) return std::unexpected("could not resize scene output");
+                previous = extent;
+            }
+            session.set_camera(settings, camera.pose());
+            if (!session.draw()) {
+                std::this_thread::sleep_for(1ms);
+                continue;
+            }
+            if (request.smoke) {
+                if (!session.wait() || session.presented_frames() == 0) return std::unexpected("reference frame was not presented");
+                confirmed_present = true;
+                if (!probe_requested) {
+                    if (!window.request_input_probe()) return std::unexpected("could not enqueue SDL input probe");
+                    probe_requested = true;
+                } else if (probe_applied && !window.request_close()) {
+                    return std::unexpected("could not close smoke window");
+                }
+            }
+        }
+        if (request.smoke && (!confirmed_present || !probe_applied)) return std::unexpected("reference presentation or input probe incomplete");
+        if (request.smoke) report["input_probe"] = probe_applied;
+        report["window"] = "wayland";
+        report["presented_frames"] = session.presented_frames();
+        return report.dump();
+    }
+
+    if (!session.set_output(nullptr, requested)) return std::unexpected("could not create offscreen output");
+    session.set_camera(settings, pose);
+    report["width"] = requested.width;
+    report["height"] = requested.height;
+    if (capture) {
+        // Prime deferred Filament shader pipelines before the framebuffer transfer.
+        if (!session.draw() || !session.wait()) return std::unexpected("could not prime the reference frame");
+        using Descriptor = filament::backend::PixelBufferDescriptor;
+        Descriptor readback{pixels.data(), pixels.size(), Descriptor::PixelDataFormat::RGBA,
+            Descriptor::PixelDataType::UBYTE, [](void*, std::size_t, void* state) {
+                *static_cast<bool*>(state) = true;
+            }, &released};
+        if (!session.draw(&readback) || !session.wait() || !released || pixels[3] != 255) {
+            return std::unexpected("reference framebuffer readback failed");
+        }
+        if (!write_png(request.output.string().c_str(), requested, pixels.data())) {
+            return std::unexpected("cannot write reference PNG");
+        }
+        report["output"] = request.output.generic_string();
+    } else {
+        for (std::uint32_t i = 0; i < request.warmup; ++i) {
+            if (!session.draw() || !session.wait()) return std::unexpected("benchmark warmup frame failed");
+        }
+        std::vector<double> samples;
+        samples.reserve(request.frames);
+        for (std::uint32_t i = 0; i < request.frames; ++i) {
+            const auto start = std::chrono::steady_clock::now();
+            if (!session.draw() || !session.wait()) return std::unexpected("benchmark frame failed");
+            samples.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+        }
+        auto sorted = samples;
+        std::ranges::sort(sorted);
+        const auto rank = [&](std::size_t percentage) {
+            return sorted[((sorted.size() * percentage + 99) / 100) - 1];
+        };
+        report["measurement"] = "cpu_wall_ms_submit_and_wait";
+        report["warmup_frames"] = request.warmup;
+        report["frames"] = request.frames;
+        report["frametimes_ms"] = samples;
+        report["mean_ms"] = std::accumulate(samples.begin(), samples.end(), 0.0) / static_cast<double>(samples.size());
+        report["p50_ms"] = rank(50);
+        report["p95_ms"] = rank(95);
+        report["p99_ms"] = rank(99);
+    }
+    return report.dump();
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
+}

@@ -1,0 +1,251 @@
+UpdateCTestConfiguration  from :<project>/DartConfiguration.tcl
+UpdateCTestConfiguration  from :<project>/build/gpu-debug/DartConfiguration.tcl
+Parse Config file:<project>/build/gpu-debug/DartConfiguration.tcl
+Test project <project>/build/gpu-debug
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+      Start  1: core
+
+1: Test command: <project>/build/gpu-debug/nk_core_tests
+1: Working Directory: <project>/build/gpu-debug
+1: Test timeout computed to be: 10
+ 1/17 Test  #1: core .............................   Passed    0.00 sec
+test 2
+      Start  2: cli_version
+
+2: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/gpu-debug/nk" "-DCASE=version" "-DNK_GRAPHICS=ON" "-P" "<project>/tests/cli.cmake"
+2: Working Directory: <project>/build/gpu-debug
+2: Test timeout computed to be: 10
+ 2/17 Test  #2: cli_version ......................   Passed    0.00 sec
+test 3
+      Start  3: cli_help
+
+3: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/gpu-debug/nk" "-DCASE=help" "-DNK_GRAPHICS=ON" "-P" "<project>/tests/cli.cmake"
+3: Working Directory: <project>/build/gpu-debug
+3: Test timeout computed to be: 10
+ 3/17 Test  #3: cli_help .........................   Passed    0.00 sec
+test 4
+      Start  4: cli_doctor
+
+4: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/gpu-debug/nk" "-DCASE=doctor" "-DNK_GRAPHICS=ON" "-P" "<project>/tests/cli.cmake"
+4: Working Directory: <project>/build/gpu-debug
+4: Test timeout computed to be: 10
+ 4/17 Test  #4: cli_doctor .......................   Passed    0.00 sec
+test 5
+      Start  5: cli_invalid
+
+5: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/gpu-debug/nk" "-DCASE=invalid" "-DNK_GRAPHICS=ON" "-P" "<project>/tests/cli.cmake"
+5: Working Directory: <project>/build/gpu-debug
+5: Test timeout computed to be: 10
+ 5/17 Test  #5: cli_invalid ......................   Passed    0.00 sec
+test 6
+      Start  6: cli_invalid_doctor
+
+6: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/gpu-debug/nk" "-DCASE=invalid_doctor" "-DNK_GRAPHICS=ON" "-P" "<project>/tests/cli.cmake"
+6: Working Directory: <project>/build/gpu-debug
+6: Test timeout computed to be: 10
+ 6/17 Test  #6: cli_invalid_doctor ...............   Passed    0.00 sec
+test 7
+      Start  7: render_capture
+
+7: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK_RENDER=<project>/build/gpu-debug/nk-render" "-DCHECK=<project>/build/gpu-debug/nk_png_check" "-DOUTPUT=<project>/build/gpu-debug" "-DCASE=capture" "-P" "<project>/tests/render.cmake"
+7: Working Directory: <project>/build/gpu-debug
+7: Test timeout computed to be: 30
+7: -- FEngine (64 bits) created at 0x55e7649936b0 (threading is enabled)
+7: Vulkan device driver: radv Mesa 26.3.1-arch3.5
+7: Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+7: Backend feature level: 3
+7: FEngine feature level: 1
+7: backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+7: capture=<project>/build/gpu-debug/triangle-640x480.png extent=640x480 format=RGBA8-sRGB
+7: WARNING: radv is not a conformant Vulkan implementation, testing use only.
+7:
+7: verified 640x480 RGBA8, 60480 triangle pixels, RGB corner order and opaque background
+7: -- FEngine (64 bits) created at 0x5650545de6b0 (threading is enabled)
+7: Vulkan device driver: radv Mesa 26.3.1-arch3.5
+7: Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+7: Backend feature level: 3
+7: FEngine feature level: 1
+7: backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+7: capture=<project>/build/gpu-debug/triangle-300x500.png extent=300x500 format=RGBA8-sRGB
+7: WARNING: radv is not a conformant Vulkan implementation, testing use only.
+7:
+7: verified 300x500 RGBA8, 23513 triangle pixels, RGB corner order and opaque background
+ 7/17 Test  #7: render_capture ...................   Passed    0.12 sec
+test 8
+      Start  8: render_window
+
+8: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK_RENDER=<project>/build/gpu-debug/nk-render" "-DCHECK=<project>/build/gpu-debug/nk_png_check" "-DOUTPUT=<project>/build/gpu-debug" "-DCASE=window" "-P" "<project>/tests/render.cmake"
+8: Working Directory: <project>/build/gpu-debug
+8: Test timeout computed to be: 30
+8: -- FEngine (64 bits) created at 0x5607fdefe9d0 (threading is enabled)
+8: Vulkan device driver: radv Mesa 26.3.1-arch3.5
+8: Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+8: Backend feature level: 3
+8: FEngine feature level: 1
+8: backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+8: window=wayland
+8: vkCreateSwapchain: 640x480, 43, 0, swapchain-size=4, identity-transform=true, depth=126, protected=false
+8: presented initial=640x480
+8: vkCreateSwapchain: 800x520, 43, 0, swapchain-size=4, identity-transform=true, depth=126, protected=false
+8: presented resized=800x520
+8: window closed
+8: FEngine (64 bits) created at 0x5607fdf30a60 (threading is enabled)
+8: Vulkan device driver: radv Mesa 26.3.1-arch3.5
+8: Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+8: Backend feature level: 3
+8: FEngine feature level: 1
+8: backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+8: window=wayland
+8: vkCreateSwapchain: 640x480, 43, 0, swapchain-size=4, identity-transform=true, depth=126, protected=false
+8: presented initial=640x480
+8: vkCreateSwapchain: 800x520, 43, 0, swapchain-size=4, identity-transform=true, depth=126, protected=false
+8: presented resized=800x520
+8: window closed
+8: FEngine (64 bits) created at 0x5607fe048920 (threading is enabled)
+8: Vulkan device driver: radv Mesa 26.3.1-arch3.5
+8: Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+8: Backend feature level: 3
+8: FEngine feature level: 1
+8: backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+8: window=wayland
+8: vkCreateSwapchain: 640x480, 43, 0, swapchain-size=4, identity-transform=true, depth=126, protected=false
+8: presented initial=640x480
+8: vkCreateSwapchain: 800x520, 43, 0, swapchain-size=4, identity-transform=true, depth=126, protected=false
+8: presented resized=800x520
+8: window closed
+8: WARNING: radv is not a conformant Vulkan implementation, testing use only.
+8: WARNING: radv is not a conformant Vulkan implementation, testing use only.
+8: WARNING: radv is not a conformant Vulkan implementation, testing use only.
+8:
+ 8/17 Test  #8: render_window ....................   Passed    0.11 sec
+test 9
+      Start  9: render_usage
+
+9: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK_RENDER=<project>/build/gpu-debug/nk-render" "-DCHECK=<project>/build/gpu-debug/nk_png_check" "-DOUTPUT=<project>/build/gpu-debug" "-DCASE=usage" "-P" "<project>/tests/render.cmake"
+9: Working Directory: <project>/build/gpu-debug
+9: Test timeout computed to be: 30
+ 9/17 Test  #9: render_usage .....................   Passed    0.01 sec
+test 10
+      Start 10: render_output_error
+
+10: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK_RENDER=<project>/build/gpu-debug/nk-render" "-DCHECK=<project>/build/gpu-debug/nk_png_check" "-DOUTPUT=<project>/build/gpu-debug" "-DCASE=output_error" "-P" "<project>/tests/render.cmake"
+10: Working Directory: <project>/build/gpu-debug
+10: Test timeout computed to be: 30
+10: FEngine (64 bits) created at 0x5591c5ec16b0 (threading is enabled)
+10: Vulkan device driver: radv Mesa 26.3.1-arch3.5
+10: Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+10: Backend feature level: 3
+10: FEngine feature level: 1
+10: backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+10/17 Test #10: render_output_error ..............   Passed    0.04 sec
+test 11
+      Start 11: render_no_display
+
+11: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK_RENDER=<project>/build/gpu-debug/nk-render" "-DCHECK=<project>/build/gpu-debug/nk_png_check" "-DOUTPUT=<project>/build/gpu-debug" "-DCASE=no_display" "-P" "<project>/tests/render.cmake"
+11: Working Directory: <project>/build/gpu-debug
+11: Test timeout computed to be: 30
+11/17 Test #11: render_no_display ................   Passed    0.01 sec
+test 12
+      Start 12: world
+
+12: Test command: <project>/build/gpu-debug/nk_world_tests "<project>/build/gpu-debug/world-test"
+12: Working Directory: <project>/build/gpu-debug
+12: Test timeout computed to be: 15
+12/17 Test #12: world ............................   Passed    0.00 sec
+test 13
+      Start 13: scene_cli
+
+13: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/gpu-debug/nk" "-DOUTPUT=<project>/build/gpu-debug/scene-cli" "-P" "<project>/tests/scene_cli.cmake"
+13: Working Directory: <project>/build/gpu-debug
+13: Test timeout computed to be: 15
+13/17 Test #13: scene_cli ........................   Passed    0.02 sec
+test 14
+      Start 14: reference_capture
+
+14: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/gpu-debug/nk" "-DCHECK=<project>/build/gpu-debug/nk_png_check" "-DREFERENCE=<project>/examples/reference" "-DOUTPUT=<project>/build/gpu-debug/reference-capture" "-DCASE=capture" "-P" "<project>/tests/reference.cmake"
+14: Working Directory: <project>/build/gpu-debug
+14: Test timeout computed to be: 60
+14: -- {"assets":[{"instances":5,"materials":1,"meshes":1,"path":"models/block.gltf","textures":1},{"instances":4,"materials":1,"meshes":1,"path":"models/paint.glb","textures":1}],"camera":"60000000-0000-4000-8000-000000000011","gpu":{"backend":"Vulkan","device":"AMD Radeon RX 9070 GRE (RADV GFX1201)","device_id":30032,"driver_version_raw":109064193,"vendor_id":4098,"vulkan_api_raw":4211051},"height":320,"output":"<project>/build/gpu-debug/reference-capture/camera-11.png","schema_version":1,"unique_assets":2,"width":480}
+14: WARNING: radv is not a conformant Vulkan implementation, testing use only.
+14: FEngine (64 bits) created at 0x555956eba040 (threading is enabled)
+14: Vulkan device driver: radv Mesa 26.3.1-arch3.5
+14: Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+14: Backend feature level: 3
+14: FEngine feature level: 1
+14: backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+14:
+14: verified 480x320 reference RGBA8, 9532 warm pixels, 108 quantized colors
+14: -- {"assets":[{"instances":5,"materials":1,"meshes":1,"path":"models/block.gltf","textures":1},{"instances":4,"materials":1,"meshes":1,"path":"models/paint.glb","textures":1}],"camera":"60000000-0000-4000-8000-000000000012","gpu":{"backend":"Vulkan","device":"AMD Radeon RX 9070 GRE (RADV GFX1201)","device_id":30032,"driver_version_raw":109064193,"vendor_id":4098,"vulkan_api_raw":4211051},"height":320,"output":"<project>/build/gpu-debug/reference-capture/camera-12.png","schema_version":1,"unique_assets":2,"width":480}
+14: WARNING: radv is not a conformant Vulkan implementation, testing use only.
+14: FEngine (64 bits) created at 0x5585ade5a040 (threading is enabled)
+14: Vulkan device driver: radv Mesa 26.3.1-arch3.5
+14: Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+14: Backend feature level: 3
+14: FEngine feature level: 1
+14: backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+14:
+14: verified 480x320 reference RGBA8, 5496 warm pixels, 119 quantized colors
+14: -- {"assets":[{"instances":5,"materials":1,"meshes":1,"path":"models/block.gltf","textures":1},{"instances":4,"materials":1,"meshes":1,"path":"models/paint.glb","textures":1}],"camera":"60000000-0000-4000-8000-000000000013","gpu":{"backend":"Vulkan","device":"AMD Radeon RX 9070 GRE (RADV GFX1201)","device_id":30032,"driver_version_raw":109064193,"vendor_id":4098,"vulkan_api_raw":4211051},"height":320,"output":"<project>/build/gpu-debug/reference-capture/camera-13.png","schema_version":1,"unique_assets":2,"width":480}
+14: WARNING: radv is not a conformant Vulkan implementation, testing use only.
+14: FEngine (64 bits) created at 0x556f423f4040 (threading is enabled)
+14: Vulkan device driver: radv Mesa 26.3.1-arch3.5
+14: Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+14: Backend feature level: 3
+14: FEngine feature level: 1
+14: backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+14:
+14: verified 480x320 reference RGBA8, 20912 warm pixels, 85 quantized colors
+14/17 Test #14: reference_capture ................   Passed    0.22 sec
+test 15
+      Start 15: reference_window
+
+15: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/gpu-debug/nk" "-DCHECK=<project>/build/gpu-debug/nk_png_check" "-DREFERENCE=<project>/examples/reference" "-DOUTPUT=<project>/build/gpu-debug/reference-window" "-DCASE=window" "-P" "<project>/tests/reference.cmake"
+15: Working Directory: <project>/build/gpu-debug
+15: Test timeout computed to be: 60
+15: -- {"assets":[{"instances":5,"materials":1,"meshes":1,"path":"models/block.gltf","textures":1},{"instances":4,"materials":1,"meshes":1,"path":"models/paint.glb","textures":1}],"camera":"60000000-0000-4000-8000-000000000011","gpu":{"backend":"Vulkan","device":"AMD Radeon RX 9070 GRE (RADV GFX1201)","device_id":30032,"driver_version_raw":109064193,"vendor_id":4098,"vulkan_api_raw":4211051},"input_probe":true,"presented_frames":2,"schema_version":1,"unique_assets":2,"window":"wayland"}
+15: WARNING: radv is not a conformant Vulkan implementation, testing use only.
+15: FEngine (64 bits) created at 0x55f0f2f98080 (threading is enabled)
+15: Vulkan device driver: radv Mesa 26.3.1-arch3.5
+15: Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+15: Backend feature level: 3
+15: FEngine feature level: 1
+15: backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+15: vkCreateSwapchain: 640x480, 43, 0, swapchain-size=4, identity-transform=true, depth=126, protected=false
+15:
+15/17 Test #15: reference_window .................   Passed    0.05 sec
+test 16
+      Start 16: reference_bench
+
+16: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/gpu-debug/nk" "-DCHECK=<project>/build/gpu-debug/nk_png_check" "-DREFERENCE=<project>/examples/reference" "-DOUTPUT=<project>/build/gpu-debug/reference-bench" "-DCASE=bench" "-P" "<project>/tests/reference.cmake"
+16: Working Directory: <project>/build/gpu-debug
+16: Test timeout computed to be: 60
+16: -- {"assets":[{"instances":5,"materials":1,"meshes":1,"path":"models/block.gltf","textures":1},{"instances":4,"materials":1,"meshes":1,"path":"models/paint.glb","textures":1}],"camera":"60000000-0000-4000-8000-000000000011","frames":8,"frametimes_ms":[0.192839,0.17398,0.17196,0.178259,0.17415,0.17722,0.171039,0.17841],"gpu":{"backend":"Vulkan","device":"AMD Radeon RX 9070 GRE (RADV GFX1201)","device_id":30032,"driver_version_raw":109064193,"vendor_id":4098,"vulkan_api_raw":4211051},"height":240,"mean_ms":0.177232125,"measurement":"cpu_wall_ms_submit_and_wait","p50_ms":0.17415,"p95_ms":0.192839,"p99_ms":0.192839,"schema_version":1,"unique_assets":2,"warmup_frames":2,"width":320}
+16: WARNING: radv is not a conformant Vulkan implementation, testing use only.
+16: FEngine (64 bits) created at 0x559173c67040 (threading is enabled)
+16: Vulkan device driver: radv Mesa 26.3.1-arch3.5
+16: Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+16: Backend feature level: 3
+16: FEngine feature level: 1
+16: backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
+16:
+16/17 Test #16: reference_bench ..................   Passed    0.05 sec
+test 17
+      Start 17: reference_errors
+
+17: Test command: <project>/.deps/cmake/cmake/data/bin/cmake "-DNK=<project>/build/gpu-debug/nk" "-DCHECK=<project>/build/gpu-debug/nk_png_check" "-DREFERENCE=<project>/examples/reference" "-DOUTPUT=<project>/build/gpu-debug/reference-errors" "-DCASE=errors" "-P" "<project>/tests/reference.cmake"
+17: Working Directory: <project>/build/gpu-debug
+17: Test timeout computed to be: 60
+17/17 Test #17: reference_errors .................   Passed    0.17 sec
+
+100% tests passed, 0 tests failed out of 17
+
+Label Time Summary:
+gpu    =   0.76 sec*proc (7 tests)
+
+Total Test time (real) =   0.82 sec
