@@ -6,6 +6,8 @@
 #include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Physics/PhysicsSystem.h>
+#include <Jolt/Physics/Character/CharacterVirtual.h>
+#include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/RayCast.h>
@@ -86,6 +88,11 @@ struct RayFilter final : JPH::ObjectLayerFilter {
     bool ShouldCollide(JPH::ObjectLayer layer) const override { return mask & (1u << (layer & 7u)); }
     unsigned mask;
 };
+struct CharacterFilter final : JPH::ObjectLayerFilter {
+    bool ShouldCollide(JPH::ObjectLayer layer) const override {
+        return (layer & (1u << 3)) != 0; // Virtual player occupies object layer zero.
+    }
+};
 bool unit_interval(double value) { return value >= 0 && value <= 1; }
 bool good_pose(const TransformComponent& pose) {
     return world::valid_transform(pose) && finite(pose.position) && pose.scale == Vec3{1, 1, 1};
@@ -104,6 +111,51 @@ struct PhysicsWorld::Impl {
     core::FixedStep clock;
     std::map<std::string, Body, std::less<>> bodies;
     bool failed{};
+    struct Character {
+        JPH::RefConst<JPH::Shape> standing, crouching;
+        JPH::Ref<JPH::CharacterVirtual> body;
+        CharacterSettings settings;
+        CharacterInput input;
+        JPH::Vec3 horizontal = JPH::Vec3::sZero();
+        JPH::RVec3 previous;
+        double yaw{}, pitch{}, bob_phase{};
+        bool crouched{}, jump_pending{};
+    };
+    std::optional<Character> character;
+
+    void step_character() {
+        auto& c = *character;
+        auto& body = *c.body;
+        c.previous = body.GetPosition();
+        const auto gravity = system.GetGravity();
+        const auto& in = c.input;
+        if (in.crouch != c.crouched && body.SetShape(in.crouch ? c.crouching.GetPtr() : c.standing.GetPtr(),
+                0.015f, {}, CharacterFilter{}, {}, {}, scratch)) c.crouched = in.crouch;
+        const double speed = c.crouched ? c.settings.crouch_speed :
+            in.sprint ? c.settings.sprint_speed : c.settings.walk_speed;
+        const double input_length = std::max(1.0, std::hypot(in.forward, in.right));
+        auto wanted = vector({std::sin(c.yaw)*in.forward + std::cos(c.yaw)*in.right, 0,
+            -std::cos(c.yaw)*in.forward + std::sin(c.yaw)*in.right}) * static_cast<float>(speed / input_length);
+        const auto change = wanted - c.horizontal;
+        const auto max_change = static_cast<float>(wanted.IsNearZero() ? c.settings.braking : c.settings.acceleration) * tick;
+        c.horizontal += change.LengthSq() > max_change * max_change ? change.Normalized() * max_change : change;
+        const auto current = body.GetLinearVelocity();
+        body.UpdateGroundVelocity();
+        const auto support = body.GetGroundVelocity();
+        const bool grounded = body.GetGroundState() == JPH::CharacterBase::EGroundState::OnGround &&
+            current.GetY() - support.GetY() < 0.1f;
+        auto velocity = grounded ? support : JPH::Vec3(0, current.GetY(), 0);
+        if (grounded && c.jump_pending && !c.crouched)
+            velocity += JPH::Vec3(0, static_cast<float>(c.settings.jump_speed), 0);
+        c.jump_pending = false;
+        body.SetLinearVelocity(velocity + gravity * tick + c.horizontal);
+        body.ExtendedUpdate(tick, gravity, {}, {}, CharacterFilter{}, {}, {}, scratch);
+        if (c.settings.head_bob && grounded) {
+            const auto displacement = body.GetPosition() - c.previous;
+            c.bob_phase += std::hypot(displacement.GetX(), displacement.GetZ()) * 12;
+        }
+    }
+
 
     TransformComponent read(JPH::BodyID id) const {
         JPH::RVec3 p;
@@ -158,6 +210,75 @@ std::vector<DebugBounds> PhysicsWorld::debug_bounds() const {
             {bounds.mMax.GetX(), bounds.mMax.GetY(), bounds.mMax.GetZ()}});
     }
     return result;
+}
+
+Result<void> PhysicsWorld::create_character(const world::CameraPose& initial, const CharacterSettings& settings) try {
+    const auto gravity = impl_->system.GetGravity();
+    if (impl_->character || !finite(initial.eye) || !finite(initial.forward, 1.01) ||
+        std::hypot(initial.forward[0], initial.forward[2]) < 0.0001 ||
+        gravity.GetX() != 0 || gravity.GetZ() != 0 || gravity.GetY() >= 0)
+        return std::unexpected("invalid character spawn or non-downward gravity");
+    for (double x : {settings.walk_speed, settings.sprint_speed, settings.crouch_speed,
+            settings.acceleration, settings.braking, settings.jump_speed})
+        if (!(x > 0 && x <= 100)) return std::unexpected("invalid character movement settings");
+    if (!(settings.max_slope_degrees > 0 && settings.max_slope_degrees < 90) ||
+        !(settings.sensitivity > 0 && settings.sensitivity <= 1))
+        return std::unexpected("invalid character look or slope settings");
+    const auto make_shape = [](float half_height) -> JPH::RefConst<JPH::Shape> {
+        constexpr float radius = 0.3f;
+        JPH::RefConst<JPH::Shape> capsule = new JPH::CapsuleShape(half_height, radius);
+        return new JPH::RotatedTranslatedShape(JPH::Vec3(0, half_height + radius, 0),
+            JPH::Quat::sIdentity(), capsule.GetPtr());
+    };
+    Impl::Character character;
+    character.standing = make_shape(0.6f);
+    character.crouching = make_shape(0.25f);
+    character.settings = settings;
+    character.yaw = std::atan2(initial.forward[0], -initial.forward[2]);
+    character.pitch = std::asin(std::clamp(initial.forward[1], -1.0, 1.0));
+    auto feet = initial.eye;
+    feet[1] -= 1.65;
+    character.previous = vector(feet);
+    JPH::CharacterVirtualSettings config;
+    config.mShape = character.standing;
+    config.mSupportingVolume = JPH::Plane(JPH::Vec3::sAxisY(), -0.3f);
+    config.mMaxSlopeAngle = JPH::DegreesToRadians(static_cast<float>(settings.max_slope_degrees));
+    config.mMaxStrength = 500;
+    character.body = new JPH::CharacterVirtual(&config, character.previous, JPH::Quat::sIdentity(), 0, &impl_->system);
+    character.body->RefreshContacts({}, CharacterFilter{}, {}, {}, impl_->scratch);
+    impl_->character = std::move(character);
+    return {};
+} catch (const std::exception& e) { return std::unexpected(e.what()); }
+
+Result<void> PhysicsWorld::character_input(const CharacterInput& input) {
+    if (!impl_->character || !finite({input.forward, input.right, 0}, 1) ||
+        !finite({input.mouse_x, input.mouse_y, 0}))
+        return std::unexpected("invalid character input");
+    auto& c = *impl_->character;
+    c.input = input;
+    c.jump_pending |= input.jump;
+    c.yaw = std::remainder(c.yaw + input.mouse_x * c.settings.sensitivity, 6.283185307179586);
+    c.pitch = std::clamp(c.pitch - input.mouse_y * c.settings.sensitivity, -1.55, 1.55);
+    return {};
+}
+Result<CharacterState> PhysicsWorld::character_state() const {
+    if (!impl_->character) return std::unexpected("character missing");
+    const auto& c = *impl_->character;
+    const auto p = c.body->GetPosition();
+    return CharacterState{{p.GetX(), p.GetY(), p.GetZ()},
+        c.body->GetGroundState() == JPH::CharacterBase::EGroundState::OnGround, c.crouched};
+}
+Result<world::CameraPose> PhysicsWorld::character_camera(double alpha) const {
+    if (!impl_->character || !unit_interval(alpha)) return std::unexpected("character missing or invalid interpolation");
+    const auto& c = *impl_->character;
+    const auto now = c.body->GetPosition();
+    const auto p = c.previous + (now - c.previous) * static_cast<float>(alpha);
+    const double bob = c.settings.head_bob && c.horizontal.LengthSq() > 0.01f
+        && c.body->GetGroundState() == JPH::CharacterBase::EGroundState::OnGround
+        ? 0.025 * std::sin(c.bob_phase) : 0;
+    return world::CameraPose{{p.GetX(), p.GetY() + (c.crouched ? 0.95 : 1.65) + bob, p.GetZ()},
+        {std::sin(c.yaw)*std::cos(c.pitch), std::sin(c.pitch), -std::cos(c.yaw)*std::cos(c.pitch)},
+        {-std::sin(c.yaw)*std::sin(c.pitch), std::cos(c.pitch), std::cos(c.yaw)*std::sin(c.pitch)}};
 }
 
 Result<void> PhysicsWorld::add(std::string id, const BodySettings& s, std::span<const Vec3> triangles) try {
@@ -228,6 +349,7 @@ Result<Frame> PhysicsWorld::advance(double elapsed) {
     for (unsigned i = 0; i < step->ticks; ++i) {
         for (auto& [id, body] : impl_->bodies)
             if (body.motion != Motion::fixed) body.previous = impl_->read(body.handle);
+        if (impl_->character) impl_->step_character();
         if (impl_->system.Update(tick, 1, &impl_->scratch, &impl_->jobs) != JPH::EPhysicsUpdateError::None) {
             impl_->failed = true;
             return std::unexpected("Jolt contact or pair capacity exhausted");
@@ -314,4 +436,24 @@ Result<void> PhysicsWorld::sync_transforms(world::World& world, double alpha) co
     }
     return {};
 }
+Result<std::vector<CharacterState>> replay(PhysicsWorld& simulation, std::span<const CharacterInput> inputs,
+    unsigned frame_hz) try {
+    if (frame_hz < 8 || frame_hz > 1000 || inputs.size() > 36000)
+        return std::unexpected("invalid replay limits");
+    core::FixedStep presentation_clock;
+    std::vector<CharacterState> trace;
+    trace.reserve(inputs.size());
+    while (trace.size() < inputs.size()) {
+        const auto frame = *presentation_clock.advance(1.0 / frame_hz);
+        for (unsigned i = 0; i < frame.ticks && trace.size() < inputs.size(); ++i) {
+            auto applied = simulation.character_input(inputs[trace.size()]);
+            if (!applied) return std::unexpected(applied.error());
+            auto step = simulation.advance(core::FixedStep::step_seconds);
+            if (!step || step->ticks != 1) return std::unexpected("replay could not advance one tick");
+            trace.push_back(*simulation.character_state());
+        }
+    }
+    return trace;
+} catch (const std::exception& e) { return std::unexpected(e.what()); }
+
 }

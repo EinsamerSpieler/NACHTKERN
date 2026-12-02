@@ -765,6 +765,7 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
 #ifdef NK_PHYSICS
     std::unique_ptr<physics::PhysicsWorld> simulation;
     if (interactive) {
+        track_physics = request.physics_camera;
         for (const auto& id : source.world.ids()) {
             if (source.world.find(id)->physics) { track_physics = true; break; }
         }
@@ -772,8 +773,23 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
             auto result = physics::PhysicsWorld::from_scene(source);
             if (!result) return std::unexpected(result.error());
             simulation = std::move(*result);
+            if (request.physics_camera) {
+                if (settings.projection != world::Camera::Projection::perspective)
+                    return std::unexpected("physics controller requires a perspective camera");
+                physics::CharacterSettings character;
+                character.head_bob = request.head_bob;
+                character.sensitivity = request.sensitivity.value_or(character.sensitivity);
+                character.walk_speed = request.walk_speed.value_or(character.walk_speed);
+                character.sprint_speed = request.sprint_speed.value_or(character.sprint_speed);
+                character.crouch_speed = request.crouch_speed.value_or(character.crouch_speed);
+                character.max_slope_degrees = request.max_slope.value_or(character.max_slope_degrees);
+                auto created = simulation->create_character(pose, character);
+                if (!created) return std::unexpected(created.error());
+            }
         }
     }
+#else
+    if (request.physics_camera) return std::unexpected("rebuild with NK_PHYSICS=ON");
 #endif
     auto assets = session.attach(source, request, track_physics);
     if (!assets) return std::unexpected(assets.error());
@@ -798,6 +814,7 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
         bool confirmed_present = false;
         bool probe_requested = false;
         bool probe_applied = false;
+        bool probe_moved = false, probe_turned = false;
         bool flashlight = request.flashlight;
         bool flashlight_probe = !has_flashlight;
         const auto start = last_frame;
@@ -806,22 +823,36 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
             if (request.smoke && now >= deadline) return std::unexpected("reference window timed out");
             const double seconds = std::min(0.1, std::chrono::duration<double>(now - last_frame).count());
             last_frame = now;
+            const auto input = window.first_person_input();
+            const auto before = pose;
+            if (!request.physics_camera) {
+                camera.update({input.forward, input.right, input.mouse_x, input.mouse_y}, seconds);
+                pose = camera.pose();
+            }
 #ifdef NK_PHYSICS
             if (simulation) {
+                if (request.physics_camera) {
+                    auto applied = simulation->character_input({input.forward, input.right, input.mouse_x,
+                        input.mouse_y, input.jump, input.sprint, input.crouch});
+                    if (!applied) return std::unexpected(applied.error());
+                }
                 auto frame = simulation->advance(seconds);
                 if (!frame) return std::unexpected(frame.error());
+                if (request.physics_camera) {
+                    auto view = simulation->character_camera(frame->alpha);
+                    if (!view) return std::unexpected(view.error());
+                    pose = *view;
+                }
                 auto sync = simulation->sync_transforms(source.world, frame->alpha);
                 if (!sync) return std::unexpected(sync.error());
                 auto update = session.update_transforms(source.world);
                 if (!update) return std::unexpected(update.error());
             }
 #endif
-            const auto input = window.first_person_input();
-            const auto before = camera.pose();
-            camera.update({input.forward, input.right, input.mouse_x, input.mouse_y}, seconds);
-            if (request.smoke && probe_requested && input.forward > 0 && input.mouse_x != 0) {
-                const auto after = camera.pose();
-                probe_applied = probe_applied || (after.eye != before.eye && after.forward != before.forward);
+            if (request.smoke && probe_requested && input.forward > 0) {
+                probe_moved = probe_moved || pose.eye != before.eye;
+                probe_turned = probe_turned || (input.mouse_x != 0 && pose.forward != before.forward);
+                probe_applied = probe_moved && probe_turned;
             }
             Extent extent{};
             if (!window.pixel_extent(extent)) return std::unexpected("window pixel query failed");
@@ -837,8 +868,8 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 flashlight = !flashlight;
                 if (probe_requested) flashlight_probe = true;
             }
-            session.set_camera(settings, camera.pose());
-            session.update_lights(camera.pose(), request.light_time + std::chrono::duration<double>(now - start).count(), flashlight);
+            session.set_camera(settings, pose);
+            session.update_lights(pose, request.light_time + std::chrono::duration<double>(now - start).count(), flashlight);
             if (!session.draw()) {
                 std::this_thread::sleep_for(1ms);
                 continue;
@@ -861,6 +892,7 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
         }
         report["rendering"] = session.lighting_info();
         report["window"] = "wayland";
+        if (request.physics_camera) report["controller"] = "physics";
         report["presented_frames"] = session.presented_frames();
         return report.dump();
     }

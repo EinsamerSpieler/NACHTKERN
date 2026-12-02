@@ -4,10 +4,64 @@
 #include <chrono>
 #include <fstream>
 #include <iostream>
+#include <sstream>
+#include <iomanip>
+
+namespace {
+int replay(int argc, char** argv) {
+    if (argc != 6) return 2;
+    const std::string_view rate(argv[5]);
+    unsigned hz{};
+    const auto parsed = std::from_chars(rate.data(), rate.data() + rate.size(), hz);
+    if (parsed.ec != std::errc{} || parsed.ptr != rate.data() + rate.size()) return 2;
+    auto scene = nk::world::load_scene(argv[2]);
+    if (!scene) { std::cerr << scene.error() << '\n'; return 1; }
+    const auto camera = scene->world.find(argv[3]);
+    const auto matrix = scene->world.world_matrix(argv[3]);
+    if (!camera || !camera->camera || !matrix) { std::cerr << "invalid replay camera\n"; return 1; }
+    auto simulation = nk::physics::PhysicsWorld::from_scene(*scene);
+    if (!simulation) { std::cerr << simulation.error() << '\n'; return 1; }
+    auto created = (*simulation)->create_character(nk::world::camera_pose(*matrix));
+    if (!created) { std::cerr << created.error() << '\n'; return 1; }
+    auto file = nk::world::read_file(argv[4], 4 * 1024 * 1024);
+    if (!file) { std::cerr << file.error() << '\n'; return 1; }
+    std::istringstream input(*file);
+    std::vector<nk::physics::CharacterInput> records;
+    std::string line;
+    while (std::getline(input, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        std::istringstream row(line);
+        nk::physics::CharacterInput state;
+        unsigned repeat{};
+        if (!(row >> repeat >> state.forward >> state.right >> state.mouse_x >> state.mouse_y
+            >> state.jump >> state.sprint >> state.crouch) || !(row >> std::ws).eof()
+            || repeat == 0 || repeat > 36000 - records.size()) {
+            std::cerr << "invalid replay record\n";
+            return 2;
+        }
+        records.push_back(state);
+        state.jump = false;
+        state.mouse_x = state.mouse_y = 0;
+        records.insert(records.end(), repeat - 1, state);
+    }
+    if (records.empty()) return 2;
+    auto trace = nk::physics::replay(**simulation, records, hz);
+    if (!trace) { std::cerr << trace.error() << '\n'; return 1; }
+    std::cout << "tick,x,y,z,grounded,crouched\n" << std::setprecision(9);
+    for (std::size_t tick = 0; tick < trace->size(); ++tick) {
+        const auto& [feet, grounded, crouched] = (*trace)[tick];
+        std::cout << tick + 1 << ',' << feet[0] << ',' << feet[1] << ',' << feet[2]
+            << ',' << grounded << ',' << crouched << '\n';
+    }
+    return 0;
+}
+}
 
 int main(int argc, char** argv) {
+    if (argc > 1 && std::string_view(argv[1]) == "replay") return replay(argc, argv);
     if (argc != 3 && argc != 4) {
-        std::cerr << "Usage: nk-physics <scene.json> <ticks> [debug.svg]\n";
+        std::cerr << "Usage: nk-physics <scene.json> <ticks> [debug.svg]\n"
+            << "       nk-physics replay <scene.json> <camera-uuid> <input.txt> <frame-hz>\n";
         return 2;
     }
     unsigned ticks{};

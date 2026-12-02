@@ -20,12 +20,15 @@ struct SceneRequest {
     std::optional<double> fov_degrees;
     bool smoke{};
     bool descent{};
+    bool physics_camera{};
+    bool head_bob{};
+    std::optional<double> sensitivity, walk_speed, sprint_speed, crouch_speed, max_slope;
     bool flashlight{};
     double light_time{};
     std::optional<std::string> debug_view;
 };
 
-// Uses one immutable world snapshot per run. Successful reports are JSON.
+// Interactive physics updates the world snapshot. Successful reports are JSON.
 [[nodiscard]] world::Result<std::string> run_scene(world::Scene& scene, const SceneRequest& request);
 
 }

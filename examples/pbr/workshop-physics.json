@@ -1,0 +1,1430 @@
+{
+  "schema_version": 1,
+  "rendering": {
+    "environment": "studio_ibl.ktx",
+    "environment_intensity": 130,
+    "shadows": true,
+    "ssao": true,
+    "tone_mapping": "aces",
+    "preset": "high",
+    "bloom_strength": 0.36,
+    "shadow_size": 1024,
+    "lights": [
+      {
+        "name": "Cool overhead fill",
+        "type": "directional",
+        "color": [
+          0.35,
+          0.55,
+          1
+        ],
+        "intensity": 200,
+        "direction": [
+          -0.7,
+          -1,
+          -0.5
+        ]
+      },
+      {
+        "name": "Amber service lamp",
+        "type": "point",
+        "position": [
+          -3.75,
+          2.4,
+          -0.6
+        ],
+        "color": [
+          1,
+          0.43,
+          0.12
+        ],
+        "intensity": 26000,
+        "range": 5.7,
+        "shadows": true,
+        "pulse_hz": 0.5
+      },
+      {
+        "name": "Ceiling work light",
+        "type": "spot",
+        "position": [
+          1.0,
+          3.8,
+          0.2
+        ],
+        "direction": [
+          -0.23,
+          -1,
+          -0.45
+        ],
+        "color": [
+          0.71,
+          0.85,
+          1
+        ],
+        "intensity": 46000,
+        "range": 9,
+        "inner_degrees": 16,
+        "outer_degrees": 34,
+        "shadows": true
+      }
+    ],
+    "flashlight": {
+      "intensity": 36000,
+      "color": [
+        1,
+        0.93,
+        0.74
+      ],
+      "range": 14,
+      "inner_degrees": 12,
+      "outer_degrees": 23,
+      "shadows": true
+    }
+  },
+  "entities": [
+    {
+      "id": "71000000-0000-4000-8000-000000000001",
+      "name": "Camera",
+      "transform": {
+        "position": [
+          0,
+          6.4,
+          14
+        ],
+        "rotation": [
+          -0.16425233099048098,
+          0,
+          0,
+          0.9864183553463477
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "camera": {
+        "projection": "orthographic",
+        "fov_degrees": 45,
+        "ortho_height": 9.3,
+        "near": 0.1,
+        "far": 150,
+        "exposure": {
+          "aperture": 4,
+          "shutter_seconds": 0.016,
+          "iso": 200
+        }
+      }
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000002",
+      "name": "Concrete slab",
+      "transform": {
+        "position": [
+          0,
+          -0.25,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          13,
+          0.5,
+          12
+        ]
+      },
+      "asset": "models/concrete.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000003",
+      "name": "Rear wall",
+      "transform": {
+        "position": [
+          0,
+          2.1,
+          -4.7
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          13,
+          4.2,
+          0.45
+        ]
+      },
+      "asset": "models/concrete.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000004",
+      "name": "Left wall",
+      "transform": {
+        "position": [
+          -6.3,
+          1.8,
+          -1
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.4,
+          3.6,
+          7.5
+        ]
+      },
+      "asset": "models/concrete.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000005",
+      "name": "Right wall",
+      "transform": {
+        "position": [
+          6.3,
+          1.8,
+          -1
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.4,
+          3.6,
+          7.5
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000006",
+      "name": "Steel column",
+      "transform": {
+        "position": [
+          -5,
+          2.1,
+          -4.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.29,
+          4.2,
+          0.5
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000007",
+      "name": "Steel column",
+      "transform": {
+        "position": [
+          -2.5,
+          2.1,
+          -4.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.29,
+          4.2,
+          0.5
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000008",
+      "name": "Steel column",
+      "transform": {
+        "position": [
+          0,
+          2.1,
+          -4.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.29,
+          4.2,
+          0.5
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000009",
+      "name": "Steel column",
+      "transform": {
+        "position": [
+          2.5,
+          2.1,
+          -4.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.29,
+          4.2,
+          0.5
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-00000000000a",
+      "name": "Steel column",
+      "transform": {
+        "position": [
+          5,
+          2.1,
+          -4.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.29,
+          4.2,
+          0.5
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-00000000000b",
+      "name": "Service cabinet",
+      "transform": {
+        "position": [
+          -3.1,
+          0.8,
+          -1.7
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.6,
+          1.6,
+          1.3
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-00000000000c",
+      "name": "Safety stripe",
+      "transform": {
+        "position": [
+          -3.1,
+          1.25,
+          -1.04
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.55,
+          0.19,
+          0.04
+        ]
+      },
+      "asset": "models/amber.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-00000000000d",
+      "name": "Service cabinet",
+      "transform": {
+        "position": [
+          2.6,
+          0.8,
+          -2.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.6,
+          1.6,
+          1.3
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-00000000000e",
+      "name": "Safety stripe",
+      "transform": {
+        "position": [
+          2.6,
+          1.25,
+          -1.8399999999999999
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.55,
+          0.19,
+          0.04
+        ]
+      },
+      "asset": "models/amber.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-00000000000f",
+      "name": "Service cabinet",
+      "transform": {
+        "position": [
+          3.4,
+          0.8,
+          1.1
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.6,
+          1.6,
+          1.3
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000010",
+      "name": "Safety stripe",
+      "transform": {
+        "position": [
+          3.4,
+          1.25,
+          1.7600000000000002
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.55,
+          0.19,
+          0.04
+        ]
+      },
+      "asset": "models/amber.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000011",
+      "name": "Test vessel",
+      "transform": {
+        "position": [
+          0,
+          1.08,
+          -1.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.25,
+          1.08,
+          1.08
+        ]
+      },
+      "asset": "models/rust.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-0000000000ff",
+      "name": "First person workshop",
+      "transform": {
+        "position": [
+          0.1,
+          1.65,
+          4.7
+        ],
+        "rotation": [
+          -0.045,
+          0,
+          0,
+          0.9989869869022319
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "camera": {
+        "projection": "perspective",
+        "fov_degrees": 72,
+        "ortho_height": 9.3,
+        "near": 0.1,
+        "far": 150,
+        "exposure": {
+          "aperture": 4,
+          "shutter_seconds": 0.016,
+          "iso": 200
+        }
+      }
+    },
+    {
+      "id": "71000000-0000-4000-8000-0000000000fe",
+      "name": "Emissive service marker",
+      "transform": {
+        "position": [
+          -2.95,
+          2.04,
+          -4.42
+        ],
+        "scale": [
+          0.43,
+          0.43,
+          0.28
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "asset": "models/beacon.gltf"
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000001",
+      "name": "Concrete slab collision",
+      "transform": {
+        "position": [
+          0,
+          -0.25,
+          0
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          6.5,
+          0.25,
+          6.0
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000002",
+      "name": "Rear wall collision",
+      "transform": {
+        "position": [
+          0,
+          2.1,
+          -4.7
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          6.5,
+          2.1,
+          0.225
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000003",
+      "name": "Left wall collision",
+      "transform": {
+        "position": [
+          -6.3,
+          1.8,
+          -1
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.2,
+          1.8,
+          3.75
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000004",
+      "name": "Right wall collision",
+      "transform": {
+        "position": [
+          6.3,
+          1.8,
+          -1
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.2,
+          1.8,
+          3.75
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000005",
+      "name": "Steel column collision",
+      "transform": {
+        "position": [
+          -5,
+          2.1,
+          -4.25
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.145,
+          2.1,
+          0.25
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000006",
+      "name": "Steel column collision",
+      "transform": {
+        "position": [
+          -2.5,
+          2.1,
+          -4.25
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.145,
+          2.1,
+          0.25
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000007",
+      "name": "Steel column collision",
+      "transform": {
+        "position": [
+          0,
+          2.1,
+          -4.25
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.145,
+          2.1,
+          0.25
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000008",
+      "name": "Steel column collision",
+      "transform": {
+        "position": [
+          2.5,
+          2.1,
+          -4.25
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.145,
+          2.1,
+          0.25
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000009",
+      "name": "Steel column collision",
+      "transform": {
+        "position": [
+          5,
+          2.1,
+          -4.25
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.145,
+          2.1,
+          0.25
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-00000000000a",
+      "name": "Service cabinet collision",
+      "transform": {
+        "position": [
+          -3.1,
+          0.8,
+          -1.7
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.8,
+          0.8,
+          0.65
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-00000000000b",
+      "name": "Service cabinet collision",
+      "transform": {
+        "position": [
+          2.6,
+          0.8,
+          -2.5
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.8,
+          0.8,
+          0.65
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-00000000000c",
+      "name": "Service cabinet collision",
+      "transform": {
+        "position": [
+          3.4,
+          0.8,
+          1.1
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.8,
+          0.8,
+          0.65
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-00000000000d",
+      "name": "Test vessel collision",
+      "transform": {
+        "position": [
+          0,
+          1.08,
+          -1.6
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.625,
+          0.54,
+          0.54
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-00000000000e",
+      "name": "Workshop step 1",
+      "transform": {
+        "position": [
+          -4.3,
+          0.09,
+          1.6
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.675,
+          0.09,
+          0.21
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-00000000000f",
+      "name": "Workshop step 1 model",
+      "asset": "models/steel.gltf",
+      "parent": "14140000-0000-4000-8000-00000000000e",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.35,
+          0.18,
+          0.42
+        ]
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000010",
+      "name": "Workshop step 2",
+      "transform": {
+        "position": [
+          -4.3,
+          0.18,
+          1.1800000000000002
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.675,
+          0.18,
+          0.21
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000011",
+      "name": "Workshop step 2 model",
+      "asset": "models/steel.gltf",
+      "parent": "14140000-0000-4000-8000-000000000010",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.35,
+          0.36,
+          0.42
+        ]
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000012",
+      "name": "Workshop step 3",
+      "transform": {
+        "position": [
+          -4.3,
+          0.27,
+          0.7600000000000001
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.675,
+          0.27,
+          0.21
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000013",
+      "name": "Workshop step 3 model",
+      "asset": "models/steel.gltf",
+      "parent": "14140000-0000-4000-8000-000000000012",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.35,
+          0.54,
+          0.42
+        ]
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000014",
+      "name": "Training ramp",
+      "transform": {
+        "position": [
+          4.6,
+          0.35,
+          -1.05
+        ],
+        "rotation": [
+          0.1395431146442365,
+          0,
+          0,
+          0.9902159962126371
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.55,
+          0.07,
+          1.2
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000015",
+      "name": "Training ramp model",
+      "asset": "models/steel.gltf",
+      "parent": "14140000-0000-4000-8000-000000000014",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.1,
+          0.14,
+          2.4
+        ]
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000016",
+      "name": "Low clearance gate",
+      "transform": {
+        "position": [
+          2,
+          1.35,
+          3.5
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.8,
+          0.14,
+          0.6
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000017",
+      "name": "Low clearance gate model",
+      "asset": "models/steel.gltf",
+      "parent": "14140000-0000-4000-8000-000000000016",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.6,
+          0.28,
+          1.2
+        ]
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000018",
+      "name": "Push crate A",
+      "transform": {
+        "position": [
+          -1.3,
+          0.28,
+          2.6
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "dynamic",
+        "shape": "box",
+        "dimensions": [
+          0.275,
+          0.275,
+          0.275
+        ],
+        "friction": 0.6,
+        "continuous": true
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000019",
+      "name": "Push crate A model",
+      "asset": "models/amber.gltf",
+      "parent": "14140000-0000-4000-8000-000000000018",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.55,
+          0.55,
+          0.55
+        ]
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-00000000001a",
+      "name": "Push crate B",
+      "transform": {
+        "position": [
+          -1.3,
+          0.85,
+          2.6
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "dynamic",
+        "shape": "box",
+        "dimensions": [
+          0.275,
+          0.275,
+          0.275
+        ],
+        "friction": 0.6,
+        "continuous": true
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-00000000001b",
+      "name": "Push crate B model",
+      "asset": "models/steel.gltf",
+      "parent": "14140000-0000-4000-8000-00000000001a",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.55,
+          0.55,
+          0.55
+        ]
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-00000000001c",
+      "name": "Front safety toe board",
+      "transform": {
+        "position": [
+          0,
+          0.16,
+          5.85
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          6.5,
+          0.16,
+          0.1
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-00000000001d",
+      "name": "Front safety toe board model",
+      "asset": "models/amber.gltf",
+      "parent": "14140000-0000-4000-8000-00000000001c",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          13,
+          0.32,
+          0.2
+        ]
+      }
+    }
+  ]
+}

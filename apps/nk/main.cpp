@@ -41,7 +41,7 @@ void help() {
     std::cout << "       nk assets inspect <model>\n"
         "       nk scene assets <path> | nk scene lighting <path>\n"
         "       Graphics overrides: --debug-view lit|base-color|direct --flashlight on|off --light-time <seconds>\n"
-        "       nk scene play <path> --camera <uuid> [--fov <degrees>] [--smoke]\n"
+        "       nk scene play <path> --camera <uuid> [--fov <degrees>] [--smoke] [--controller physics|free] [--sensitivity <radians/pixel>] [--head-bob]\n"
         "       nk scene render <path> --camera <uuid> --output <png> [--width <pixels>] [--height <pixels>]\n"
         "       nk benchmark <path> --camera <uuid> [--warmup <frames>] [--frames <frames>] [--width <pixels>] [--height <pixels>]\n";
 #endif
@@ -99,6 +99,10 @@ int scene_graphics(Scene& scene, nk::render::SceneAction action, int argc, char*
             request.descent = true;
             continue;
         }
+        if (action == SceneAction::play && flag == "--head-bob") {
+            request.head_bob = true;
+            continue;
+        }
         if (++i == argc) return usage_error();
         const std::string_view value = argv[i];
         if (flag == "--camera" && nk::world::valid_uuid(value)) request.camera = value;
@@ -111,9 +115,18 @@ int scene_graphics(Scene& scene, nk::render::SceneAction action, int argc, char*
         else if (flag == "--light-time" && parse_number(value, request.light_time)) {}
         else if (flag == "--debug-view" && (value == "lit" || value == "base-color" || value == "direct"))
             request.debug_view = value;
+        else if (flag == "--controller" && action == SceneAction::play && (value == "physics" || value == "free"))
+            request.physics_camera = value == "physics";
+        else if (flag == "--walk-speed" && action == SceneAction::play && parse_number(value, request.walk_speed.emplace())) {}
+        else if (flag == "--sprint-speed" && action == SceneAction::play && parse_number(value, request.sprint_speed.emplace())) {}
+        else if (flag == "--crouch-speed" && action == SceneAction::play && parse_number(value, request.crouch_speed.emplace())) {}
+        else if (flag == "--max-slope" && action == SceneAction::play && parse_number(value, request.max_slope.emplace())) {}
+        else if (flag == "--sensitivity" && action == SceneAction::play && parse_number(value, request.sensitivity.emplace())) {}
         else if (flag == "--fov" && parse_number(value, request.fov_degrees.emplace())) {}
         else return usage_error();
     }
+    if (!request.physics_camera && (request.head_bob || request.sensitivity || request.walk_speed ||
+        request.sprint_speed || request.crouch_speed || request.max_slope)) return usage_error();
     if (request.camera.empty() || (action == SceneAction::render && request.output.empty())) return usage_error();
     return graphics(scene, request);
 }

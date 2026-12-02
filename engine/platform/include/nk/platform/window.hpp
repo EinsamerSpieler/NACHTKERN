@@ -21,6 +21,7 @@ struct FirstPersonInput {
     double mouse_x{};
     double mouse_y{};
     bool flashlight_toggle{};
+    bool jump{}, sprint{}, crouch{};
 };
 
 class Window final {
@@ -44,10 +45,11 @@ public:
 private:
     bool video_initialized_{};
     SDL_Window* window_{};
-    std::array<bool, 4> movement_{};
+    std::array<bool, 8> movement_{};
     double mouse_x_{};
     double mouse_y_{};
     bool flashlight_toggle_{};
+    bool jump_{};
 };
 
 }

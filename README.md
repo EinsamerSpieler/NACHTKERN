@@ -113,3 +113,22 @@ build/debug/nk-physics examples/physics/foundation.json 240 artifacts/physics.sv
 ```
 
 The optional headless tool advances a scene at 60 Hz and can export a collider AABB projection. See [ADR-005](docs/adr/005-jolt-physics.md) for scene fields and limits.
+
+### Explore the physics workshop (NK-014)
+
+```sh
+cmake --preset linux-gpu-debug -DNK_PHYSICS=ON
+cmake --build --preset linux-gpu-debug
+bash tools/run-physics.sh
+```
+
+WASD moves, mouse looks, Space jumps, Shift sprints, Ctrl crouches, F toggles the flashlight, and Escape exits. Try the steps along the left wall, the ramp to the right, the low clearance gate, and the two push crates near the entrance. Use `--controller free` for the original free camera. The physics controller accepts `--walk-speed`, `--sprint-speed`, `--crouch-speed` (m/s), `--max-slope` (degrees), `--sensitivity` (radians per pixel), `--fov` (degrees) and optional `--head-bob`.
+
+Run the same input sequence headlessly with the physics build:
+
+```sh
+build/debug/nk-physics replay examples/pbr/workshop-physics.json \
+  71000000-0000-4000-8000-0000000000ff examples/physics/workshop-replay.txt 144
+```
+
+See [ADR-006](docs/adr/006-character-controller.md) for the replay format and controller behavior.

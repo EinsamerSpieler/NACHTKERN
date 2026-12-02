@@ -1,6 +1,6 @@
 # Dependencies and licensing
 
-The owner selected MPL-2.0 for the engine on 2026-12-01. `LICENSE` contains the unmodified Mozilla license text, and authored code/build files carry SPDX identifiers. Public distribution is still pending explicit publication approval. This inventory is engineering documentation, not legal advice. Check transitive dependencies and actual pinned releases, not just repository badge. Assets, fonts, sound recordings, sample environments and documentation images have separate licenses. Use CC0 or self-created assets by default, with source URLs/hash/author/license and retain required notices. No Unreal/Fab assets are copied into this repository.
+The owner selected MPL-2.0 for the engine on 2026-12-01. `LICENSE` contains the unmodified Mozilla license text, and authored code/build files carry SPDX identifiers. The 0.1.0 source release was published after explicit approval. The physics branch is local. This inventory is engineering documentation, not legal advice. Check transitive dependencies and actual pinned releases, not just repository badge. Assets, fonts, sound recordings, sample environments and documentation images have separate licenses. Use CC0 or self-created assets by default, with source URLs/hash/author/license and retain required notices. No Unreal/Fab assets are copied into this repository.
 
 | Dependency | Upstream | Candidate license | Stage |
 |---|---|---|---|
@@ -9,7 +9,7 @@ The owner selected MPL-2.0 for the engine on 2026-12-01. `LICENSE` contains the 
 | Catch2 | https://github.com/catchorg/Catch2 | BSL-1.0 | Roadmap candidate; not used by current build |
 | EnTT | https://github.com/skypjack/entt | MIT | 0.0.2, fetched by checksum |
 | nlohmann/json | https://github.com/nlohmann/json | MIT | 0.0.2, fetched by checksum |
-| Jolt | https://github.com/jrouwe/JoltPhysics | MIT | 0.2 |
+| Jolt | https://github.com/jrouwe/JoltPhysics | MIT | NK-013, optional and fetched by checksum |
 | miniaudio | https://github.com/mackron/miniaudio | MIT-0 or public domain | 0.3 |
 | Steam Audio | https://github.com/ValveSoftware/steam-audio | Apache-2.0 | 0.3 |
 | Dear ImGui | https://github.com/ocornut/imgui | MIT | 0.5 |
@@ -36,3 +36,5 @@ The runtime and material compiler come from the same upstream release. `tools/fe
 ## Physics foundation
 
 Jolt Physics v5.4.0 (MIT) is built from the checksum-verified source listed in the [dependency lock](dependencies.lock.json). Run `bash tools/fetch-jolt.sh` before configuring with `-DNK_PHYSICS=ON`. The module has no Vulkan or SDL dependency. Graphics configurations compile Jolt against the same libc++ headers as the renderer.
+
+NK-014 uses CharacterVirtual from the same pinned Jolt build. It adds no dependency.

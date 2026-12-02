@@ -66,3 +66,7 @@ Scene v1 optionally serializes environment, light sources, a camera-bound flashl
 ## Physics foundation
 
 The optional Jolt adapter owns rigid bodies by stable entity UUID. Scene components live in EnTT. The physics adapter advances on the core fixed clock and supplies interpolated transforms to the Filament presentation path. Headless workloads and AABB diagnostics use `nk-physics`. See [ADR-005](adr/005-jolt-physics.md).
+
+## First-person controller
+
+The physics controller uses Jolt CharacterVirtual, a fixed tick input state and interpolated camera translation. SDL maps movement, look and stance. Filament consumes the resulting camera pose and keeps the existing flashlight path. Free camera remains available. The headless replay command drives the same character update and has no windowing dependency. See [ADR-006](adr/006-character-controller.md).
