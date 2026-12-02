@@ -67,6 +67,10 @@ Use WASD and the mouse in the Wayland window. Escape closes it. The scene also d
 
 Graphics commands return JSON on stdout and send renderer diagnostics to stderr. Benchmark samples measure wall time from frame submission through GPU completion after warmup. They include CPU cost and exclude screenshot encoding. The benchmark has no window or VSync.
 
+## PBR reference scenes
+
+The NK-011 material gallery and industrial workshop demonstrate Filament's glTF materials, HDR environment lighting and reflections, directional shadows, SSAO, and tone mapping. See the [fixture and image verification guide](examples/pbr/README.md).
+
 ## DESCENT rendering benchmark
 
 DESCENT measures Vulkan rendering scale from 9 to 50,000 visible instances at native 1080p, 1440p, and 4K. The chart shows the median p50 full frame time over independent runs. Reproduction commands, metric definitions, and the chart data are in the [benchmark documentation](docs/benchmarks/README.md).

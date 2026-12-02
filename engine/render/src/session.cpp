@@ -10,6 +10,10 @@
 #include <backend/PixelBufferDescriptor.h>
 #include <backend/platforms/VulkanPlatform.h>
 #include <filament/Camera.h>
+#include <filament/ColorGrading.h>
+#include <filament/Texture.h>
+#include <filament/ToneMapper.h>
+#include <ktxreader/Ktx1Reader.h>
 #include <filament/Engine.h>
 #include <filament/IndexBuffer.h>
 #include <filament/IndirectLight.h>
@@ -35,6 +39,8 @@
 #include <atomic>
 #include <cerrno>
 #include <chrono>
+#include <bit>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -146,6 +152,9 @@ private:
     filament::Renderer* renderer_{};
     filament::Scene* scene_{};
     std::unique_ptr<asset::AssetManager> assets_;
+    world::Result<void> load_environment(const world::Scene& source);
+    filament::Texture* reflections_{};
+    filament::ColorGrading* grading_{};
     filament::IndirectLight* ambient_{};
     filament::Skybox* sky_{};
     utils::Entity light_{};
@@ -172,6 +181,8 @@ RenderSession::~RenderSession() {
     }
     if (ambient_) engine_->destroy(ambient_);
     if (sky_) engine_->destroy(sky_);
+    if (reflections_) engine_->destroy(reflections_);
+    if (grading_) engine_->destroy(grading_);
     if (light_) {
         engine_->destroy(light_);
         utils::EntityManager::get().destroy(light_);
@@ -276,21 +287,99 @@ bool RenderSession::open(bool debug_triangle, bool descent) {
     return true;
 }
 
+// Accept the bounded cmgen KTX1 packed-float cubemap profile before invoking the SDK.
+bool valid_environment(std::string_view bytes) {
+    constexpr std::string_view signature{"\xabKTX 11\xbb\r\n\x1a\n\x01\x02\x03\x04", 16};
+    if (bytes.size() < 64 || !bytes.starts_with(signature)) return false;
+    const auto word = [&](std::size_t offset) {
+        std::uint32_t value{};
+        for (unsigned i = 0; i != 4; ++i)
+            value |= static_cast<std::uint32_t>(static_cast<unsigned char>(bytes[offset + i])) << (8 * i);
+        return value;
+    };
+    constexpr std::uint32_t packed_float = 0x8c3a;
+    const auto side = word(36);
+    const auto levels = word(56);
+    if (word(16) != packed_float || word(20) != 1 || word(24) != 0x1907 ||
+        word(28) != packed_float || word(32) != packed_float ||
+        !std::has_single_bit(side) || side > 1024 || word(40) != side ||
+        word(44) != 0 || word(48) != 0 || word(52) != 6 ||
+        levels < 2 || levels > static_cast<unsigned>(std::bit_width(side))) return false;
+    std::size_t offset = 64;
+    const std::size_t end = offset + word(60);
+    if (end > bytes.size() || end - offset > 4096) return false;
+    while (offset != end) {
+        if (end - offset < 4) return false;
+        const std::size_t size = word(offset);
+        offset += 4;
+        const auto padded = (size + 3) & ~std::size_t{3};
+        if (padded > end - offset || bytes.substr(offset, size).find('\0') == std::string_view::npos)
+            return false;
+        offset += padded;
+    }
+    for (unsigned level = 0; level < levels; ++level) {
+        const std::size_t width = side >> level;
+        const auto face = 4 * width * width;
+        if (bytes.size() - offset < 4 + 6 * face || word(offset) != face) return false;
+        offset += 4 + 6 * face;
+    }
+    return offset == bytes.size();
+}
+
+world::Result<void> RenderSession::load_environment(const world::Scene& source) {
+    const auto& settings = *source.rendering;
+    auto path = world::resolve_asset(source.root, *settings.environment);
+    if (!path) return std::unexpected(path.error());
+    auto bytes = world::read_file(*path, 32 * 1024 * 1024);
+    if (!bytes) return std::unexpected(bytes.error());
+    if (!valid_environment(*bytes)) return std::unexpected("invalid cmgen KTX1 environment");
+    auto bundle = std::make_unique<image::Ktx1Bundle>(
+        reinterpret_cast<const std::uint8_t*>(bytes->data()), static_cast<std::uint32_t>(bytes->size()));
+    std::array<filament::math::float3, 9> sh{};
+    if (!bundle->getSphericalHarmonics(sh.data()) || !std::ranges::all_of(sh, [](const auto& coeff) {
+        return std::isfinite(coeff.x) && std::isfinite(coeff.y) && std::isfinite(coeff.z) &&
+            std::abs(coeff.x) <= 65504 && std::abs(coeff.y) <= 65504 && std::abs(coeff.z) <= 65504;
+    })) return std::unexpected("environment requires nine finite SH coefficients");
+    reflections_ = ktxreader::Ktx1Reader::createTexture(engine_.get(), bundle.release(), false);
+    if (!reflections_) return std::unexpected("could not upload environment cubemap");
+    ambient_ = filament::IndirectLight::Builder().irradiance(3, sh.data()).reflections(reflections_)
+        .intensity(static_cast<float>(settings.environment_intensity)).build(*engine_);
+    if (!ambient_) return std::unexpected("could not create environment light");
+    return {};
+}
+
 world::Result<std::vector<asset::AssetInfo>> RenderSession::attach(const world::Scene& source) {
     assets_ = std::make_unique<asset::AssetManager>(*engine_, *scene_);
     auto loaded = assets_->populate(source);
     if (!loaded) return loaded;
 
-    constexpr filament::math::float3 ambient_color{0.6f, 0.64f, 0.75f};
-    ambient_ = filament::IndirectLight::Builder().irradiance(1, &ambient_color)
-        .intensity(4400).build(*engine_);
+    const auto settings = source.rendering.value_or(world::RenderingSettings{});
+    if (settings.environment) {
+        if (auto result = load_environment(source); !result) return std::unexpected(result.error());
+    } else {
+        constexpr filament::math::float3 ambient_color{0.6f, 0.64f, 0.75f};
+        ambient_ = filament::IndirectLight::Builder().irradiance(1, &ambient_color)
+            .intensity(static_cast<float>(settings.environment_intensity)).build(*engine_);
+    }
+    if (source.rendering) {
+        const filament::ACESToneMapper aces;
+        const filament::PBRNeutralToneMapper neutral;
+        const filament::ToneMapper* tone = settings.tone_mapping == world::RenderingSettings::ToneMapping::aces
+            ? static_cast<const filament::ToneMapper*>(&aces) : &neutral;
+        grading_ = filament::ColorGrading::Builder().toneMapper(tone).build(*engine_);
+        if (!grading_) return std::unexpected("could not create color grading");
+        view_->setColorGrading(grading_);
+        auto ao = view_->getAmbientOcclusionOptions();
+        ao.enabled = settings.ssao;
+        view_->setAmbientOcclusionOptions(ao);
+    }
     sky_ = filament::Skybox::Builder().color({0.055f, 0.08f, 0.12f, 1.0f}).build(*engine_);
     scene_->setIndirectLight(ambient_);
     scene_->setSkybox(sky_);
     light_ = utils::EntityManager::get().create();
     if (filament::LightManager::Builder(filament::LightManager::Type::DIRECTIONAL)
         .direction({0.35f, -0.8f, -0.55f}).color({1.0f, 0.88f, 0.72f})
-        .intensity(23500).castShadows(true).build(*engine_, light_) != filament::LightManager::Builder::Success) {
+        .intensity(static_cast<float>(settings.sun_intensity)).castShadows(settings.shadows).build(*engine_, light_) != filament::LightManager::Builder::Success) {
         return std::unexpected("could not create the reference light");
     }
     scene_->addEntity(light_);

@@ -82,12 +82,36 @@ Entity parse_entity(const Json& value) {
 }
 
 Result<Scene> decode(const Json& value, fs::path root) {
-    fields(value, {"schema_version", "entities"});
+    fields(value, {"schema_version", "entities", "rendering"});
     const auto& version = value.at("schema_version");
     if (!version.is_number_integer() || version != 1) return std::unexpected("unsupported scene schema version");
     const auto& entities = value.at("entities");
     if (!entities.is_array() || entities.size() > max_entities) return std::unexpected("invalid entity array");
     Scene scene{World{}, std::move(root)};
+    if (value.contains("rendering")) {
+        const auto& input = value.at("rendering");
+        fields(input, {"environment", "environment_intensity", "sun_intensity", "shadows", "ssao", "tone_mapping"});
+        auto& settings = scene.rendering.emplace();
+        if (input.contains("environment")) {
+            auto path = input.at("environment").get<std::string>();
+            if (!safe_relative_path(path) || !path.ends_with(".ktx")) return std::unexpected("invalid environment path");
+            settings.environment = std::move(path);
+        }
+        const auto intensity = [&](const char* key, double& target) {
+            if (!input.contains(key)) return true;
+            const auto& item = input.at(key);
+            if (!item.is_number()) return false;
+            target = item.get<double>();
+            return target >= 0 && target <= 200000;
+        };
+        if (!intensity("environment_intensity", settings.environment_intensity) ||
+            !intensity("sun_intensity", settings.sun_intensity)) return std::unexpected("invalid lighting intensity");
+        settings.shadows = input.value("shadows", settings.shadows);
+        settings.ssao = input.value("ssao", settings.ssao);
+        const auto tone = input.value("tone_mapping", std::string("aces"));
+        if (tone == "neutral") settings.tone_mapping = RenderingSettings::ToneMapping::neutral;
+        else if (tone != "aces") return std::unexpected("unknown tone mapping");
+    }
     std::vector<std::pair<std::string, std::string>> parents;
     for (const auto& item : entities) {
         auto entity = parse_entity(item);
@@ -121,7 +145,16 @@ Json encode(const Scene& scene) {
         }
         entities.push_back(std::move(value));
     }
-    return {{"schema_version", 1}, {"entities", std::move(entities)}};
+    Json result{{"schema_version", 1}, {"entities", std::move(entities)}};
+    if (const auto& settings = scene.rendering) {
+        auto& rendering = result["rendering"];
+        rendering = {{"environment_intensity", settings->environment_intensity},
+            {"sun_intensity", settings->sun_intensity}, {"shadows", settings->shadows},
+            {"ssao", settings->ssao}, {"tone_mapping",
+                settings->tone_mapping == RenderingSettings::ToneMapping::aces ? "aces" : "neutral"}};
+        if (settings->environment) rendering["environment"] = *settings->environment;
+    }
+    return result;
 }
 
 struct TemporaryDirectory {
@@ -190,6 +223,10 @@ Result<Scene> load_scene(const fs::path& file) try {
 }
 
 Result<void> validate_scene_assets(const Scene& scene) try {
+    if (scene.rendering && scene.rendering->environment) {
+        auto file = resolve_asset(scene.root, *scene.rendering->environment);
+        if (!file) return std::unexpected("environment: " + file.error());
+    }
     for (const auto& id : scene.world.ids()) {
         const auto entity = scene.world.find(id);
         if (!entity->asset) continue;

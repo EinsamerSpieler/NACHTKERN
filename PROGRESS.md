@@ -142,3 +142,18 @@ On CachyOS x86-64, Ryzen 7 5800X and Radeon RX 9070 GRE with RADV Mesa 26.3.1-ar
 The table presents the median of the three per-run full frame p50 values. See `artifacts/descent/matrix/{results.json,results.csv,screenshot-sha256.txt}` and the per-run JSON files for complete statistics and logs. The README SVG regenerates byte for byte from the checked-in summary and the full result JSON.
 
 Graphics Debug and Release builds passed without compiler warnings. Both passed 17/17 regression tests and Vulkan core plus synchronization validation in ten instances each. A separate 1,000-cube DESCENT smoke run passed with core and synchronization validation active for both capture and benchmark. The watchdog timeout and RSS limit were exercised with controlled child processes. The performance matrix ran with validation off to avoid instrumentation overhead.
+
+## NK-011 PBR and environment lighting
+
+Implemented locally on `rendering/nk-011`, based on public DESCENT merge `fd3c1dd`. The workspace had no prior rendering edits or rendering branch. The three DESCENT capture checksums passed before preservation in the separate local commit `639ebdd` on `docs/descent-checksums`.
+
+The material gallery and industrial workshop use Filament gltfio for serialized glTF base color, metallic and roughness, normal, occlusion and emissive materials. Optional scene settings round-trip environment and sun intensity, directional shadow casting, SSAO and ACES or PBR Neutral tone mapping. An omitted settings block preserves historical scene behavior. The environment uses original procedural HDR data prefiltered by Filament cmgen. See [ADR-003](docs/adr/003-scene-rendering.md) for the bounded KTX1 profile and lighting limitations.
+
+On CachyOS x86-64 with Radeon RX 9070 GRE and Mesa RADV 26.3.1-arch3.5:
+
+- Core Debug, Release and sanitizer each passed 8/8. Graphics Debug, Release and sanitizer each passed 17/17. Graphics ASan/UBSan used the previously documented process-scoped RADV preload with LeakSanitizer active. No compiler warnings appeared in the final build logs.
+- Vulkan Core and synchronization validation passed in ten existing Vulkan instances and 22 NK-011 instances each for Debug and Release. No validation diagnostics were reported.
+- All 14 controlled image comparisons passed in Debug, Release and the scoped graphics sanitizer build. Release differences in mean absolute RGB levels include base color 33.89, normal map 15.13, material occlusion 30.02, emissive 31.12, chrome environment reflection 180.58, tone mapping 7.64, SSAO 1.74, shadows 0.88 and moving caster shadow residual 1.71. The checks also verify scene round-trip and rejection of unknown tone mapping, parent-relative environment paths and truncated cubemaps.
+- Actual Release Vulkan framebuffer PNGs for both scenes at 1920 × 1080 and 2560 × 1440, with verified SHA-256, are in `artifacts/nk011/validated-release/`. The `image-checks.json` report records all thresholds and observed differences. Run logs are under `artifacts/nk011/`, with image reproduction commands in the [fixture guide](examples/pbr/README.md).
+
+The new fixtures use one cubemap per scene and a fixed directional light and camera exposure. HDR processing is internal and captures are SDR sRGB. Image comparisons verify observable effects on the recorded GPU, with visual acceptance and other platforms pending. The 0.1.0 milestone still requires NK-012.

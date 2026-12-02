@@ -1,0 +1,410 @@
+{
+  "schema_version": 1,
+  "rendering": {
+    "environment": "studio_ibl.ktx",
+    "environment_intensity": 11000,
+    "sun_intensity": 23000,
+    "shadows": true,
+    "ssao": true,
+    "tone_mapping": "aces"
+  },
+  "entities": [
+    {
+      "id": "71000000-0000-4000-8000-000000000001",
+      "name": "Camera",
+      "transform": {
+        "position": [
+          0,
+          6.4,
+          14
+        ],
+        "rotation": [
+          -0.16425233099048098,
+          0,
+          0,
+          0.9864183553463477
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "camera": {
+        "projection": "orthographic",
+        "fov_degrees": 45,
+        "ortho_height": 9.3,
+        "near": 0.1,
+        "far": 150
+      }
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000002",
+      "name": "Concrete slab",
+      "transform": {
+        "position": [
+          0,
+          -0.25,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          13,
+          0.5,
+          12
+        ]
+      },
+      "asset": "models/concrete.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000003",
+      "name": "Rear wall",
+      "transform": {
+        "position": [
+          0,
+          2.1,
+          -4.7
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          13,
+          4.2,
+          0.45
+        ]
+      },
+      "asset": "models/concrete.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000004",
+      "name": "Left wall",
+      "transform": {
+        "position": [
+          -6.3,
+          1.8,
+          -1
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.4,
+          3.6,
+          7.5
+        ]
+      },
+      "asset": "models/concrete.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000005",
+      "name": "Right wall",
+      "transform": {
+        "position": [
+          6.3,
+          1.8,
+          -1
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.4,
+          3.6,
+          7.5
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000006",
+      "name": "Steel column",
+      "transform": {
+        "position": [
+          -5,
+          2.1,
+          -4.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.29,
+          4.2,
+          0.5
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000007",
+      "name": "Steel column",
+      "transform": {
+        "position": [
+          -2.5,
+          2.1,
+          -4.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.29,
+          4.2,
+          0.5
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000008",
+      "name": "Steel column",
+      "transform": {
+        "position": [
+          0,
+          2.1,
+          -4.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.29,
+          4.2,
+          0.5
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000009",
+      "name": "Steel column",
+      "transform": {
+        "position": [
+          2.5,
+          2.1,
+          -4.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.29,
+          4.2,
+          0.5
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-00000000000a",
+      "name": "Steel column",
+      "transform": {
+        "position": [
+          5,
+          2.1,
+          -4.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.29,
+          4.2,
+          0.5
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-00000000000b",
+      "name": "Service cabinet",
+      "transform": {
+        "position": [
+          -3.1,
+          0.8,
+          -1.7
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.6,
+          1.6,
+          1.3
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-00000000000c",
+      "name": "Safety stripe",
+      "transform": {
+        "position": [
+          -3.1,
+          1.25,
+          -1.04
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.55,
+          0.19,
+          0.04
+        ]
+      },
+      "asset": "models/amber.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-00000000000d",
+      "name": "Service cabinet",
+      "transform": {
+        "position": [
+          2.6,
+          0.8,
+          -2.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.6,
+          1.6,
+          1.3
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-00000000000e",
+      "name": "Safety stripe",
+      "transform": {
+        "position": [
+          2.6,
+          1.25,
+          -1.8399999999999999
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.55,
+          0.19,
+          0.04
+        ]
+      },
+      "asset": "models/amber.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-00000000000f",
+      "name": "Service cabinet",
+      "transform": {
+        "position": [
+          3.4,
+          0.8,
+          1.1
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.6,
+          1.6,
+          1.3
+        ]
+      },
+      "asset": "models/steel.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000010",
+      "name": "Safety stripe",
+      "transform": {
+        "position": [
+          3.4,
+          1.25,
+          1.7600000000000002
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.55,
+          0.19,
+          0.04
+        ]
+      },
+      "asset": "models/amber.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000011",
+      "name": "Test vessel",
+      "transform": {
+        "position": [
+          0,
+          1.08,
+          -1.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.25,
+          1.08,
+          1.08
+        ]
+      },
+      "asset": "models/rust.gltf"
+    }
+  ]
+}

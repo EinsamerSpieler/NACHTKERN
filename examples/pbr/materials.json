@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "rendering": {
+    "environment": "studio_ibl.ktx",
+    "environment_intensity": 26000,
+    "sun_intensity": 42000,
+    "shadows": true,
+    "ssao": true,
+    "tone_mapping": "aces"
+  },
+  "entities": [
+    {
+      "id": "71000000-0000-4000-8000-000000000001",
+      "name": "Camera",
+      "transform": {
+        "position": [
+          0,
+          0,
+          12
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "camera": {
+        "projection": "orthographic",
+        "fov_degrees": 45,
+        "ortho_height": 6.6,
+        "near": 0.1,
+        "far": 150
+      }
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000002",
+      "name": "ceramic",
+      "transform": {
+        "position": [
+          -2.65,
+          1.325,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "asset": "models/ceramic.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000003",
+      "name": "chrome",
+      "transform": {
+        "position": [
+          0.0,
+          1.325,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "asset": "models/chrome.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000004",
+      "name": "rust",
+      "transform": {
+        "position": [
+          2.65,
+          1.325,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "asset": "models/rust.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000005",
+      "name": "painted",
+      "transform": {
+        "position": [
+          -2.65,
+          -1.325,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "asset": "models/painted.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000006",
+      "name": "signal",
+      "transform": {
+        "position": [
+          0.0,
+          -1.325,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "asset": "models/signal.gltf"
+    },
+    {
+      "id": "71000000-0000-4000-8000-000000000007",
+      "name": "rubber",
+      "transform": {
+        "position": [
+          2.65,
+          -1.325,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "asset": "models/rubber.gltf"
+    }
+  ]
+}

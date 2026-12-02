@@ -9,9 +9,20 @@ namespace nk::world {
 
 enum class SaveMode { replace, create };
 
+struct RenderingSettings {
+    enum class ToneMapping { aces, neutral };
+    ToneMapping tone_mapping{ToneMapping::aces};
+    std::optional<std::string> environment;
+    double environment_intensity{4400};
+    double sun_intensity{23500};
+    bool shadows{true};
+    bool ssao{false};
+};
+
 struct Scene {
     World world;
     std::filesystem::path root;
+    std::optional<RenderingSettings> rendering{};
 };
 
 [[nodiscard]] bool safe_relative_path(std::string_view path) noexcept;

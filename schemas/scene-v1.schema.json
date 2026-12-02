@@ -6,6 +6,17 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {"const": 1},
+    "rendering": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "environment": {"type": "string", "maxLength": 1024, "pattern": "[.]ktx$"},
+        "environment_intensity": {"type": "number", "minimum": 0, "maximum": 200000},
+        "sun_intensity": {"type": "number", "minimum": 0, "maximum": 200000},
+        "shadows": {"type": "boolean"},
+        "ssao": {"type": "boolean"},
+        "tone_mapping": {"enum": ["aces", "neutral"]}
+      }
+    },
     "entities": {"type": "array", "maxItems": 65536, "items": {"$ref": "#/$defs/entity"}}
   },
   "$defs": {
