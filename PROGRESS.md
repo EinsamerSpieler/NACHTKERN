@@ -1,6 +1,6 @@
 # Development checkpoint
 
-NACHTKERN v0.1.0 — Realistic Rendering is prepared and committed on local `main`. NK-011 and NK-012 passed their technical gates on the CachyOS owner workstation; `rendering/nk-012` was fast-forwarded into `main` from commit `02f729d`. The local v0.1.0 release-candidate commit is not tagged or published. Public `main` remains at the 0.0.2 DESCENT merge, and v0.0.2 is the only published engine release. Git author identity and the `origin` remote are configured. The owner has requested visual review before any publication. Historical 0.0.2 evidence is retained under `docs/evidence/v002/` and `artifacts/v002/`.
+NACHTKERN v0.1.0 — Realistic Rendering was published on 2026-12-02 after owner visual acceptance and explicit release approval. Release commit: `4678b989792a6b07e7f781b449b1bf2241abbac9`; annotated tag: `v0.1.0`. Historical 0.0.2 evidence is retained under `docs/evidence/v002/` and `artifacts/v002/`.
 
 ## 0.0.2 work packages
 
@@ -182,7 +182,7 @@ The technical roadmap gate passed on CachyOS x86-64, Radeon RX 9070 GRE with RAD
 
 ## v0.1.0 release candidate preparation
 
-The verified `rendering/nk-012` commit `02f729d` fast-forwarded into local `main` without conflicts; local main now includes the two unpublished rendering commits after the public DESCENT merge. `CMakeLists.txt` and the CLI already identify the engine as `0.1.0`; `build/gpu-release/nk --version` returned `0.1.0`. No functional engine source changes were needed for this release preparation. No tag or publication has been made.
+The verified `rendering/nk-012` commit `02f729d` fast-forwarded into `main` without conflicts; `CMakeLists.txt` and the CLI identify the engine as `0.1.0`. No functional engine source changes were needed for release preparation. Commit `4678b98` is the published v0.1.0 source state.
 
 ### DESCENT repeat and comparison
 
@@ -198,4 +198,10 @@ The public image evidence in `docs/evidence/v010/` contains verified SHA-256 cap
 
 Final CTest regression runs completed on this integrated tree: core Debug/Release/ASan+UBSan each passed 8/8; Graphics Debug/Release/scoped ASan+UBSan each passed 17/17. LeakSanitizer remained enabled; only the previously documented per-process RADV preload was used for Graphics ASan/UBSan. Full-size Release image regressions passed NK-011 14/14 and NK-012 13/13. Their logs and the launch smoke log are under `artifacts/nk010-final/`. NK-012 had already passed Vulkan Core and synchronization validation on Debug and Release (22 NK-011 and 27 NK-012 instances per suite, zero reported diagnostics); renderer source is unchanged in this release-preparation diff, so those recorded validation runs remain applicable.
 
-The source-only release notes are `RELEASE_NOTES_v0.1.0.md`. README banner, feature list, launch command, benchmark comparison, six screenshot links, Pre-Alpha status and unsupported-platform/display notes are current. Human visual acceptance and publication are pending the owner's separate approval. Windows, untested GPUs, XWayland rendering and HDR display output remain unclaimed.
+The source-only release notes are `RELEASE_NOTES_v0.1.0.md`. README banner, feature list, launch command, benchmark comparison, six screenshot links, Pre-Alpha status and unsupported-platform/display notes are current. Windows, untested GPUs, XWayland rendering and HDR display output remain unclaimed.
+
+### Public release verification
+
+The approved source was pushed without force to `https://github.com/EinsamerSpieler/NACHTKERN`: `main` points to `4678b989792a6b07e7f781b449b1bf2241abbac9`. The annotated `v0.1.0` tag resolves to that commit. GitHub Release `v0.1.0` is published as a Pre-Release with the English release notes and contains no binary assets: https://github.com/EinsamerSpieler/NACHTKERN/releases/tag/v0.1.0.
+
+GitHub API verification confirmed the public README, updated PNG banner, DESCENT SVG and JSON, and all six linked material/workshop/flashlight screenshots match the corresponding local release commit blobs. The historical benchmark baseline hashes above remain unchanged. No older tags or historical benchmark data were modified.
