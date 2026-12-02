@@ -1,5 +1,33 @@
 # NACHTKERN DESCENT
 
+## v0.1.0 release comparison
+
+`releases/v0.1.0/` contains the complete 0.1.0 repeat: result JSON and CSV, per-run JSON sample arrays, actual visibility captures, and SHA-256 manifest. The historical 0.0.2 baseline remains unchanged in `performance-data.json` (also retained as `results.json`). `performance.svg` overlays both versions using the median of the three run-level p50 full-frame times. The report generator refuses to plot if hardware, driver, host, settings, or successful configuration coverage differs.
+
+The recorded measurement host was CachyOS x86-64, AMD Ryzen 7 5800X, Radeon RX 9070 GRE, Mesa RADV 26.3.1-arch3.5. Both datasets use Filament 1.81.0, Vulkan offscreen rendering, identical 192/32/64/24/64 MiB arena values, the same orthographic cube fixture, shadow light, and no dynamic scaling or vsync. Each configuration used 30 warmup frames, 120 serialized samples, and 120 additional throughput frames. Each resolution and load has three independent runs. The 0.1.0 runner additionally records its executable digest and exact build identity.
+
+Each cell below is `0.0.2 → 0.1.0 p50 (delta)`, in milliseconds. Values are the median of the three run-level p50 values; delta is relative change, so a positive value is slower.
+
+| Visible instances | 1920 × 1080 | 2560 × 1440 | 3840 × 2160 |
+|---:|---:|---:|---:|
+| 9 | 0.281 → 0.282 (+0.3%) | 0.382 → 0.380 (−0.4%) | 0.688 → 0.689 (+0.1%) |
+| 100 | 0.411 → 0.411 (+0.0%) | 0.528 → 0.526 (−0.4%) | 0.889 → 0.890 (+0.1%) |
+| 1,000 | 1.412 → 1.421 (+0.6%) | 1.576 → 1.574 (−0.2%) | 2.019 → 2.030 (+0.5%) |
+| 10,000 | 12.852 → 12.841 (−0.1%) | 13.113 → 13.018 (−0.7%) | 13.533 → 13.484 (−0.4%) |
+| 50,000 | 78.595 → 79.190 (+0.8%) | 78.821 → 82.833 (+5.1%) | 79.722 → 78.737 (−1.2%) |
+
+These are observed medians from one recorded host. The 5.1% change at 50,000 instances and 1440p is reported as measured; this matrix does not estimate cross-run confidence intervals or establish statistical significance. CPU, GPU and submit-to-completion series remain available in raw reports, with unavailable GPU timestamps represented as null.
+
+To reproduce the release measurements after building the graphics Release preset, use a fresh output directory:
+
+```sh
+python3 tools/descent.py --smoke --instances 9 100 1000 10000 50000 --output artifacts/descent/v010-smoke
+python3 tools/descent.py --output artifacts/descent/v010-repeat --timeout 240 --ram-limit-mib 8192
+python3 tools/descent_report.py docs/benchmarks/performance-data.json artifacts/descent/v010-repeat/results.json artifacts/descent/performance-v010.svg
+```
+
+The published SVG is generated from the preserved historical baseline and `releases/v0.1.0/results.json`. The smoke matrix confirms scene construction and framebuffer visibility at 1080p for all five instance counts. It is not included in the plotted measurements.
+
 Build the `linux-gpu-release` preset, then run the matrix on a quiet Linux host with hardware Vulkan, Python 3.11+ and Pillow. Use a fresh output directory for each invocation.
 
 ```sh
@@ -18,8 +46,8 @@ RSS is the last available Linux /proc sample and peak RSS is returned by wait4 f
 
 DESCENT uses explicit Filament arena sizes via `--descent` for fair comparison across loads. Normal rendering retains its SDK defaults. Results identify the build with the base commit, measured source diff digest and executable hash. Raw sample arrays, logs, screenshots and generated scenes live in the run directory. The SVG uses the median of independent run p50 frame times. Missing cells are marked unavailable.
 
-To regenerate the checked-in chart from the exact checked-in summary input, run:
+The original single-version report has been replaced by the two-version comparison. Regenerate it from the exact preserved inputs with:
 
 ```sh
-python3 tools/descent_report.py docs/benchmarks/performance-data.json docs/benchmarks/performance.svg
+python3 tools/descent_report.py docs/benchmarks/performance-data.json docs/benchmarks/releases/v0.1.0/results.json docs/benchmarks/performance.svg
 ```

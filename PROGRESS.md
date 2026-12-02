@@ -1,6 +1,6 @@
 # Development checkpoint
 
-NACHTKERN 0.0.2 passed the Linux World & Assets gate on the CachyOS owner workstation on 2026-12-01. The founder accepted the earlier 0.0.1 Linux foundation. The owner selected MPL-2.0 for the engine on 2026-12-01. No public repository or binary release has been published. Git has no configured author identity, so the commit is still pending. Local source checkpoints are in `artifacts/v002/source-0.0.1.tar.gz` and `artifacts/v002/source-0.0.2.tar.gz`.
+NACHTKERN v0.1.0 — Realistic Rendering is prepared and committed on local `main`. NK-011 and NK-012 passed their technical gates on the CachyOS owner workstation; `rendering/nk-012` was fast-forwarded into `main` from commit `02f729d`. The local v0.1.0 release-candidate commit is not tagged or published. Public `main` remains at the 0.0.2 DESCENT merge, and v0.0.2 is the only published engine release. Git author identity and the `origin` remote are configured. The owner has requested visual review before any publication. Historical 0.0.2 evidence is retained under `docs/evidence/v002/` and `artifacts/v002/`.
 
 ## 0.0.2 work packages
 
@@ -179,3 +179,23 @@ Core Debug, Release and ASan/UBSan each passed 8/8 CTest cases. Graphics Debug, 
 Measured Release mean absolute RGB differences include exposure 34.016, bloom 3.292, flashlight 2.203, point shadow 0.052 and spot shadow 0.468. See `artifacts/nk012/validated-release/image-checks.json` and `artifacts/nk012/pbr-validated-release/image-checks.json` for all comparisons and thresholds. Four workshop captures and verified SHA-256 digests are under `artifacts/nk012/validated-release/`. The logs and reproducible verification script are under `artifacts/nk012/`. The initial validation wrapper's expected NK-012 process count was corrected from 26 to 27 after counting logs with the active layer and synchronization markers.
 
 The technical roadmap gate passed on CachyOS x86-64, Radeon RX 9070 GRE with RADV Mesa 26.3.1-arch3.5. Windows and other GPUs remain unverified. HDR processing remains internal with SDR sRGB captures. The screenshots are available for human visual review.
+
+## v0.1.0 release candidate preparation
+
+The verified `rendering/nk-012` commit `02f729d` fast-forwarded into local `main` without conflicts; local main now includes the two unpublished rendering commits after the public DESCENT merge. `CMakeLists.txt` and the CLI already identify the engine as `0.1.0`; `build/gpu-release/nk --version` returned `0.1.0`. No functional engine source changes were needed for this release preparation. No tag or publication has been made.
+
+### DESCENT repeat and comparison
+
+The baseline `docs/benchmarks/performance-data.json` (`0.0.2`, base commit `c59d4a4`) and legacy `docs/benchmarks/results.json` were not modified. Their SHA-256 values remain `349f49e0dd3b49601b68f33738390611d2d5f5cc03f9b6e06282fbe313e85dd8` and `e010c28f4656a346bb9352d6b05ec773e27efb9e29aed0026c2168fb8fa6afe2` respectively.
+
+The 0.1.0 matrix was run with the same benchmark runner and settings: CachyOS x86-64, Ryzen 7 5800X, Radeon RX 9070 GRE, Mesa RADV 26.3.1-arch3.5, Vulkan, Filament 1.81.0, identical arena sizes, orthographic `block.gltf` scene, shadow light, no vsync or upscaling, 30 warmup frames and 120 measurement frames per series. The 15 native-resolution/instance configurations each passed three independent processes (45/45). Each reported the expected visible instance count. All runs had 118 matched GPU timestamps. Peak process RSS was 678,784 KiB; the highest device-local heap usage estimate was 604,844,032 bytes and is not a peak-VRAM measurement.
+
+The 0.1.0 measured-data archive is `docs/benchmarks/releases/v0.1.0/`: JSON and CSV summaries, all 45 raw sample reports, all 15 actual Vulkan visibility screenshots, runner and chart-generator sources, exact tracked source patch, and SHA-256 manifest. The comparison SVG is reproducibly generated at `docs/benchmarks/performance.svg`; the exact median p50 results and measured changes are tabulated in `docs/benchmarks/README.md`. Observed deltas span −1.2% to +5.1%; the +5.1% cell is 50,000 instances at 2560 × 1440. These are one-host median observations, not a significance test. The complete matrix and five-workload 1080p smoke run are also retained in ignored `artifacts/descent/v010-repeat/` and `artifacts/descent/v010-smoke/`.
+
+### Release images, entry point and regression checks
+
+The public image evidence in `docs/evidence/v010/` contains verified SHA-256 captures of the NK-011 material gallery and workshop, and NK-012 flashlight view, at 1920 × 1080 and 2560 × 1440. They are actual Filament Vulkan framebuffer readbacks from the recorded Radeon; all are SDR sRGB. `docs/branding/nachtkern-banner.svg` is the editable banner source and regenerates the PNG banner. The standalone `tools/run-workshop.sh` checks for the 0.1.0 graphics binary and launches the workshop's first-person camera. Its `--smoke` invocation successfully opened and closed the native Wayland Vulkan window.
+
+Final CTest regression runs completed on this integrated tree: core Debug/Release/ASan+UBSan each passed 8/8; Graphics Debug/Release/scoped ASan+UBSan each passed 17/17. LeakSanitizer remained enabled; only the previously documented per-process RADV preload was used for Graphics ASan/UBSan. Full-size Release image regressions passed NK-011 14/14 and NK-012 13/13. Their logs and the launch smoke log are under `artifacts/nk010-final/`. NK-012 had already passed Vulkan Core and synchronization validation on Debug and Release (22 NK-011 and 27 NK-012 instances per suite, zero reported diagnostics); renderer source is unchanged in this release-preparation diff, so those recorded validation runs remain applicable.
+
+The source-only release notes are `RELEASE_NOTES_v0.1.0.md`. README banner, feature list, launch command, benchmark comparison, six screenshot links, Pre-Alpha status and unsupported-platform/display notes are current. Human visual acceptance and publication are pending the owner's separate approval. Windows, untested GPUs, XWayland rendering and HDR display output remain unclaimed.

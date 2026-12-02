@@ -4,7 +4,9 @@
 
 # NACHTKERN Engine
 
-NACHTKERN is a local C++23 game engine project for realistic 3D games and automated content development. Version 0.0.2 adds an EnTT world, versioned scene files, textured glTF and GLB instances, and a Vulkan reference room with interactive and automated cameras.
+**Version 0.1.0 — Realistic Rendering** · **Pre-Alpha**
+
+NACHTKERN is a local C++23 game engine for realistic 3D games and automated content development. Version 0.1.0 builds on the EnTT world, versioned scenes, glTF/GLB assets and Vulkan runtime with PBR materials, HDR image-based lighting, dynamic lights and shadows, configurable exposure and post-processing.
 
 ## Core build
 
@@ -69,30 +71,32 @@ Graphics commands return JSON on stdout and send renderer diagnostics to stderr.
 
 ## PBR reference scenes
 
-The NK-011 material gallery and industrial workshop demonstrate Filament's glTF materials, HDR environment lighting and reflections, directional shadows, SSAO, and tone mapping. See the [fixture and image verification guide](examples/pbr/README.md).
+The NK-011 material gallery and industrial workshop demonstrate Filament's glTF materials, HDR environment lighting and reflections, directional shadows, SSAO, and tone mapping. The images below are actual Vulkan framebuffer readbacks from the recorded Radeon RX 9070 GRE with RADV. PNGs are SDR sRGB captures; HDR screen output is not implemented.
 
-### Workshop lighting
+| Material gallery | Workshop | Flashlight view |
+|---|---|---|
+| [![Vulkan material gallery at 1920 by 1080](docs/evidence/v010/materials-1920x1080.png)](docs/evidence/v010/materials-2560x1440.png) | [![Vulkan workshop at 1920 by 1080](docs/evidence/v010/workshop-1920x1080.png)](docs/evidence/v010/workshop-2560x1440.png) | [![Vulkan flashlight view at 1920 by 1080](docs/evidence/v010/flashlight-1920x1080.png)](docs/evidence/v010/flashlight-2560x1440.png) |
+
+See [the fixture and image verification guide](examples/pbr/README.md) for reproduction and the [lighting settings and limits](docs/adr/004-lighting-controls.md) for supported modes.
+
+### Explore the workshop
 
 The 0.1.0 development build adds serialized punctual lights and physical camera exposure, bloom, configurable SSAO and anti-aliasing, four quality presets, and rendering diagnostics. Use WASD and the mouse to explore the workshop on native Wayland. Press F to toggle the camera flashlight and Escape to leave.
 
 ```sh
-nk=./build/gpu-release/nk
-scene=examples/pbr/workshop-lighting.json
-camera=71000000-0000-4000-8000-0000000000ff
-"$nk" scene lighting "$scene"
-"$nk" scene play "$scene" --camera "$camera"
-mkdir -p artifacts
-"$nk" scene render "$scene" --camera "$camera" --flashlight on --output artifacts/workshop.png --width 1920 --height 1080
+bash tools/run-workshop.sh
 ```
+
+The script launches the first-person scene using the Release graphics build. Use WASD and the mouse; F toggles the flashlight, and Escape exits. Override the executable with `NK_BINARY=/path/to/nk`.
 
 Set lights, exposure, presets, or post-processing in the scene JSON, or apply a JSON Patch using `nk scene edit` before rendering. The `--debug-view` option selects `lit`, `base-color`, or `direct`. Use `--light-time` to capture a deterministic phase of pulsing lights. The [lighting settings and limits](docs/adr/004-lighting-controls.md) describe units and supported modes.
 
 ## DESCENT rendering benchmark
 
-DESCENT measures Vulkan rendering scale from 9 to 50,000 visible instances at native 1080p, 1440p, and 4K. The chart shows the median p50 full frame time over independent runs. Reproduction commands, metric definitions, and the chart data are in the [benchmark documentation](docs/benchmarks/README.md).
+DESCENT measures Vulkan rendering scale from 9 to 50,000 visible instances at native 1080p, 1440p, and 4K. This release's chart compares the 0.0.2 baseline with three fresh 0.1.0 runs per configuration under the same settings. Observed full-frame p50 deltas ranged from −1.2% to +5.1% on the recorded host; these are single-host medians, not a statistical significance claim. Raw samples, screenshots, hardware details, and the full comparison table are versioned in the repository. See the [benchmark protocol and results](docs/benchmarks/README.md).
 
-![NACHTKERN DESCENT Vulkan scaling chart](docs/benchmarks/performance.svg)
+![NACHTKERN DESCENT Vulkan scaling comparison](docs/benchmarks/performance.svg)
 
 ## Project status
 
-The roadmap, architecture, and test gates are in [docs](docs/). Selected reproducible test logs, Vulkan validation results, actual GPU captures, checksums, and raw benchmark references are preserved in [0.0.2 evidence](docs/evidence/v002/). The verified 0.0.2 scope is Linux x86-64 on the recorded AMD GPU. Windows, XWayland rendering, other GPUs, and audio remain unverified. The engine source is licensed under MPL-2.0. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+NACHTKERN remains **Pre-Alpha**. The verified 0.1.0 scope is Linux x86-64, native KDE Wayland and the recorded Radeon RX 9070 GRE / Mesa RADV 26.3.1 host. Windows, XWayland rendering, other GPUs, game packaging, audio, and HDR display output remain unverified or unsupported. The known RADV LeakSanitizer driver-unload allocation and process-scoped validation procedure are documented in [PROGRESS.md](PROGRESS.md). Historical 0.0.2 evidence remains in [the evidence archive](docs/evidence/v002/); 0.1.0 images and DESCENT comparison evidence are linked above. Read the [v0.1.0 release notes](RELEASE_NOTES_v0.1.0.md). The source is licensed under MPL-2.0; see [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
