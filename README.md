@@ -109,13 +109,19 @@ Set lights, exposure, presets, or post-processing in the scene JSON, or apply a 
 
 ## DESCENT rendering benchmark
 
-DESCENT measures Vulkan rendering scale from 9 to 50,000 visible instances at native 1080p, 1440p, and 4K. This release's chart compares the 0.0.2 baseline with three fresh 0.1.0 runs per configuration under the same settings. Observed full-frame p50 deltas ranged from −1.2% to +5.1% on the recorded host; these are single-host medians, not a statistical significance claim. Raw samples, screenshots, hardware details, and the full comparison table are versioned in the repository. See the [benchmark protocol and results](docs/benchmarks/README.md).
+DESCENT measures Vulkan rendering scale from 9 to 50,000 visible instances at native 1080p, 1440p, and 4K. The chart compares the preserved 0.0.2 baseline with three fresh 0.2.0 runs per configuration under the same settings. On the recorded host, the measured full-frame p50 changes range from −1.8% to +0.5%; these are single-host medians, not a statistical significance claim. Raw samples, screenshots, hardware details, and the complete 15-configuration comparison are versioned in the repository. See the [benchmark protocol and results](docs/benchmarks/README.md).
 
 ![NACHTKERN DESCENT Vulkan scaling comparison](docs/benchmarks/performance.svg)
 
+Representative real Vulkan framebuffer captures from the 0.2.0 DESCENT matrix:
+
+| 9 instances · 1080p | 1,000 instances · 1440p | 50,000 instances · 4K |
+|---|---|---|
+| [![9 visible model instances](docs/benchmarks/releases/v0.2.0/9-1920x1080.png)](docs/benchmarks/releases/v0.2.0/9-1920x1080.png) | [![1,000 visible model instances](docs/benchmarks/releases/v0.2.0/1000-2560x1440.png)](docs/benchmarks/releases/v0.2.0/1000-2560x1440.png) | [![50,000 visible model instances](docs/benchmarks/releases/v0.2.0/50000-3840x2160.png)](docs/benchmarks/releases/v0.2.0/50000-3840x2160.png) |
+
 ## Project status
 
-NACHTKERN remains **Early Development / Pre-Alpha**. The verified host is Linux x86-64 in native KDE Wayland on the recorded Radeon RX 9070 GRE / Mesa RADV 26.3.1 system. The v0.2.0 release gate is being checked locally; supported results will be documented here after completion. Windows, XWayland rendering, other GPUs, game packaging, audio, and HDR display output remain unverified or unsupported. The known RADV LeakSanitizer driver-unload allocation and process-scoped validation procedure are documented in [PROGRESS.md](PROGRESS.md). Historical v0.0.2 and v0.1.0 images and benchmark records remain in the repository. The source is licensed under MPL-2.0; see [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+NACHTKERN remains **Early Development / Pre-Alpha**. The v0.2.0 source candidate passed the documented local gate on Linux x86-64 in native KDE Wayland with the Radeon RX 9070 GRE / Mesa RADV 26.3.1 host. This candidate has not been published. Windows, XWayland rendering, other GPUs, game packaging, audio, and HDR display output remain unverified or unsupported. The known RADV LeakSanitizer driver-unload allocation and process-scoped validation procedure are documented in [PROGRESS.md](PROGRESS.md). Historical v0.0.2, v0.1.0 and v0.2.0 images and benchmark records remain in the repository. Read the [v0.2.0 release notes](RELEASE_NOTES_v0.2.0.md). The source is licensed under MPL-2.0; see [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Physics development (NK-013)
 
@@ -128,7 +134,7 @@ mkdir -p artifacts
 build/debug/nk-physics examples/physics/foundation.json 240 artifacts/physics.svg
 ```
 
-The optional headless tool advances a scene at 60 Hz and can export a collider AABB projection. See [ADR-005](docs/adr/005-jolt-physics.md) for scene fields and limits.
+The optional headless tool advances a scene at 60 Hz and can export a collider AABB projection. See [ADR-005](docs/adr/005-jolt-physics.md) for scene fields and limits. The v0.2.0 headless scaling results are in the [physics benchmark report](docs/benchmarks/physics/README.md).
 
 ### Explore the physics workshop (NK-014)
 

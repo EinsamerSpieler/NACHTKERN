@@ -1,6 +1,6 @@
 # Dependencies and licensing
 
-The owner selected MPL-2.0 for the engine on 2026-12-01. `LICENSE` contains the unmodified Mozilla license text, and authored code/build files carry SPDX identifiers. The 0.1.0 source release was published after explicit approval. The physics branch is local. This inventory is engineering documentation, not legal advice. Check transitive dependencies and actual pinned releases, not just repository badge. Assets, fonts, sound recordings, sample environments and documentation images have separate licenses. Use CC0 or self-created assets by default, with source URLs/hash/author/license and retain required notices. No Unreal/Fab assets are copied into this repository.
+The engine uses MPL-2.0. `LICENSE` contains the unmodified Mozilla license text, and authored code/build files carry SPDX identifiers. Version 0.1.0 was published after explicit approval. Version 0.2.0 is a local release candidate and has not been published. This inventory is engineering documentation, not legal advice. Check transitive dependencies and actual pinned releases, not just repository badge. Assets, fonts, sound recordings, sample environments and documentation images have separate licenses. Use CC0 or self-created assets by default, with source URLs/hash/author/license and retain required notices. No Unreal/Fab assets are copied into this repository.
 
 | Dependency | Upstream | Candidate license | Stage |
 |---|---|---|---|
@@ -27,7 +27,7 @@ Maintain dependency lock manifest with name, URL, exact version/commit/hash, lic
 
 See [dependencies.lock.json](dependencies.lock.json) for the SDK, matching headers, host library versions and validation layer. SDL3 creates the Wayland window and Vulkan surface. Filament owns the render pipeline and swapchains. Libpng writes the resulting RGBA8 sRGB image. The official SDK includes several backends in its static archives, which require X11 and Dawn symbols at link time. The executable explicitly selects Vulkan.
 
-The runtime and material compiler come from the same upstream release. `tools/fetch-filament.sh` is the explicit fetch and verification step. The engine license is MPL-2.0 as approved by the owner on 2026-12-01; no public distribution has occurred.
+The runtime and material compiler come from the same upstream release. `tools/fetch-filament.sh` is the explicit fetch and verification step. The engine source is licensed under MPL-2.0.
 
 ## 0.0.2 verified world configuration
 

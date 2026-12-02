@@ -1,0 +1,1 @@
+bodies=65 ticks=600 total_step_ms=27.0651

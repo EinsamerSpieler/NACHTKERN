@@ -1,0 +1,2689 @@
+{
+  "metadata": {
+    "benchmark_version": 1,
+    "engine_version": "0.2.0",
+    "base_commit": "f93fde6bb98b6629795e632570a65b299599717f",
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runner_sha256": "5e683b661e723863d6a6e9a6406cad3a5a9e577bf23fdaa8070d5dad2fb7852b",
+    "nk_sha256": "be0db9c9b295f45a3593065bb25d40701ca1961829c3d6bd0bd618adc23a29ba",
+    "host": "Linux-7.3.6-3-cachyos-x86_64-with-glibc2.44",
+    "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+    "settings": {
+      "filament": "1.81.0",
+      "arena_mib": {
+        "low_level": 192,
+        "minimum_command": 32,
+        "render_pass": 64,
+        "frame_commands": 24,
+        "handles": 64
+      },
+      "backend": "Vulkan",
+      "offscreen": true,
+      "upscaling": false,
+      "vsync": false,
+      "camera": "orthographic",
+      "fixture": "block.gltf",
+      "shadow_light": true
+    },
+    "smoke": false,
+    "timeout_seconds": 240.0,
+    "rss_limit_mib": 8192
+  },
+  "runs": [
+    {
+      "instances": 9,
+      "width": 1920,
+      "height": 1080,
+      "source_triangles": 108,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 9,
+      "screenshot": "9-1920x1080.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 1,
+      "status": "ok",
+      "raw": "9-1920x1080-run1.json",
+      "throughput_fps": 4242.947946489214,
+      "peak_rss_kib": 76104,
+      "last_sampled_rss_kib": 76372,
+      "estimated_device_local_bytes": 113176576,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.29249068333333333,
+          "min": 0.27452,
+          "max": 0.35719,
+          "p50": 0.2871,
+          "p95": 0.32006,
+          "p99": 0.34712
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.025280775,
+          "min": 0.01637,
+          "max": 0.04386,
+          "p50": 0.02401,
+          "p95": 0.03899,
+          "p99": 0.041781
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.26633053333333334,
+          "min": 0.25225,
+          "max": 0.33335,
+          "p50": 0.259,
+          "p95": 0.29447,
+          "p99": 0.30941
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.1610142372881356,
+          "min": 0.15492,
+          "max": 0.19092,
+          "p50": 0.16152,
+          "p95": 0.16224,
+          "p99": 0.16476
+        }
+      }
+    },
+    {
+      "instances": 9,
+      "width": 1920,
+      "height": 1080,
+      "source_triangles": 108,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 9,
+      "screenshot": "9-1920x1080.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 2,
+      "status": "ok",
+      "raw": "9-1920x1080-run2.json",
+      "throughput_fps": 4222.771909825662,
+      "peak_rss_kib": 75976,
+      "last_sampled_rss_kib": 76348,
+      "estimated_device_local_bytes": 113176576,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.2879064333333333,
+          "min": 0.27421,
+          "max": 0.374139,
+          "p50": 0.28273,
+          "p95": 0.30725,
+          "p99": 0.356809
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.023772191666666668,
+          "min": 0.01985,
+          "max": 0.04194,
+          "p50": 0.02215,
+          "p95": 0.03156,
+          "p99": 0.03829
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.2632815333333333,
+          "min": 0.25179,
+          "max": 0.3273,
+          "p50": 0.25764,
+          "p95": 0.282009,
+          "p99": 0.317939
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.1615522033898305,
+          "min": 0.158,
+          "max": 0.16624,
+          "p50": 0.1616,
+          "p95": 0.162,
+          "p99": 0.16228
+        }
+      }
+    },
+    {
+      "instances": 9,
+      "width": 1920,
+      "height": 1080,
+      "source_triangles": 108,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 9,
+      "screenshot": "9-1920x1080.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 3,
+      "status": "ok",
+      "raw": "9-1920x1080-run3.json",
+      "throughput_fps": 4254.173539224934,
+      "peak_rss_kib": 75624,
+      "last_sampled_rss_kib": 75928,
+      "estimated_device_local_bytes": 113176576,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.2894840083333333,
+          "min": 0.27405,
+          "max": 0.40291,
+          "p50": 0.28153,
+          "p95": 0.33956,
+          "p99": 0.36321
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.023623783333333332,
+          "min": 0.021,
+          "max": 0.04158,
+          "p50": 0.02248,
+          "p95": 0.02905,
+          "p99": 0.04035
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.26506975833333335,
+          "min": 0.25198,
+          "max": 0.36153,
+          "p50": 0.25715,
+          "p95": 0.3083,
+          "p99": 0.33132
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.1632335593220339,
+          "min": 0.15724,
+          "max": 0.223,
+          "p50": 0.16116,
+          "p95": 0.167,
+          "p99": 0.22288
+        }
+      }
+    },
+    {
+      "instances": 9,
+      "width": 2560,
+      "height": 1440,
+      "source_triangles": 108,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 9,
+      "screenshot": "9-2560x1440.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 1,
+      "status": "ok",
+      "raw": "9-2560x1440-run1.json",
+      "throughput_fps": 2979.7658256666646,
+      "peak_rss_kib": 75500,
+      "last_sampled_rss_kib": 75916,
+      "estimated_device_local_bytes": 161181696,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.386095075,
+          "min": 0.36752,
+          "max": 0.48444,
+          "p50": 0.38139,
+          "p95": 0.40768,
+          "p99": 0.42424
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.02583754166666667,
+          "min": 0.02006,
+          "max": 0.04274,
+          "p50": 0.02443,
+          "p95": 0.03477,
+          "p99": 0.04027
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.3594792583333334,
+          "min": 0.3459,
+          "max": 0.44906,
+          "p50": 0.35428,
+          "p95": 0.382989,
+          "p99": 0.40014
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.2570533474576271,
+          "min": 0.25148,
+          "max": 0.26944,
+          "p50": 0.25672,
+          "p95": 0.2612,
+          "p99": 0.26872
+        }
+      }
+    },
+    {
+      "instances": 9,
+      "width": 2560,
+      "height": 1440,
+      "source_triangles": 108,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 9,
+      "screenshot": "9-2560x1440.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 2,
+      "status": "ok",
+      "raw": "9-2560x1440-run2.json",
+      "throughput_fps": 2967.9512462563316,
+      "peak_rss_kib": 75272,
+      "last_sampled_rss_kib": 75936,
+      "estimated_device_local_bytes": 161181696,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.389610825,
+          "min": 0.371189,
+          "max": 0.45452,
+          "p50": 0.38356,
+          "p95": 0.417019,
+          "p99": 0.43791
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.025797058333333334,
+          "min": 0.02019,
+          "max": 0.04335,
+          "p50": 0.02466,
+          "p95": 0.03544,
+          "p99": 0.042461
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.36283625833333333,
+          "min": 0.34576,
+          "max": 0.42883,
+          "p50": 0.35802,
+          "p95": 0.388429,
+          "p99": 0.4102
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.25715734745762714,
+          "min": 0.25048,
+          "max": 0.26832,
+          "p50": 0.25696,
+          "p95": 0.261,
+          "p99": 0.26668
+        }
+      }
+    },
+    {
+      "instances": 9,
+      "width": 2560,
+      "height": 1440,
+      "source_triangles": 108,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 9,
+      "screenshot": "9-2560x1440.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 3,
+      "status": "ok",
+      "raw": "9-2560x1440-run3.json",
+      "throughput_fps": 2989.961875743613,
+      "peak_rss_kib": 79400,
+      "last_sampled_rss_kib": 80048,
+      "estimated_device_local_bytes": 161181696,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.38318631666666664,
+          "min": 0.36958,
+          "max": 0.452529,
+          "p50": 0.38072,
+          "p95": 0.40064,
+          "p99": 0.40872
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.024514541666666667,
+          "min": 0.02004,
+          "max": 0.03034,
+          "p50": 0.02463,
+          "p95": 0.02779,
+          "p99": 0.02986
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.35791117499999997,
+          "min": 0.34707,
+          "max": 0.427159,
+          "p50": 0.3552,
+          "p95": 0.3762,
+          "p99": 0.38064
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.25764136440677965,
+          "min": 0.252,
+          "max": 0.32363,
+          "p50": 0.25724,
+          "p95": 0.260679,
+          "p99": 0.26696
+        }
+      }
+    },
+    {
+      "instances": 9,
+      "width": 3840,
+      "height": 2160,
+      "source_triangles": 108,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 9,
+      "screenshot": "9-3840x2160.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 1,
+      "status": "ok",
+      "raw": "9-3840x2160-run1.json",
+      "throughput_fps": 1579.0732371798792,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 76224,
+      "estimated_device_local_bytes": 286969856,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.6935126583333333,
+          "min": 0.66755,
+          "max": 0.80292,
+          "p50": 0.68904,
+          "p95": 0.72591,
+          "p99": 0.76133
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.027674708333333336,
+          "min": 0.02167,
+          "max": 0.04776,
+          "p50": 0.02655,
+          "p95": 0.03937,
+          "p99": 0.04461
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.6649199083333334,
+          "min": 0.64025,
+          "max": 0.76159,
+          "p50": 0.66139,
+          "p95": 0.69231,
+          "p99": 0.726429
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.5546287288135593,
+          "min": 0.54304,
+          "max": 0.65963,
+          "p50": 0.5526,
+          "p95": 0.5642,
+          "p99": 0.565
+        }
+      }
+    },
+    {
+      "instances": 9,
+      "width": 3840,
+      "height": 2160,
+      "source_triangles": 108,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 9,
+      "screenshot": "9-3840x2160.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 2,
+      "status": "ok",
+      "raw": "9-3840x2160-run2.json",
+      "throughput_fps": 1587.0021980773945,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 75884,
+      "estimated_device_local_bytes": 286969856,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.6876410083333333,
+          "min": 0.66558,
+          "max": 0.771549,
+          "p50": 0.68636,
+          "p95": 0.7087,
+          "p99": 0.72393
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.027089875,
+          "min": 0.0221,
+          "max": 0.03411,
+          "p50": 0.02674,
+          "p95": 0.02991,
+          "p99": 0.03187
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.6596533583333334,
+          "min": 0.6384,
+          "max": 0.736499,
+          "p50": 0.6579,
+          "p95": 0.68011,
+          "p99": 0.69439
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.5527,
+          "min": 0.54448,
+          "max": 0.56572,
+          "p50": 0.5522,
+          "p95": 0.56232,
+          "p99": 0.56344
+        }
+      }
+    },
+    {
+      "instances": 9,
+      "width": 3840,
+      "height": 2160,
+      "source_triangles": 108,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 9,
+      "screenshot": "9-3840x2160.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 3,
+      "status": "ok",
+      "raw": "9-3840x2160-run3.json",
+      "throughput_fps": 1580.7225198108001,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 75908,
+      "estimated_device_local_bytes": 286969856,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.6923570833333332,
+          "min": 0.66481,
+          "max": 0.78858,
+          "p50": 0.689069,
+          "p95": 0.72526,
+          "p99": 0.78842
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.02639405,
+          "min": 0.02045,
+          "max": 0.036971,
+          "p50": 0.02584,
+          "p95": 0.0312,
+          "p99": 0.0367
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.6651097666666667,
+          "min": 0.63957,
+          "max": 0.76068,
+          "p50": 0.66247,
+          "p95": 0.68884,
+          "p99": 0.75564
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.5536313559322035,
+          "min": 0.54312,
+          "max": 0.61443,
+          "p50": 0.55268,
+          "p95": 0.5628,
+          "p99": 0.57539
+        }
+      }
+    },
+    {
+      "instances": 100,
+      "width": 1920,
+      "height": 1080,
+      "source_triangles": 1200,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 100,
+      "screenshot": "100-1920x1080.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 1,
+      "status": "ok",
+      "raw": "100-1920x1080-run1.json",
+      "throughput_fps": 2835.6828817079054,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 80844,
+      "estimated_device_local_bytes": 113328128,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.4262628916666667,
+          "min": 0.40081,
+          "max": 0.541399,
+          "p50": 0.42025,
+          "p95": 0.46582,
+          "p99": 0.50305
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.049625,
+          "min": 0.04154,
+          "max": 0.07899,
+          "p50": 0.04605,
+          "p95": 0.07333,
+          "p99": 0.07588
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.37562724166666667,
+          "min": 0.35719,
+          "max": 0.46072,
+          "p50": 0.37053,
+          "p95": 0.40616,
+          "p99": 0.44841
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.19766576271186442,
+          "min": 0.1936,
+          "max": 0.20364,
+          "p50": 0.1982,
+          "p95": 0.19956,
+          "p99": 0.20112
+        }
+      }
+    },
+    {
+      "instances": 100,
+      "width": 1920,
+      "height": 1080,
+      "source_triangles": 1200,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 100,
+      "screenshot": "100-1920x1080.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 2,
+      "status": "ok",
+      "raw": "100-1920x1080-run2.json",
+      "throughput_fps": 3118.5621993722284,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 81080,
+      "estimated_device_local_bytes": 113328128,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.42029690000000003,
+          "min": 0.40274,
+          "max": 0.66119,
+          "p50": 0.41264,
+          "p95": 0.44223,
+          "p99": 0.48503
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.047159475,
+          "min": 0.04104,
+          "max": 0.07891,
+          "p50": 0.04444,
+          "p95": 0.05818,
+          "p99": 0.0757
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.37230490833333335,
+          "min": 0.35731,
+          "max": 0.59867,
+          "p50": 0.36507,
+          "p95": 0.38901,
+          "p99": 0.43062
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.19889389830508475,
+          "min": 0.19676,
+          "max": 0.20424,
+          "p50": 0.1988,
+          "p95": 0.2,
+          "p99": 0.20324
+        }
+      }
+    },
+    {
+      "instances": 100,
+      "width": 1920,
+      "height": 1080,
+      "source_triangles": 1200,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 100,
+      "screenshot": "100-1920x1080.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 3,
+      "status": "ok",
+      "raw": "100-1920x1080-run3.json",
+      "throughput_fps": 3131.578680222784,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 76988,
+      "estimated_device_local_bytes": 113328128,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.41710356666666665,
+          "min": 0.402,
+          "max": 0.52196,
+          "p50": 0.41207,
+          "p95": 0.43672,
+          "p99": 0.46462
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.04632401666666666,
+          "min": 0.04107,
+          "max": 0.0702,
+          "p50": 0.0445,
+          "p95": 0.05527,
+          "p99": 0.068981
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.3700104916666667,
+          "min": 0.358149,
+          "max": 0.47815,
+          "p50": 0.36412,
+          "p95": 0.38943,
+          "p99": 0.41394
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.19927524576271188,
+          "min": 0.1954,
+          "max": 0.30424,
+          "p50": 0.1988,
+          "p95": 0.19936,
+          "p99": 0.20192
+        }
+      }
+    },
+    {
+      "instances": 100,
+      "width": 2560,
+      "height": 1440,
+      "source_triangles": 1200,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 100,
+      "screenshot": "100-2560x1440.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 1,
+      "status": "ok",
+      "raw": "100-2560x1440-run1.json",
+      "throughput_fps": 2301.4047371769902,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 77304,
+      "estimated_device_local_bytes": 161333248,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.5317582916666667,
+          "min": 0.51021,
+          "max": 0.59024,
+          "p50": 0.52576,
+          "p95": 0.56722,
+          "p99": 0.587879
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.04805720833333334,
+          "min": 0.04179,
+          "max": 0.07564,
+          "p50": 0.04468,
+          "p95": 0.05996,
+          "p99": 0.07509
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.482829225,
+          "min": 0.46553,
+          "max": 0.52894,
+          "p50": 0.47697,
+          "p95": 0.51582,
+          "p99": 0.52827
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.31197559322033896,
+          "min": 0.30508,
+          "max": 0.32788,
+          "p50": 0.31164,
+          "p95": 0.3164,
+          "p99": 0.32272
+        }
+      }
+    },
+    {
+      "instances": 100,
+      "width": 2560,
+      "height": 1440,
+      "source_triangles": 1200,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 100,
+      "screenshot": "100-2560x1440.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 2,
+      "status": "ok",
+      "raw": "100-2560x1440-run2.json",
+      "throughput_fps": 2279.8705649084186,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 76940,
+      "estimated_device_local_bytes": 161333248,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.54581095,
+          "min": 0.51359,
+          "max": 0.82353,
+          "p50": 0.54049,
+          "p95": 0.57483,
+          "p99": 0.658859
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.049612224999999996,
+          "min": 0.0418,
+          "max": 0.07633,
+          "p50": 0.04856,
+          "p95": 0.06378,
+          "p99": 0.07487
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.49487729999999996,
+          "min": 0.46906,
+          "max": 0.77792,
+          "p50": 0.4883,
+          "p95": 0.523189,
+          "p99": 0.602329
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.31320491525423727,
+          "min": 0.30556,
+          "max": 0.38526,
+          "p50": 0.31352,
+          "p95": 0.32036,
+          "p99": 0.32824
+        }
+      }
+    },
+    {
+      "instances": 100,
+      "width": 2560,
+      "height": 1440,
+      "source_triangles": 1200,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 100,
+      "screenshot": "100-2560x1440.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 3,
+      "status": "ok",
+      "raw": "100-2560x1440-run3.json",
+      "throughput_fps": 2291.818467809347,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 80800,
+      "estimated_device_local_bytes": 161333248,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.5397309499999999,
+          "min": 0.51448,
+          "max": 0.75731,
+          "p50": 0.53111,
+          "p95": 0.57264,
+          "p99": 0.63856
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.05007625833333333,
+          "min": 0.0419,
+          "max": 0.07524,
+          "p50": 0.05065,
+          "p95": 0.06041,
+          "p99": 0.07066
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.48874337500000004,
+          "min": 0.46885,
+          "max": 0.71236,
+          "p50": 0.48093,
+          "p95": 0.5203,
+          "p99": 0.59246
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.31359076271186437,
+          "min": 0.3032,
+          "max": 0.42005,
+          "p50": 0.3116,
+          "p95": 0.31684,
+          "p99": 0.37666
+        }
+      }
+    },
+    {
+      "instances": 100,
+      "width": 3840,
+      "height": 2160,
+      "source_triangles": 1200,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 100,
+      "screenshot": "100-3840x2160.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 1,
+      "status": "ok",
+      "raw": "100-3840x2160-run1.json",
+      "throughput_fps": 1265.9128275337137,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 81100,
+      "estimated_device_local_bytes": 287121408,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.8917528583333334,
+          "min": 0.86085,
+          "max": 0.96096,
+          "p50": 0.891929,
+          "p95": 0.91389,
+          "p99": 0.93648
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.05332519166666667,
+          "min": 0.04452,
+          "max": 0.078851,
+          "p50": 0.05186,
+          "p95": 0.06321,
+          "p99": 0.077661
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.8373672,
+          "min": 0.80934,
+          "max": 0.89675,
+          "p50": 0.838279,
+          "p95": 0.85881,
+          "p99": 0.8676
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.6616220254237288,
+          "min": 0.64616,
+          "max": 0.68008,
+          "p50": 0.66012,
+          "p95": 0.67472,
+          "p99": 0.67604
+        }
+      }
+    },
+    {
+      "instances": 100,
+      "width": 3840,
+      "height": 2160,
+      "source_triangles": 1200,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 100,
+      "screenshot": "100-3840x2160.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 2,
+      "status": "ok",
+      "raw": "100-3840x2160-run2.json",
+      "throughput_fps": 1266.5306525326348,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 76792,
+      "estimated_device_local_bytes": 287121408,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.8915206166666666,
+          "min": 0.85631,
+          "max": 1.011299,
+          "p50": 0.88896,
+          "p95": 0.915739,
+          "p99": 0.970559
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.053238675,
+          "min": 0.04223,
+          "max": 0.07585,
+          "p50": 0.05213,
+          "p95": 0.065801,
+          "p99": 0.07178
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.837278475,
+          "min": 0.8117,
+          "max": 0.958999,
+          "p50": 0.83633,
+          "p95": 0.85811,
+          "p99": 0.917049
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.66213,
+          "min": 0.64828,
+          "max": 0.74282,
+          "p50": 0.6596,
+          "p95": 0.67448,
+          "p99": 0.67536
+        }
+      }
+    },
+    {
+      "instances": 100,
+      "width": 3840,
+      "height": 2160,
+      "source_triangles": 1200,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 100,
+      "screenshot": "100-3840x2160.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 3,
+      "status": "ok",
+      "raw": "100-3840x2160-run3.json",
+      "throughput_fps": 1254.2573413720359,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 80784,
+      "estimated_device_local_bytes": 287121408,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 0.8898235250000001,
+          "min": 0.860799,
+          "max": 0.967759,
+          "p50": 0.88946,
+          "p95": 0.90806,
+          "p99": 0.95576
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.05466034166666667,
+          "min": 0.04288,
+          "max": 0.07733,
+          "p50": 0.05302,
+          "p95": 0.06756,
+          "p99": 0.07721
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 0.83411345,
+          "min": 0.81303,
+          "max": 0.914089,
+          "p50": 0.83376,
+          "p95": 0.85545,
+          "p99": 0.87599
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.6619528813559322,
+          "min": 0.64932,
+          "max": 0.68196,
+          "p50": 0.66004,
+          "p95": 0.67564,
+          "p99": 0.6768
+        }
+      }
+    },
+    {
+      "instances": 1000,
+      "width": 1920,
+      "height": 1080,
+      "source_triangles": 12000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 1000,
+      "screenshot": "1000-1920x1080.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 1,
+      "status": "ok",
+      "raw": "1000-1920x1080-run1.json",
+      "throughput_fps": 882.8678803593657,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 90144,
+      "estimated_device_local_bytes": 114151424,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 1.4214388999999998,
+          "min": 1.38327,
+          "max": 1.5386,
+          "p50": 1.410949,
+          "p95": 1.493229,
+          "p99": 1.53568
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.27043944166666667,
+          "min": 0.246051,
+          "max": 0.32666,
+          "p50": 0.265961,
+          "p95": 0.307361,
+          "p99": 0.319221
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 1.1453011083333335,
+          "min": 1.120289,
+          "max": 1.2619,
+          "p50": 1.13606,
+          "p95": 1.21351,
+          "p99": 1.2551
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.28309525423728815,
+          "min": 0.27972,
+          "max": 0.2928,
+          "p50": 0.28248,
+          "p95": 0.28752,
+          "p99": 0.29004
+        }
+      }
+    },
+    {
+      "instances": 1000,
+      "width": 1920,
+      "height": 1080,
+      "source_triangles": 12000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 1000,
+      "screenshot": "1000-1920x1080.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 2,
+      "status": "ok",
+      "raw": "1000-1920x1080-run2.json",
+      "throughput_fps": 882.1532502208728,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 89976,
+      "estimated_device_local_bytes": 114151424,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 1.4213388999999998,
+          "min": 1.36393,
+          "max": 1.56077,
+          "p50": 1.40564,
+          "p95": 1.513499,
+          "p99": 1.543779
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.2704516416666667,
+          "min": 0.24484,
+          "max": 0.33322,
+          "p50": 0.26272,
+          "p95": 0.308971,
+          "p99": 0.325511
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 1.1453858749999999,
+          "min": 1.11702,
+          "max": 1.26545,
+          "p50": 1.13409,
+          "p95": 1.24332,
+          "p99": 1.262559
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.28295491525423727,
+          "min": 0.279,
+          "max": 0.29484,
+          "p50": 0.28232,
+          "p95": 0.28604,
+          "p99": 0.2898
+        }
+      }
+    },
+    {
+      "instances": 1000,
+      "width": 1920,
+      "height": 1080,
+      "source_triangles": 12000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 1000,
+      "screenshot": "1000-1920x1080.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 3,
+      "status": "ok",
+      "raw": "1000-1920x1080-run3.json",
+      "throughput_fps": 877.4633668915785,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 92728,
+      "estimated_device_local_bytes": 114151424,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 1.4193239750000002,
+          "min": 1.37399,
+          "max": 1.590359,
+          "p50": 1.40606,
+          "p95": 1.49739,
+          "p99": 1.587809
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.26972416666666665,
+          "min": 0.24667,
+          "max": 0.33077,
+          "p50": 0.264781,
+          "p95": 0.31288,
+          "p99": 0.326411
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 1.1448363750000001,
+          "min": 1.1101,
+          "max": 1.266209,
+          "p50": 1.13315,
+          "p95": 1.23654,
+          "p99": 1.25843
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.2829135593220339,
+          "min": 0.27908,
+          "max": 0.2914,
+          "p50": 0.2824,
+          "p95": 0.28584,
+          "p99": 0.28784
+        }
+      }
+    },
+    {
+      "instances": 1000,
+      "width": 2560,
+      "height": 1440,
+      "source_triangles": 12000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 1000,
+      "screenshot": "1000-2560x1440.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 1,
+      "status": "ok",
+      "raw": "1000-2560x1440-run1.json",
+      "throughput_fps": 828.597078188554,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 74956,
+      "estimated_device_local_bytes": 162156544,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 1.574349525,
+          "min": 1.51843,
+          "max": 1.760709,
+          "p50": 1.56678,
+          "p95": 1.65328,
+          "p99": 1.67208
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.27200925833333334,
+          "min": 0.244161,
+          "max": 0.330501,
+          "p50": 0.26359,
+          "p95": 0.312691,
+          "p99": 0.330461
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 1.2976729583333333,
+          "min": 1.26046,
+          "max": 1.422439,
+          "p50": 1.29013,
+          "p95": 1.350159,
+          "p99": 1.41438
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.4370179661016949,
+          "min": 0.43112,
+          "max": 0.4516,
+          "p50": 0.43652,
+          "p95": 0.44472,
+          "p99": 0.45032
+        }
+      }
+    },
+    {
+      "instances": 1000,
+      "width": 2560,
+      "height": 1440,
+      "source_triangles": 12000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 1000,
+      "screenshot": "1000-2560x1440.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 2,
+      "status": "ok",
+      "raw": "1000-2560x1440-run2.json",
+      "throughput_fps": 828.2574152816558,
+      "peak_rss_kib": 92700,
+      "last_sampled_rss_kib": 92384,
+      "estimated_device_local_bytes": 162156544,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 1.5989170083333333,
+          "min": 1.53971,
+          "max": 1.74457,
+          "p50": 1.591969,
+          "p95": 1.686249,
+          "p99": 1.73261
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.2853847083333333,
+          "min": 0.243011,
+          "max": 0.349351,
+          "p50": 0.279401,
+          "p95": 0.327231,
+          "p99": 0.344521
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 1.3087738416666668,
+          "min": 1.274829,
+          "max": 1.419149,
+          "p50": 1.29752,
+          "p95": 1.39462,
+          "p99": 1.41803
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.43720455932203395,
+          "min": 0.42808,
+          "max": 0.49418,
+          "p50": 0.43584,
+          "p95": 0.4476,
+          "p99": 0.4528
+        }
+      }
+    },
+    {
+      "instances": 1000,
+      "width": 2560,
+      "height": 1440,
+      "source_triangles": 12000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 1000,
+      "screenshot": "1000-2560x1440.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 3,
+      "status": "ok",
+      "raw": "1000-2560x1440-run3.json",
+      "throughput_fps": 831.8772996511392,
+      "peak_rss_kib": 92644,
+      "last_sampled_rss_kib": 67324,
+      "estimated_device_local_bytes": 162156544,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 1.5790514333333334,
+          "min": 1.52703,
+          "max": 1.998989,
+          "p50": 1.56753,
+          "p95": 1.666309,
+          "p99": 1.690259
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.27056169166666666,
+          "min": 0.242691,
+          "max": 0.321041,
+          "p50": 0.2633,
+          "p95": 0.30486,
+          "p99": 0.31896
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 1.3038273333333334,
+          "min": 1.26584,
+          "max": 1.730999,
+          "p50": 1.28839,
+          "p95": 1.399809,
+          "p99": 1.411729
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.43683218644067795,
+          "min": 0.427239,
+          "max": 0.45192,
+          "p50": 0.43672,
+          "p95": 0.44528,
+          "p99": 0.45148
+        }
+      }
+    },
+    {
+      "instances": 1000,
+      "width": 3840,
+      "height": 2160,
+      "source_triangles": 12000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 1000,
+      "screenshot": "1000-3840x2160.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 1,
+      "status": "ok",
+      "raw": "1000-3840x2160-run1.json",
+      "throughput_fps": 665.3488213453749,
+      "peak_rss_kib": 93288,
+      "last_sampled_rss_kib": 90188,
+      "estimated_device_local_bytes": 287944704,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 2.0306837250000003,
+          "min": 1.953399,
+          "max": 2.170579,
+          "p50": 2.01547,
+          "p95": 2.12846,
+          "p99": 2.16346
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.29769625000000005,
+          "min": 0.254401,
+          "max": 0.338211,
+          "p50": 0.29973,
+          "p95": 0.324771,
+          "p99": 0.336851
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 1.7289755500000001,
+          "min": 1.689039,
+          "max": 1.86281,
+          "p50": 1.712749,
+          "p95": 1.83258,
+          "p99": 1.85283
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.8547254237288135,
+          "min": 0.83248,
+          "max": 0.8992,
+          "p50": 0.85456,
+          "p95": 0.86548,
+          "p99": 0.86984
+        }
+      }
+    },
+    {
+      "instances": 1000,
+      "width": 3840,
+      "height": 2160,
+      "source_triangles": 12000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 1000,
+      "screenshot": "1000-3840x2160.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 2,
+      "status": "ok",
+      "raw": "1000-3840x2160-run2.json",
+      "throughput_fps": 665.4342344054087,
+      "peak_rss_kib": 93288,
+      "last_sampled_rss_kib": 90040,
+      "estimated_device_local_bytes": 287944704,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 2.0371595583333333,
+          "min": 1.960529,
+          "max": 2.188819,
+          "p50": 2.025719,
+          "p95": 2.143979,
+          "p99": 2.17993
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.29470255,
+          "min": 0.24877,
+          "max": 0.3726,
+          "p50": 0.294651,
+          "p95": 0.337881,
+          "p99": 0.35595
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 1.7382510416666668,
+          "min": 1.683399,
+          "max": 1.87153,
+          "p50": 1.71832,
+          "p95": 1.826779,
+          "p99": 1.85796
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.8550742288135593,
+          "min": 0.83604,
+          "max": 0.87748,
+          "p50": 0.85444,
+          "p95": 0.86516,
+          "p99": 0.8674
+        }
+      }
+    },
+    {
+      "instances": 1000,
+      "width": 3840,
+      "height": 2160,
+      "source_triangles": 12000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 1000,
+      "screenshot": "1000-3840x2160.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 3,
+      "status": "ok",
+      "raw": "1000-3840x2160-run3.json",
+      "throughput_fps": 664.2791257043788,
+      "peak_rss_kib": 93288,
+      "last_sampled_rss_kib": 89792,
+      "estimated_device_local_bytes": 287944704,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 2.0319831416666667,
+          "min": 1.948569,
+          "max": 2.16412,
+          "p50": 2.015299,
+          "p95": 2.13304,
+          "p99": 2.148299
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 0.28735758333333333,
+          "min": 0.247591,
+          "max": 0.33158,
+          "p50": 0.284471,
+          "p95": 0.32359,
+          "p99": 0.329591
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 1.7399522916666668,
+          "min": 1.68492,
+          "max": 1.871619,
+          "p50": 1.71961,
+          "p95": 1.83076,
+          "p99": 1.870009
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.8550723474576272,
+          "min": 0.83724,
+          "max": 0.92406,
+          "p50": 0.85464,
+          "p95": 0.86484,
+          "p99": 0.87344
+        }
+      }
+    },
+    {
+      "instances": 10000,
+      "width": 1920,
+      "height": 1080,
+      "source_triangles": 120000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 10000,
+      "screenshot": "10000-1920x1080.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 1,
+      "status": "ok",
+      "raw": "10000-1920x1080-run1.json",
+      "throughput_fps": 92.86675359324995,
+      "peak_rss_kib": 201996,
+      "last_sampled_rss_kib": 147120,
+      "estimated_device_local_bytes": 123314176,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 12.820920408333333,
+          "min": 12.324107,
+          "max": 14.539895,
+          "p50": 12.766326,
+          "p95": 13.307456,
+          "p99": 13.986126
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 3.3561036583333332,
+          "min": 2.959834,
+          "max": 4.572377,
+          "p50": 3.296894,
+          "p95": 3.751226,
+          "p99": 4.135427
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 9.435198966666666,
+          "min": 9.060868,
+          "max": 9.922737,
+          "p50": 9.431587,
+          "p95": 9.708928,
+          "p99": 9.903848
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.9051186271186441,
+          "min": 0.89748,
+          "max": 0.98544,
+          "p50": 0.90132,
+          "p95": 0.9156,
+          "p99": 0.93204
+        }
+      }
+    },
+    {
+      "instances": 10000,
+      "width": 1920,
+      "height": 1080,
+      "source_triangles": 120000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 10000,
+      "screenshot": "10000-1920x1080.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 2,
+      "status": "ok",
+      "raw": "10000-1920x1080-run2.json",
+      "throughput_fps": 94.05979947065276,
+      "peak_rss_kib": 204536,
+      "last_sampled_rss_kib": 205672,
+      "estimated_device_local_bytes": 123314176,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 13.012305325,
+          "min": 12.305727,
+          "max": 20.074214,
+          "p50": 12.722906,
+          "p95": 14.206816,
+          "p99": 19.682545
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 3.4970863583333336,
+          "min": 3.055204,
+          "max": 7.675572,
+          "p50": 3.331466,
+          "p95": 4.461807,
+          "p99": 6.2
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 9.484859908333334,
+          "min": 8.972308,
+          "max": 13.835355,
+          "p50": 9.367038,
+          "p95": 9.964257,
+          "p99": 12.397657
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.9072171101694916,
+          "min": 0.89948,
+          "max": 0.96758,
+          "p50": 0.90304,
+          "p95": 0.93668,
+          "p99": 0.9572
+        }
+      }
+    },
+    {
+      "instances": 10000,
+      "width": 1920,
+      "height": 1080,
+      "source_triangles": 120000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 10000,
+      "screenshot": "10000-1920x1080.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 3,
+      "status": "ok",
+      "raw": "10000-1920x1080-run3.json",
+      "throughput_fps": 94.91356782159484,
+      "peak_rss_kib": 205776,
+      "last_sampled_rss_kib": 206456,
+      "estimated_device_local_bytes": 123314176,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 12.817526691666666,
+          "min": 12.262206,
+          "max": 14.150616,
+          "p50": 12.782307,
+          "p95": 13.419506,
+          "p99": 13.980127
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 3.3662754333333336,
+          "min": 3.047285,
+          "max": 4.433807,
+          "p50": 3.316445,
+          "p95": 3.738406,
+          "p99": 3.976276
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 9.421934599999998,
+          "min": 8.836667,
+          "max": 9.996997,
+          "p50": 9.408267,
+          "p95": 9.758847,
+          "p99": 9.922078
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 0.9051155677966102,
+          "min": 0.89884,
+          "max": 0.93456,
+          "p50": 0.90192,
+          "p95": 0.91256,
+          "p99": 0.92744
+        }
+      }
+    },
+    {
+      "instances": 10000,
+      "width": 2560,
+      "height": 1440,
+      "source_triangles": 120000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 10000,
+      "screenshot": "10000-2560x1440.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 1,
+      "status": "ok",
+      "raw": "10000-2560x1440-run1.json",
+      "throughput_fps": 88.4507493468616,
+      "peak_rss_kib": 204796,
+      "last_sampled_rss_kib": 205636,
+      "estimated_device_local_bytes": 171319296,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 13.318444566666667,
+          "min": 12.446716,
+          "max": 17.410784,
+          "p50": 13.032347,
+          "p95": 15.939726,
+          "p99": 16.662535
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 3.6719121083333333,
+          "min": 3.114045,
+          "max": 6.17685,
+          "p50": 3.512205,
+          "p95": 5.034268,
+          "p99": 5.688959
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 9.616454108333333,
+          "min": 9.090817,
+          "max": 11.187887,
+          "p50": 9.508577,
+          "p95": 10.500017,
+          "p99": 11.150917
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 1.0324984152542374,
+          "min": 1.02048,
+          "max": 1.13384,
+          "p50": 1.02772,
+          "p95": 1.067,
+          "p99": 1.13156
+        }
+      }
+    },
+    {
+      "instances": 10000,
+      "width": 2560,
+      "height": 1440,
+      "source_triangles": 120000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 10000,
+      "screenshot": "10000-2560x1440.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 2,
+      "status": "ok",
+      "raw": "10000-2560x1440-run2.json",
+      "throughput_fps": 93.65329075846411,
+      "peak_rss_kib": 202888,
+      "last_sampled_rss_kib": 144776,
+      "estimated_device_local_bytes": 171319296,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 12.865872999999999,
+          "min": 12.225576,
+          "max": 13.939715,
+          "p50": 12.806777,
+          "p95": 13.388176,
+          "p99": 13.734125
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 3.3153683000000003,
+          "min": 2.868365,
+          "max": 4.003246,
+          "p50": 3.278186,
+          "p95": 3.639546,
+          "p99": 3.922006
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 9.519348841666666,
+          "min": 8.993867,
+          "max": 10.150477,
+          "p50": 9.492717,
+          "p95": 9.807126,
+          "p99": 10.077207
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 1.0306295593220338,
+          "min": 1.02176,
+          "max": 1.07976,
+          "p50": 1.02784,
+          "p95": 1.0512,
+          "p99": 1.0718
+        }
+      }
+    },
+    {
+      "instances": 10000,
+      "width": 2560,
+      "height": 1440,
+      "source_triangles": 120000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 10000,
+      "screenshot": "10000-2560x1440.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 3,
+      "status": "ok",
+      "raw": "10000-2560x1440-run3.json",
+      "throughput_fps": 91.09545799974602,
+      "peak_rss_kib": 206696,
+      "last_sampled_rss_kib": 198708,
+      "estimated_device_local_bytes": 171319296,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 13.009444266666666,
+          "min": 12.380626,
+          "max": 15.321425,
+          "p50": 12.880346,
+          "p95": 13.819795,
+          "p99": 15.316385
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 3.472168158333333,
+          "min": 2.970835,
+          "max": 5.582119,
+          "p50": 3.414425,
+          "p95": 4.089077,
+          "p99": 5.002428
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 9.501680466666667,
+          "min": 9.028707,
+          "max": 10.412736,
+          "p50": 9.477017,
+          "p95": 9.904607,
+          "p99": 10.287226
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 1.0306204915254238,
+          "min": 1.02216,
+          "max": 1.0742,
+          "p50": 1.028,
+          "p95": 1.05044,
+          "p99": 1.06392
+        }
+      }
+    },
+    {
+      "instances": 10000,
+      "width": 3840,
+      "height": 2160,
+      "source_triangles": 120000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 10000,
+      "screenshot": "10000-3840x2160.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 1,
+      "status": "ok",
+      "raw": "10000-3840x2160-run1.json",
+      "throughput_fps": 90.15670899414464,
+      "peak_rss_kib": 205340,
+      "last_sampled_rss_kib": 197740,
+      "estimated_device_local_bytes": 297107456,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 13.538262775,
+          "min": 12.959476,
+          "max": 18.815464,
+          "p50": 13.367965,
+          "p95": 13.906706,
+          "p99": 18.652664
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 3.439507708333333,
+          "min": 3.082135,
+          "max": 6.938171,
+          "p50": 3.331205,
+          "p95": 3.899326,
+          "p99": 6.6595
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 10.069271983333332,
+          "min": 9.532496,
+          "max": 12.745156,
+          "p50": 10.024646,
+          "p95": 10.391047,
+          "p99": 11.946326
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 1.5591632881355932,
+          "min": 1.5382,
+          "max": 1.90448,
+          "p50": 1.5528,
+          "p95": 1.60336,
+          "p99": 1.6781
+        }
+      }
+    },
+    {
+      "instances": 10000,
+      "width": 3840,
+      "height": 2160,
+      "source_triangles": 120000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 10000,
+      "screenshot": "10000-3840x2160.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 2,
+      "status": "ok",
+      "raw": "10000-3840x2160-run2.json",
+      "throughput_fps": 90.68312943513804,
+      "peak_rss_kib": 205708,
+      "last_sampled_rss_kib": 195212,
+      "estimated_device_local_bytes": 297107456,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 13.567745058333333,
+          "min": 12.920355,
+          "max": 15.171434,
+          "p50": 13.507055,
+          "p95": 14.118205,
+          "p99": 15.094815
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 3.3770059249999997,
+          "min": 3.082495,
+          "max": 4.589227,
+          "p50": 3.322405,
+          "p95": 3.711266,
+          "p99": 4.409156
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 10.161840166666668,
+          "min": 9.771776,
+          "max": 10.907557,
+          "p50": 10.140117,
+          "p95": 10.525786,
+          "p99": 10.732486
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 1.561068813559322,
+          "min": 1.54428,
+          "max": 1.6348,
+          "p50": 1.559,
+          "p95": 1.59564,
+          "p99": 1.63416
+        }
+      }
+    },
+    {
+      "instances": 10000,
+      "width": 3840,
+      "height": 2160,
+      "source_triangles": 120000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 10000,
+      "screenshot": "10000-3840x2160.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 3,
+      "status": "ok",
+      "raw": "10000-3840x2160-run3.json",
+      "throughput_fps": 90.75820841287812,
+      "peak_rss_kib": 205036,
+      "last_sampled_rss_kib": 206364,
+      "estimated_device_local_bytes": 297107456,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 13.472312733333332,
+          "min": 12.945155,
+          "max": 15.707815,
+          "p50": 13.387906,
+          "p95": 13.900125,
+          "p99": 14.835555
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 3.384704325,
+          "min": 3.062705,
+          "max": 4.732027,
+          "p50": 3.321516,
+          "p95": 3.839326,
+          "p99": 4.398727
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 10.059640775,
+          "min": 9.588997,
+          "max": 10.936736,
+          "p50": 10.040587,
+          "p95": 10.408286,
+          "p99": 10.554037
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 1.5584203305084745,
+          "min": 1.5388,
+          "max": 1.6328,
+          "p50": 1.55692,
+          "p95": 1.6052,
+          "p99": 1.6298
+        }
+      }
+    },
+    {
+      "instances": 50000,
+      "width": 1920,
+      "height": 1080,
+      "source_triangles": 600000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 50000,
+      "screenshot": "50000-1920x1080.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 1,
+      "status": "ok",
+      "raw": "50000-1920x1080-run1.json",
+      "throughput_fps": 15.93908038846105,
+      "peak_rss_kib": 678108,
+      "last_sampled_rss_kib": 634644,
+      "estimated_device_local_bytes": 431050752,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 79.241494325,
+          "min": 76.897425,
+          "max": 91.415039,
+          "p50": 78.868934,
+          "p95": 81.583083,
+          "p99": 84.660641
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 28.794139325,
+          "min": 27.245824,
+          "max": 40.517724,
+          "p50": 28.497895,
+          "p95": 30.612088,
+          "p99": 32.740971
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 50.30517554166667,
+          "min": 49.409177,
+          "max": 53.109666,
+          "p50": 50.215098,
+          "p95": 51.131507,
+          "p99": 51.800017
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 3.7986921694915257,
+          "min": 3.18768,
+          "max": 3.81124,
+          "p50": 3.80472,
+          "p95": 3.80972,
+          "p99": 3.81116
+        }
+      }
+    },
+    {
+      "instances": 50000,
+      "width": 1920,
+      "height": 1080,
+      "source_triangles": 600000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 50000,
+      "screenshot": "50000-1920x1080.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 2,
+      "status": "ok",
+      "raw": "50000-1920x1080-run2.json",
+      "throughput_fps": 15.660168828224153,
+      "peak_rss_kib": 674468,
+      "last_sampled_rss_kib": 463792,
+      "estimated_device_local_bytes": 431050752,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 79.915715525,
+          "min": 78.224309,
+          "max": 97.467678,
+          "p50": 79.605948,
+          "p95": 81.284027,
+          "p99": 84.805936
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 28.815505166666664,
+          "min": 27.594224,
+          "max": 36.321316,
+          "p50": 28.626356,
+          "p95": 30.033287,
+          "p99": 33.100901
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 50.95518989166667,
+          "min": 49.902223,
+          "max": 60.927868,
+          "p50": 50.623533,
+          "p95": 51.721332,
+          "p99": 51.945512
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 3.8061755932203387,
+          "min": 3.79336,
+          "max": 3.91796,
+          "p50": 3.80532,
+          "p95": 3.80784,
+          "p99": 3.80924
+        }
+      }
+    },
+    {
+      "instances": 50000,
+      "width": 1920,
+      "height": 1080,
+      "source_triangles": 600000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 50000,
+      "screenshot": "50000-1920x1080.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 3,
+      "status": "ok",
+      "raw": "50000-1920x1080-run3.json",
+      "throughput_fps": 15.91869872713992,
+      "peak_rss_kib": 677076,
+      "last_sampled_rss_kib": 633980,
+      "estimated_device_local_bytes": 431050752,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 78.96698641666667,
+          "min": 77.516514,
+          "max": 83.37376,
+          "p50": 78.815403,
+          "p95": 80.199232,
+          "p99": 82.132471
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 28.550259025,
+          "min": 27.200633,
+          "max": 32.751491,
+          "p50": 28.455655,
+          "p95": 29.598277,
+          "p99": 30.906418
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 50.269589616666664,
+          "min": 49.317331,
+          "max": 51.537729,
+          "p50": 50.35913,
+          "p95": 51.037319,
+          "p99": 51.296869
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 3.80624643220339,
+          "min": 3.79528,
+          "max": 3.81588,
+          "p50": 3.80696,
+          "p95": 3.81096,
+          "p99": 3.81408
+        }
+      }
+    },
+    {
+      "instances": 50000,
+      "width": 2560,
+      "height": 1440,
+      "source_triangles": 600000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 50000,
+      "screenshot": "50000-2560x1440.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 1,
+      "status": "ok",
+      "raw": "50000-2560x1440-run1.json",
+      "throughput_fps": 15.924349716293882,
+      "peak_rss_kib": 676872,
+      "last_sampled_rss_kib": 621352,
+      "estimated_device_local_bytes": 479055872,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 78.89224790833333,
+          "min": 77.064567,
+          "max": 89.919138,
+          "p50": 78.594616,
+          "p95": 80.696664,
+          "p99": 88.248239
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 28.463815341666667,
+          "min": 27.190153,
+          "max": 37.563509,
+          "p50": 28.236164,
+          "p95": 29.434927,
+          "p99": 36.996347
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 50.29683761666667,
+          "min": 49.268346,
+          "max": 52.162134,
+          "p50": 50.178846,
+          "p95": 51.306885,
+          "p99": 51.944474
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 3.954300661016949,
+          "min": 3.94328,
+          "max": 3.966199,
+          "p50": 3.95496,
+          "p95": 3.96112,
+          "p99": 3.96552
+        }
+      }
+    },
+    {
+      "instances": 50000,
+      "width": 2560,
+      "height": 1440,
+      "source_triangles": 600000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 50000,
+      "screenshot": "50000-2560x1440.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 2,
+      "status": "ok",
+      "raw": "50000-2560x1440-run2.json",
+      "throughput_fps": 15.802215532483329,
+      "peak_rss_kib": 675584,
+      "last_sampled_rss_kib": 446084,
+      "estimated_device_local_bytes": 479055872,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 79.67595486666667,
+          "min": 78.150582,
+          "max": 88.690813,
+          "p50": 79.486481,
+          "p95": 80.67777,
+          "p99": 83.530068
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 28.945371058333333,
+          "min": 27.930545,
+          "max": 32.241041,
+          "p50": 28.903746,
+          "p95": 29.695067,
+          "p99": 32.147361
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 50.58975759166666,
+          "min": 49.778393,
+          "max": 58.101656,
+          "p50": 50.397062,
+          "p95": 51.353202,
+          "p99": 51.569572
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 3.955416940677966,
+          "min": 3.94376,
+          "max": 3.9606,
+          "p50": 3.95524,
+          "p95": 3.95864,
+          "p99": 3.96016
+        }
+      }
+    },
+    {
+      "instances": 50000,
+      "width": 2560,
+      "height": 1440,
+      "source_triangles": 600000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 50000,
+      "screenshot": "50000-2560x1440.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 3,
+      "status": "ok",
+      "raw": "50000-2560x1440-run3.json",
+      "throughput_fps": 15.876566163020259,
+      "peak_rss_kib": 675000,
+      "last_sampled_rss_kib": 463532,
+      "estimated_device_local_bytes": 479055872,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 78.66094670000001,
+          "min": 76.975099,
+          "max": 87.93166,
+          "p50": 78.595357,
+          "p95": 79.690537,
+          "p99": 82.822265
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 27.98617043333333,
+          "min": 26.584623,
+          "max": 36.911067,
+          "p50": 27.847964,
+          "p95": 28.806706,
+          "p99": 29.911857
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 50.53455756666666,
+          "min": 49.507601,
+          "max": 53.908177,
+          "p50": 50.61311,
+          "p95": 51.18541,
+          "p99": 51.418239
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 3.9555531016949153,
+          "min": 3.944,
+          "max": 4.063729,
+          "p50": 3.95476,
+          "p95": 3.95912,
+          "p99": 4.02006
+        }
+      }
+    },
+    {
+      "instances": 50000,
+      "width": 3840,
+      "height": 2160,
+      "source_triangles": 600000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 50000,
+      "screenshot": "50000-3840x2160.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 1,
+      "status": "ok",
+      "raw": "50000-3840x2160-run1.json",
+      "throughput_fps": 15.835901954570547,
+      "peak_rss_kib": 677064,
+      "last_sampled_rss_kib": 447436,
+      "estimated_device_local_bytes": 604844032,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 79.35342289166667,
+          "min": 77.836433,
+          "max": 83.476649,
+          "p50": 79.159222,
+          "p95": 80.72501,
+          "p99": 82.389389
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 28.583101875,
+          "min": 27.601214,
+          "max": 32.578301,
+          "p50": 28.400005,
+          "p95": 29.473097,
+          "p99": 31.302528
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 50.6219949,
+          "min": 49.936377,
+          "max": 52.061745,
+          "p50": 50.452207,
+          "p95": 51.358746,
+          "p99": 51.739756
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 4.382568135593221,
+          "min": 4.36548,
+          "max": 4.4114,
+          "p50": 4.3822,
+          "p95": 4.39012,
+          "p99": 4.41056
+        }
+      }
+    },
+    {
+      "instances": 50000,
+      "width": 3840,
+      "height": 2160,
+      "source_triangles": 600000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 50000,
+      "screenshot": "50000-3840x2160.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 2,
+      "status": "ok",
+      "raw": "50000-3840x2160-run2.json",
+      "throughput_fps": 15.849352106869418,
+      "peak_rss_kib": 677216,
+      "last_sampled_rss_kib": 447576,
+      "estimated_device_local_bytes": 604844032,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 79.08521899166666,
+          "min": 77.774011,
+          "max": 81.202538,
+          "p50": 79.000999,
+          "p95": 80.143548,
+          "p99": 81.041627
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 28.097537083333336,
+          "min": 26.855022,
+          "max": 29.285456,
+          "p50": 28.071833,
+          "p95": 29.041746,
+          "p99": 29.285426
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 50.81477210833334,
+          "min": 49.896316,
+          "max": 51.687804,
+          "p50": 50.833795,
+          "p95": 51.490494,
+          "p99": 51.624603
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 4.381157288135593,
+          "min": 4.36796,
+          "max": 4.4078,
+          "p50": 4.3812,
+          "p95": 4.3888,
+          "p99": 4.40408
+        }
+      }
+    },
+    {
+      "instances": 50000,
+      "width": 3840,
+      "height": 2160,
+      "source_triangles": 600000,
+      "triangles_per_instance": 12,
+      "materials": 1,
+      "unique_assets": 1,
+      "visible_instances": 50000,
+      "screenshot": "50000-3840x2160.png",
+      "gpu": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+      "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+      "driver": "Mesa 26.3.1-arch3.5",
+      "run": 3,
+      "status": "ok",
+      "raw": "50000-3840x2160-run3.json",
+      "throughput_fps": 15.876446737454833,
+      "peak_rss_kib": 676348,
+      "last_sampled_rss_kib": 296640,
+      "estimated_device_local_bytes": 604844032,
+      "statistics": {
+        "frametimes_ms": {
+          "samples": 120,
+          "mean": 78.92652328333334,
+          "min": 77.474948,
+          "max": 88.302559,
+          "p50": 78.730707,
+          "p95": 79.987766,
+          "p99": 85.398851
+        },
+        "caller_cpu_ms": {
+          "samples": 120,
+          "mean": 28.056161183333334,
+          "min": 27.077203,
+          "max": 37.186379,
+          "p50": 27.901204,
+          "p95": 28.926936,
+          "p99": 33.602983
+        },
+        "after_end_frame_until_completion_ms": {
+          "samples": 120,
+          "mean": 50.74001035,
+          "min": 49.924514,
+          "max": 52.811611,
+          "p50": 50.572813,
+          "p95": 51.599932,
+          "p99": 51.968972
+        },
+        "gpu_execution_ms": {
+          "samples": 118,
+          "mean": 4.38364406779661,
+          "min": 4.369,
+          "max": 4.44548,
+          "p50": 4.38284,
+          "p95": 4.3916,
+          "p99": 4.41216
+        }
+      }
+    }
+  ]
+}

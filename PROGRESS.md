@@ -240,4 +240,35 @@ Final six-preset test runs after NK-015 changes: CPU Debug/Release/ASan+UBSan ea
 
 Limits: carrying small dynamic bodies currently follows the camera with destination-overlap and position/velocity updates; it is not a Jolt constraint and does not simulate momentum, so abrupt movement may tunnel. Trigger enter/stay/exit currently tests the player capsule against the static sensor's axis-aligned bounds rather than consuming Jolt contact callbacks. The contextual prompt is in the window title, not a rendered HUD. The included Wayland smoke verifies presentation/input plumbing; manual exploration and visual signoff remain a project-owner step. No Windows or other GPU support is claimed.
 
-NK-015 is verified and committed separately before starting the v0.2.0 release integration. Historical DESCENT results remain untouched; the release task still needs its same-condition baseline comparison and all version/documentation updates.
+NK-015 is verified and committed separately before integrating into the v0.2.0 release candidate. The same-condition DESCENT comparison and release verification are recorded below.
+
+## v0.2.0 local release candidate — Physics & Interaction
+
+NK-013 through NK-015 were fast-forward integrated into local `main` from `physics/v0.2.0`; there were no conflicts and no rendering-source changes. The engine version is `0.2.0` in CMake and the CLI test. The editable SVG banner and PNG use the existing NACHTKERN identity. English release notes, README, architecture, dependency notices and roadmap describe the candidate as Early Development / Pre-Alpha. This candidate has not been pushed, tagged, published, or packaged as a binary.
+
+### Integrated verification
+
+On CachyOS x86-64 / KDE Wayland, AMD Ryzen 7 5800X, Radeon RX 9070 GRE with RADV Mesa 26.3.1-arch3.5:
+
+| Preset | Result |
+|---|---:|
+| `linux-debug` | 12/12 passed |
+| `linux-release` | 12/12 passed |
+| `linux-sanitize` | 12/12 passed |
+| `linux-gpu-debug` | 21/21 passed |
+| `linux-gpu-release` | 21/21 passed |
+| `linux-gpu-sanitize` | 21/21 passed |
+
+The sanitizer runs used ASan/UBSan; LeakSanitizer remained enabled. The pre-existing RADV driver-unload allocation is documented in the v0.0.2 evidence. The Vulkan sanitizer used only the already documented process-scoped `/usr/lib/libvulkan_radeon.so` preload; no global suppression or driver setting was changed. Vulkan Core and Synchronization Validation each passed ten instances in both Debug and Release without validation diagnostics. `tools/run-interaction.sh --smoke` opened the native Wayland Vulkan window, presented eight frames, exercised its input probe and closed cleanly. Full preset logs are under ignored `artifacts/v020-release/`; validation logs are under `artifacts/vulkan-validation-linux-gpu-{debug,release}.log`.
+
+### DESCENT rendering comparison
+
+The 0.2.0 DESCENT repeat completed all 15 combinations (9, 100, 1,000, 10,000 and 50,000 instances at 1920 × 1080, 2560 × 1440 and 3840 × 2160), with three successful 120-frame runs per combination after 30 warmup frames. All 45 runs reported their expected visible instance counts. All 15 real Vulkan screenshot captures passed projected-center visibility checks. Hardware, Vulkan device/driver, Filament version, arena sizes, fixture, camera, vsync and upscaling settings matched the preserved v0.0.2 baseline; the comparison generator accepted the datasets. GPU execution timestamps matched 118/120 samples in every run. CPU-thread time, submit-to-completion time and complete frame time are separate; device-local heap usage is an estimate, and process RSS is a high-water/sample measure.
+
+The full archive is `docs/benchmarks/releases/v0.2.0/`, with raw JSON, CSV, logs, deterministic scenes, screenshots, runner/report sources and a SHA-256 manifest. The current SVG and README compare the original v0.0.2 baseline with v0.2.0. Median run-p50 changes range from −1.8% to +0.5% on this one host; details and the exact per-cell table are in `docs/benchmarks/README.md`. The original v0.0.2 baseline remains unchanged (`performance-data.json` SHA-256 `349f49e0dd3b49601b68f33738390611d2d5f5cc03f9b6e06282fbe313e85dd8`); v0.1.0 results also remain unchanged (`results.json` SHA-256 `278a367b422c63ecb5132e406f133ff11f410c871a157cb33cde83e58257c755`). The original v0.1.0 chart is preserved at `docs/benchmarks/releases/v0.1.0/performance.svg`.
+
+### Headless physics measurements
+
+`docs/benchmarks/physics/releases/v0.2.0/` separately records three fresh 600-tick Release `nk-physics` runs at each of 64, 256 and 1,024 dynamic bodies (plus one static floor), with raw output, JSON, CSV, runner and fixture generator, executable and source hashes, and a checksum manifest. Median fixed-step time was 27.248 ms, 61.059 ms and 254.421 ms respectively; median peak process RSS was 21.44 MiB. This CPU-only microbenchmark excludes rendering, asset loading and player-character work; reproduction and ranges are described in `docs/benchmarks/physics/README.md`.
+
+Actual NK-015 interaction captures and the byte-identical replay fixture remain in `docs/evidence/v020/`. Release documentation now includes v0.2.0 start commands, Vulkan scaling captures, release notes, dependency/license status and known interaction limitations. No Windows, untested GPU, HDR display, audio or packaged-game support is claimed. The final diff/checksum review passed and the local release-preparation commit is on `main`; publication remains pending the project owner's explicit approval.

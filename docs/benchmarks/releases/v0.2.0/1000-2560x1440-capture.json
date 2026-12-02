@@ -1,0 +1,80 @@
+{
+  "assets": [
+    {
+      "instances": 1000,
+      "materials": 1,
+      "meshes": 1,
+      "path": "block.gltf",
+      "textures": 1
+    }
+  ],
+  "camera": "60000000-0000-4000-8000-000000000000",
+  "gpu": {
+    "backend": "Vulkan",
+    "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+    "device_id": 30032,
+    "driver_info": "Mesa 26.3.1-arch3.5",
+    "driver_name": "radv",
+    "driver_version_raw": 109064193,
+    "vendor_id": 4098,
+    "vulkan_api_raw": 4211051
+  },
+  "height": 1440,
+  "output": "/home/nico/Dokumente/NACHTKERN/docs/benchmarks/releases/v0.2.0/1000-2560x1440.png",
+  "rendering": {
+    "aa": "fxaa",
+    "ao_intensity": 1.0,
+    "ao_radius": 0.30000001192092896,
+    "bloom_strength": 0.0,
+    "debug_view": "lit",
+    "environment_intensity": 4400.0,
+    "exposure": {
+      "aperture": 8.0,
+      "iso": 100.0,
+      "shutter_seconds": 0.008
+    },
+    "flashlight_enabled": false,
+    "light_time": 0.0,
+    "lights": [
+      {
+        "camera_bound": false,
+        "color_linear": [
+          1.0,
+          0.88,
+          0.72
+        ],
+        "direction": [
+          0.3499999940395355,
+          -0.800000011920929,
+          -0.550000011920929
+        ],
+        "intensity": 23500.0,
+        "name": "Reference sun",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "pulse_hz": 0.0,
+        "range_m": 12.0,
+        "shadow_caster": true,
+        "spot_half_angles_degrees": [
+          14.0,
+          24.0
+        ],
+        "type": "directional",
+        "unit": "lux"
+      }
+    ],
+    "preset": "custom",
+    "shadow_size": 1024,
+    "shadows": true,
+    "ssao": false,
+    "tone_mapping": "filament-default"
+  },
+  "schema_version": 1,
+  "unique_assets": 1,
+  "width": 2560,
+  "last_sampled_rss_kib": 104932,
+  "peak_rss_kib": 104428
+}

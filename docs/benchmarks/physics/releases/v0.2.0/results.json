@@ -1,0 +1,106 @@
+{
+  "metadata": {
+    "engine_version": "0.2.0",
+    "commit": "f93fde6bb98b6629795e632570a65b299599717f",
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runner_sha256": "47f6cea1f9ebd865124aad29a0dc7d489c404e8aaf3caf63ed578ca9198d42b4",
+    "binary_sha256": "c751ca39132320d3520bfefe5d1820c9f2c5301e0abb3c4937a4ddee26cbf87e",
+    "host": "Linux-7.3.6-3-cachyos-x86_64-with-glibc2.44",
+    "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+    "ticks_per_run": 600,
+    "runs_per_count": 3,
+    "fixture_generator_sha256": "1ca6a6c95a841cdcabb4679af49bee3768a4d358da83cce403d7d2c454628dfc"
+  },
+  "runs": [
+    {
+      "dynamic_bodies": 64,
+      "total_bodies": 65,
+      "run": 1,
+      "ticks": 600,
+      "total_step_ms": 27.2484,
+      "mean_tick_ms": 0.045414,
+      "peak_rss_kib": 21768,
+      "raw": "raw/bodies-64-run1.txt"
+    },
+    {
+      "dynamic_bodies": 64,
+      "total_bodies": 65,
+      "run": 2,
+      "ticks": 600,
+      "total_step_ms": 27.0651,
+      "mean_tick_ms": 0.0451085,
+      "peak_rss_kib": 21952,
+      "raw": "raw/bodies-64-run2.txt"
+    },
+    {
+      "dynamic_bodies": 64,
+      "total_bodies": 65,
+      "run": 3,
+      "ticks": 600,
+      "total_step_ms": 28.1974,
+      "mean_tick_ms": 0.046995666666666665,
+      "peak_rss_kib": 21952,
+      "raw": "raw/bodies-64-run3.txt"
+    },
+    {
+      "dynamic_bodies": 256,
+      "total_bodies": 257,
+      "run": 1,
+      "ticks": 600,
+      "total_step_ms": 61.0591,
+      "mean_tick_ms": 0.10176516666666667,
+      "peak_rss_kib": 21952,
+      "raw": "raw/bodies-256-run1.txt"
+    },
+    {
+      "dynamic_bodies": 256,
+      "total_bodies": 257,
+      "run": 2,
+      "ticks": 600,
+      "total_step_ms": 60.5469,
+      "mean_tick_ms": 0.1009115,
+      "peak_rss_kib": 21952,
+      "raw": "raw/bodies-256-run2.txt"
+    },
+    {
+      "dynamic_bodies": 256,
+      "total_bodies": 257,
+      "run": 3,
+      "ticks": 600,
+      "total_step_ms": 61.6342,
+      "mean_tick_ms": 0.10272366666666667,
+      "peak_rss_kib": 21952,
+      "raw": "raw/bodies-256-run3.txt"
+    },
+    {
+      "dynamic_bodies": 1024,
+      "total_bodies": 1025,
+      "run": 1,
+      "ticks": 600,
+      "total_step_ms": 252.692,
+      "mean_tick_ms": 0.4211533333333333,
+      "peak_rss_kib": 21952,
+      "raw": "raw/bodies-1024-run1.txt"
+    },
+    {
+      "dynamic_bodies": 1024,
+      "total_bodies": 1025,
+      "run": 2,
+      "ticks": 600,
+      "total_step_ms": 254.421,
+      "mean_tick_ms": 0.424035,
+      "peak_rss_kib": 21952,
+      "raw": "raw/bodies-1024-run2.txt"
+    },
+    {
+      "dynamic_bodies": 1024,
+      "total_bodies": 1025,
+      "run": 3,
+      "ticks": 600,
+      "total_step_ms": 255.253,
+      "mean_tick_ms": 0.42542166666666664,
+      "peak_rss_kib": 21952,
+      "raw": "raw/bodies-1024-run3.txt"
+    }
+  ]
+}

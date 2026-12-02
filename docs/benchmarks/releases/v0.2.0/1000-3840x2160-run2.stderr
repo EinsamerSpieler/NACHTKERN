@@ -1,0 +1,7 @@
+WARNING: radv is not a conformant Vulkan implementation, testing use only.
+FEngine (64 bits) created at 0x556de76bf6e0 (threading is enabled)
+Vulkan device driver: radv Mesa 26.3.1-arch3.5
+Selected physical device 'AMD Radeon RX 9070 GRE (RADV GFX1201)' from 1 physical devices. (vendor 0x1002, device 0x7550, driver 0x6803001, api 1.4)
+Backend feature level: 3
+FEngine feature level: 1
+backend=Vulkan device=AMD Radeon RX 9070 GRE (RADV GFX1201) vendor=1002 device_id=7550 api=1.4.363
