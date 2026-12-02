@@ -4,9 +4,9 @@
 
 # NACHTKERN Engine
 
-**Version 0.1.0 — Realistic Rendering** · **Pre-Alpha**
+**Version 0.2.0 — Physics & Interaction** · **Early Development / Pre-Alpha**
 
-NACHTKERN is a local C++23 game engine for realistic 3D games and automated content development. Version 0.1.0 builds on the EnTT world, versioned scenes, glTF/GLB assets and Vulkan runtime with PBR materials, HDR image-based lighting, dynamic lights and shadows, configurable exposure and post-processing.
+NACHTKERN is a local C++23 game engine for realistic 3D games and automated content development. Version 0.2.0 combines the PBR and Filament/Vulkan renderer with EnTT scenes, glTF/GLB assets, Jolt Physics, a fixed-step first-person controller, stable-ID interactions, switch-controlled lights, kinematic doors, carryable props and trigger events.
 
 ## Core build
 
@@ -81,7 +81,7 @@ See [the fixture and image verification guide](examples/pbr/README.md) for repro
 
 ### Explore the workshop
 
-The 0.1.0 development build adds serialized punctual lights and physical camera exposure, bloom, configurable SSAO and anti-aliasing, four quality presets, and rendering diagnostics. Use WASD and the mouse to explore the workshop on native Wayland. Press F to toggle the camera flashlight and Escape to leave.
+The 0.1.0 rendering milestone added serialized punctual lights, physical camera exposure, bloom, configurable SSAO and anti-aliasing, four quality presets, and rendering diagnostics. The current workshop adds physics and interaction; use the commands below to explore it on the verified native Wayland host.
 
 ```sh
 bash tools/run-workshop.sh
@@ -115,7 +115,7 @@ DESCENT measures Vulkan rendering scale from 9 to 50,000 visible instances at na
 
 ## Project status
 
-NACHTKERN remains **Pre-Alpha**. The verified 0.1.0 scope is Linux x86-64, native KDE Wayland and the recorded Radeon RX 9070 GRE / Mesa RADV 26.3.1 host. Windows, XWayland rendering, other GPUs, game packaging, audio, and HDR display output remain unverified or unsupported. The known RADV LeakSanitizer driver-unload allocation and process-scoped validation procedure are documented in [PROGRESS.md](PROGRESS.md). Historical 0.0.2 evidence remains in [the evidence archive](docs/evidence/v002/); 0.1.0 images and DESCENT comparison evidence are linked above. Read the [v0.1.0 release notes](RELEASE_NOTES_v0.1.0.md). The source is licensed under MPL-2.0; see [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+NACHTKERN remains **Early Development / Pre-Alpha**. The verified host is Linux x86-64 in native KDE Wayland on the recorded Radeon RX 9070 GRE / Mesa RADV 26.3.1 system. The v0.2.0 release gate is being checked locally; supported results will be documented here after completion. Windows, XWayland rendering, other GPUs, game packaging, audio, and HDR display output remain unverified or unsupported. The known RADV LeakSanitizer driver-unload allocation and process-scoped validation procedure are documented in [PROGRESS.md](PROGRESS.md). Historical v0.0.2 and v0.1.0 images and benchmark records remain in the repository. The source is licensed under MPL-2.0; see [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Physics development (NK-013)
 
