@@ -4,10 +4,26 @@
 #include <nk/world/world.hpp>
 
 #include <filesystem>
+#include <vector>
 
 namespace nk::world {
 
 enum class SaveMode { replace, create };
+
+struct SceneLight {
+    std::string name;
+    enum class Type { directional, point, spot };
+    Type type{Type::spot};
+    Vec3 color{1, 1, 1};
+    Vec3 position{};
+    Vec3 direction{0, 0, -1};
+    double intensity{1500};
+    double range{12};
+    double inner_degrees{14};
+    double outer_degrees{24};
+    double pulse_hz{};
+    bool shadows{};
+};
 
 struct RenderingSettings {
     enum class ToneMapping { aces, neutral };
@@ -17,6 +33,15 @@ struct RenderingSettings {
     double sun_intensity{23500};
     bool shadows{true};
     bool ssao{false};
+    double ao_radius{0.3};
+    double ao_intensity{1};
+    double bloom_strength{};
+    std::string preset{"custom"};
+    std::string aa{"fxaa"};
+    std::string debug_view{"lit"};
+    unsigned shadow_size{1024};
+    std::optional<std::vector<SceneLight>> lights;
+    std::optional<SceneLight> flashlight;
 };
 
 struct Scene {

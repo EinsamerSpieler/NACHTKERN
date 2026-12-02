@@ -157,3 +157,25 @@ On CachyOS x86-64 with Radeon RX 9070 GRE and Mesa RADV 26.3.1-arch3.5:
 - Actual Release Vulkan framebuffer PNGs for both scenes at 1920 × 1080 and 2560 × 1440, with verified SHA-256, are in `artifacts/nk011/validated-release/`. The `image-checks.json` report records all thresholds and observed differences. Run logs are under `artifacts/nk011/`, with image reproduction commands in the [fixture guide](examples/pbr/README.md).
 
 The new fixtures use one cubemap per scene and a fixed directional light and camera exposure. HDR processing is internal and captures are SDR sRGB. Image comparisons verify observable effects on the recorded GPU, with visual acceptance and other platforms pending. The 0.1.0 milestone still requires NK-012.
+
+## NK-012 and the 0.1.0 Realistic Rendering gate
+
+The local `rendering/nk-012` branch adds directional, point and focused spot lights using the Filament SDK. The workshop uses a pulsing amber point light, a cool overhead spotlight, directional fill and an emissive beacon. F toggles a shadow-casting camera spotlight while WASD and mouse control the first-person camera. Scene v1 now round-trips the light and quality controls along with aperture, shutter and ISO per camera. CLI diagnostics report evaluated lights, exposure and view settings. The existing glTF material path also supports the base-color inspection view. The direct-light view suppresses environment lighting.
+
+The [lighting decision](docs/adr/004-lighting-controls.md) documents lux and lumens, the point-light shadow face cost, presets, CLI controls and debug view limits. The legacy renderer keeps its defaults when the new settings are omitted. The public DESCENT dataset, chart, screenshots and historical benchmark files were verified unchanged against `fd3c1dd`.
+
+### Gate evidence
+
+| Roadmap criterion | Evidence |
+|---|---|
+| Reference spheres and lit room rendered | Actual Vulkan readbacks of both NK-011 reference scenes and the NK-012 workshop, including the first-person flashlight view, at 1920 × 1080 and 2560 × 1440 |
+| Fixed camera comparisons | NK-011 14/14 and NK-012 13/13 in each of Graphics Debug, Release and scoped Graphics ASan/UBSan |
+| Material, light and shadow response | NK-011 isolates the glTF material channels, IBL, tone mapping and moved caster. NK-012 isolates directional, point and spot contributions, point and spot shadows, exposure, bloom, SSAO, FXAA, runtime time phase, camera flashlight and both debug views |
+| No shader or validation diagnostics | Vulkan Core and synchronization validation passed for ten legacy processes, 22 NK-011 processes and 27 NK-012 processes per graphics build in Debug and Release. No shader failures or validation errors or warnings were observed |
+| Native interactive path | Wayland SDL smoke verified movement, mouse look and F. Two frames were presented, including a frame after the input probe |
+
+Core Debug, Release and ASan/UBSan each passed 8/8 CTest cases. Graphics Debug, Release and ASan/UBSan each passed 17/17. The graphics sanitizer used the documented per-process RADV preload. LeakSanitizer remained active. Final builds were warning-free. The local binary identifies as 0.1.0. No release or tag was created.
+
+Measured Release mean absolute RGB differences include exposure 34.016, bloom 3.292, flashlight 2.203, point shadow 0.052 and spot shadow 0.468. See `artifacts/nk012/validated-release/image-checks.json` and `artifacts/nk012/pbr-validated-release/image-checks.json` for all comparisons and thresholds. Four workshop captures and verified SHA-256 digests are under `artifacts/nk012/validated-release/`. The logs and reproducible verification script are under `artifacts/nk012/`. The initial validation wrapper's expected NK-012 process count was corrected from 26 to 27 after counting logs with the active layer and synchronization markers.
+
+The technical roadmap gate passed on CachyOS x86-64, Radeon RX 9070 GRE with RADV Mesa 26.3.1-arch3.5. Windows and other GPUs remain unverified. HDR processing remains internal with SDR sRGB captures. The screenshots are available for human visual review.

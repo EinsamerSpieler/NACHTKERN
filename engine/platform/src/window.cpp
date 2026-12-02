@@ -36,6 +36,7 @@ bool Window::open(const char* title) {
 bool Window::poll() {
     SDL_Event event{};
     mouse_x_ = mouse_y_ = 0;
+    flashlight_toggle_ = false;
     const auto id = SDL_GetWindowID(window_);
     constexpr std::array keys{SDL_SCANCODE_W, SDL_SCANCODE_S, SDL_SCANCODE_D, SDL_SCANCODE_A};
     while (SDL_PollEvent(&event)) {
@@ -47,6 +48,8 @@ bool Window::poll() {
             return false;
         }
         if ((event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) && event.key.windowID == id) {
+            if (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_F && !event.key.repeat)
+                flashlight_toggle_ = !flashlight_toggle_;
             for (std::size_t i = 0; i < keys.size(); ++i) {
                 if (keys[i] == event.key.scancode) movement_[i] = event.type == SDL_EVENT_KEY_DOWN;
             }
@@ -69,10 +72,10 @@ bool Window::capture_mouse() {
 
 FirstPersonInput Window::first_person_input() const {
     return {static_cast<double>(movement_[0]) - movement_[1],
-        static_cast<double>(movement_[2]) - movement_[3], mouse_x_, mouse_y_};
+        static_cast<double>(movement_[2]) - movement_[3], mouse_x_, mouse_y_, flashlight_toggle_};
 }
 
-bool Window::request_input_probe() const {
+bool Window::request_input_probe(bool flashlight) const {
     SDL_Event key{};
     key.type = SDL_EVENT_KEY_DOWN;
     key.key.windowID = SDL_GetWindowID(window_);
@@ -82,7 +85,9 @@ bool Window::request_input_probe() const {
     mouse.motion.windowID = key.key.windowID;
     mouse.motion.xrel = 40;
     mouse.motion.yrel = -20;
-    return SDL_PushEvent(&key) && SDL_PushEvent(&mouse);
+    if (!SDL_PushEvent(&key) || !SDL_PushEvent(&mouse)) return false;
+    key.key.scancode = SDL_SCANCODE_F;
+    return !flashlight || SDL_PushEvent(&key);
 }
 
 bool Window::pixel_extent(Extent& extent) const {

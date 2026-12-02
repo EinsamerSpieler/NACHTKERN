@@ -39,7 +39,8 @@ void help() {
         "       nk scene edit <source> <patch.json> <output>\n";
 #ifdef NK_GRAPHICS
     std::cout << "       nk assets inspect <model>\n"
-        "       nk scene assets <path>\n"
+        "       nk scene assets <path> | nk scene lighting <path>\n"
+        "       Graphics overrides: --debug-view lit|base-color|direct --flashlight on|off --light-time <seconds>\n"
         "       nk scene play <path> --camera <uuid> [--fov <degrees>] [--smoke]\n"
         "       nk scene render <path> --camera <uuid> --output <png> [--width <pixels>] [--height <pixels>]\n"
         "       nk benchmark <path> --camera <uuid> [--warmup <frames>] [--frames <frames>] [--width <pixels>] [--height <pixels>]\n";
@@ -106,6 +107,10 @@ int scene_graphics(const Scene& scene, nk::render::SceneAction action, int argc,
         else if (flag == "--height" && action != SceneAction::play && parse_number(value, request.height)) {}
         else if (flag == "--warmup" && action == SceneAction::benchmark && parse_number(value, request.warmup)) {}
         else if (flag == "--frames" && action == SceneAction::benchmark && parse_number(value, request.frames)) {}
+        else if (flag == "--flashlight" && (value == "on" || value == "off")) request.flashlight = value == "on";
+        else if (flag == "--light-time" && parse_number(value, request.light_time)) {}
+        else if (flag == "--debug-view" && (value == "lit" || value == "base-color" || value == "direct"))
+            request.debug_view = value;
         else if (flag == "--fov" && parse_number(value, request.fov_degrees.emplace())) {}
         else return usage_error();
     }
@@ -158,7 +163,7 @@ int scene_command(int argc, char** argv) {
     }
 #ifdef NK_GRAPHICS
     using nk::render::SceneAction;
-    if (operation == "assets" && argc == 2) {
+    if ((operation == "assets" || operation == "lighting") && argc == 2) {
         nk::render::SceneRequest request;
         request.action = SceneAction::inspect;
         return graphics(*scene, request);

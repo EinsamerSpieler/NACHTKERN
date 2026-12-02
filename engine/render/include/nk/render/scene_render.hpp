@@ -20,6 +20,9 @@ struct SceneRequest {
     std::optional<double> fov_degrees;
     bool smoke{};
     bool descent{};
+    bool flashlight{};
+    double light_time{};
+    std::optional<std::string> debug_view;
 };
 
 // Uses one immutable world snapshot per run. Successful reports are JSON.

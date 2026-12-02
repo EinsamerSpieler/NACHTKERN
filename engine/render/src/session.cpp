@@ -36,6 +36,7 @@
 #include <algorithm>
 #include <array>
 #include <numeric>
+#include <numbers>
 #include <atomic>
 #include <cerrno>
 #include <chrono>
@@ -133,7 +134,9 @@ public:
     ~RenderSession();
 
     [[nodiscard]] bool open(bool debug_triangle = true, bool descent = false);
-    [[nodiscard]] world::Result<std::vector<asset::AssetInfo>> attach(const world::Scene& scene);
+    [[nodiscard]] world::Result<std::vector<asset::AssetInfo>> attach(const world::Scene& scene, const SceneRequest& request);
+    void update_lights(const world::CameraPose& pose, double seconds, bool flashlight);
+    nlohmann::json lighting_info() const;
     void set_camera(const world::Camera& settings, const world::CameraPose& pose);
     [[nodiscard]] bool set_output(SDL_Window* window, Extent extent);
     [[nodiscard]] bool draw(filament::backend::PixelBufferDescriptor* readback = nullptr);
@@ -157,7 +160,17 @@ private:
     filament::ColorGrading* grading_{};
     filament::IndirectLight* ambient_{};
     filament::Skybox* sky_{};
-    utils::Entity light_{};
+    struct ActiveLight {
+        utils::Entity entity;
+        world::SceneLight settings;
+        bool camera_bound{};
+    };
+    std::vector<ActiveLight> lights_;
+    world::RenderingSettings render_settings_;
+    world::Exposure exposure_;
+    bool flashlight_enabled_{};
+    double light_time_{};
+    bool add_light(const world::SceneLight& settings, bool camera_bound = false);
     filament::View* view_{};
     filament::Camera* camera_{};
     filament::Material* material_{};
@@ -183,9 +196,9 @@ RenderSession::~RenderSession() {
     if (sky_) engine_->destroy(sky_);
     if (reflections_) engine_->destroy(reflections_);
     if (grading_) engine_->destroy(grading_);
-    if (light_) {
-        engine_->destroy(light_);
-        utils::EntityManager::get().destroy(light_);
+    for (const auto& light : lights_) {
+        engine_->destroy(light.entity);
+        utils::EntityManager::get().destroy(light.entity);
     }
     if (mesh_entity_) {
         engine_->destroy(mesh_entity_);
@@ -348,12 +361,14 @@ world::Result<void> RenderSession::load_environment(const world::Scene& source) 
     return {};
 }
 
-world::Result<std::vector<asset::AssetInfo>> RenderSession::attach(const world::Scene& source) {
+world::Result<std::vector<asset::AssetInfo>> RenderSession::attach(const world::Scene& source, const SceneRequest& request) {
+    render_settings_ = source.rendering.value_or(world::RenderingSettings{});
+    if (request.debug_view) render_settings_.debug_view = *request.debug_view;
+    const auto& settings = render_settings_;
     assets_ = std::make_unique<asset::AssetManager>(*engine_, *scene_);
-    auto loaded = assets_->populate(source);
+    auto loaded = assets_->populate(source, settings.debug_view == "base-color");
     if (!loaded) return loaded;
 
-    const auto settings = source.rendering.value_or(world::RenderingSettings{});
     if (settings.environment) {
         if (auto result = load_environment(source); !result) return std::unexpected(result.error());
     } else {
@@ -361,7 +376,7 @@ world::Result<std::vector<asset::AssetInfo>> RenderSession::attach(const world::
         ambient_ = filament::IndirectLight::Builder().irradiance(1, &ambient_color)
             .intensity(static_cast<float>(settings.environment_intensity)).build(*engine_);
     }
-    if (source.rendering) {
+    if (source.rendering || request.debug_view) {
         const filament::ACESToneMapper aces;
         const filament::PBRNeutralToneMapper neutral;
         const filament::ToneMapper* tone = settings.tone_mapping == world::RenderingSettings::ToneMapping::aces
@@ -370,24 +385,130 @@ world::Result<std::vector<asset::AssetInfo>> RenderSession::attach(const world::
         if (!grading_) return std::unexpected("could not create color grading");
         view_->setColorGrading(grading_);
         auto ao = view_->getAmbientOcclusionOptions();
-        ao.enabled = settings.ssao;
+        ao.enabled = settings.ssao && settings.debug_view != "base-color";
+        ao.radius = static_cast<float>(settings.ao_radius);
+        ao.intensity = static_cast<float>(settings.ao_intensity);
         view_->setAmbientOcclusionOptions(ao);
+        auto bloom = view_->getBloomOptions();
+        bloom.enabled = settings.bloom_strength > 0 && settings.debug_view == "lit";
+        bloom.strength = static_cast<float>(settings.bloom_strength);
+        view_->setBloomOptions(bloom);
+        view_->setAntiAliasing(settings.aa == "fxaa" ? filament::View::AntiAliasing::FXAA :
+            filament::View::AntiAliasing::NONE);
+        auto msaa = view_->getMultiSampleAntiAliasingOptions();
+        msaa.enabled = settings.aa == "msaa4";
+        msaa.sampleCount = 4;
+        view_->setMultiSampleAntiAliasingOptions(msaa);
     }
     sky_ = filament::Skybox::Builder().color({0.055f, 0.08f, 0.12f, 1.0f}).build(*engine_);
+    if (settings.debug_view == "direct") ambient_->setIntensity(0);
     scene_->setIndirectLight(ambient_);
     scene_->setSkybox(sky_);
-    light_ = utils::EntityManager::get().create();
-    if (filament::LightManager::Builder(filament::LightManager::Type::DIRECTIONAL)
-        .direction({0.35f, -0.8f, -0.55f}).color({1.0f, 0.88f, 0.72f})
-        .intensity(static_cast<float>(settings.sun_intensity)).castShadows(settings.shadows).build(*engine_, light_) != filament::LightManager::Builder::Success) {
-        return std::unexpected("could not create the reference light");
+    if (settings.lights) {
+        for (const auto& light : *settings.lights)
+            if (!add_light(light)) return std::unexpected("could not create scene light: " + light.name);
+    } else {
+        world::SceneLight sun;
+        sun.name = "Reference sun";
+        sun.type = world::SceneLight::Type::directional;
+        sun.direction = {0.35, -0.8, -0.55};
+        sun.color = {1, 0.88, 0.72};
+        sun.intensity = settings.sun_intensity;
+        sun.shadows = true;
+        if (!add_light(sun)) return std::unexpected("could not create reference light");
     }
-    scene_->addEntity(light_);
-    camera_->setExposure(8, 1.0f / 125.0f, 100);
+    if (settings.flashlight && !add_light(*settings.flashlight, true))
+        return std::unexpected("could not create flashlight");
     return loaded;
 }
 
+filament::math::float3 light_vector(const world::Vec3& v) {
+    return {static_cast<float>(v[0]), static_cast<float>(v[1]), static_cast<float>(v[2])};
+}
+
+bool RenderSession::add_light(const world::SceneLight& settings, bool camera_bound) {
+    using Manager = filament::LightManager;
+    using Type = world::SceneLight::Type;
+    const auto type = settings.type == Type::directional ? Manager::Type::DIRECTIONAL :
+        settings.type == Type::point ? Manager::Type::POINT : Manager::Type::FOCUSED_SPOT;
+    const auto entity = utils::EntityManager::get().create();
+    lights_.push_back({entity, settings, camera_bound});
+    Manager::ShadowOptions shadows;
+    shadows.mapSize = render_settings_.shadow_size;
+    auto builder = Manager::Builder(type);
+    builder.color(light_vector(settings.color)).position(light_vector(settings.position))
+        .direction(light_vector(settings.direction)).falloff(static_cast<float>(settings.range))
+        .intensity(camera_bound ? 0 : static_cast<float>(settings.intensity))
+        .castShadows(!camera_bound && render_settings_.shadows && settings.shadows).shadowOptions(shadows);
+    if (settings.type == Type::spot) {
+        constexpr auto to_radians = std::numbers::pi_v<double> / 180;
+        builder.spotLightCone(static_cast<float>(settings.inner_degrees * to_radians),
+            static_cast<float>(settings.outer_degrees * to_radians));
+    }
+    if (builder.build(*engine_, entity) != Manager::Builder::Success) return false;
+    scene_->addEntity(entity);
+    return true;
+}
+
+double light_power(const world::SceneLight& light, double seconds) {
+    if (light.pulse_hz == 0) return light.intensity;
+    return light.intensity * (0.625 + 0.375 * std::cos(2 * std::numbers::pi * light.pulse_hz * seconds));
+}
+
+void RenderSession::update_lights(const world::CameraPose& pose, double seconds, bool flashlight) {
+    auto& manager = engine_->getLightManager();
+    for (const auto& light : lights_) {
+        const auto instance = manager.getInstance(light.entity);
+        if (light.camera_bound) {
+            manager.setPosition(instance, light_vector(pose.eye));
+            manager.setDirection(instance, light_vector(pose.forward));
+            if (flashlight != flashlight_enabled_)
+                manager.setShadowCaster(instance, flashlight && render_settings_.shadows && light.settings.shadows);
+            manager.setIntensity(instance, flashlight ? static_cast<float>(light_power(light.settings, seconds)) : 0);
+        } else if (light.settings.pulse_hz > 0) {
+            manager.setIntensity(instance, static_cast<float>(light_power(light.settings, seconds)));
+        }
+    }
+    flashlight_enabled_ = flashlight;
+    light_time_ = seconds;
+}
+
+nlohmann::json RenderSession::lighting_info() const {
+    using nlohmann::json;
+    using Type = world::SceneLight::Type;
+    auto lights = json::array();
+    const auto& manager = engine_->getLightManager();
+    for (const auto& light : lights_) {
+        const auto& settings = light.settings;
+        const auto instance = manager.getInstance(light.entity);
+        const auto pos = manager.getPosition(instance);
+        const auto dir = manager.getDirection(instance);
+        lights.push_back({{"name", settings.name}, {"type", settings.type == Type::directional ? "directional" :
+            settings.type == Type::point ? "point" : "spot"},
+            {"unit", settings.type == Type::directional ? "lux" : "lm"},
+            {"intensity", light.camera_bound && !flashlight_enabled_ ? 0 : light_power(settings, light_time_)},
+            {"color_linear", settings.color}, {"position", {pos.x, pos.y, pos.z}},
+            {"direction", {dir.x, dir.y, dir.z}}, {"range_m", settings.range},
+            {"spot_half_angles_degrees", {settings.inner_degrees, settings.outer_degrees}},
+            {"shadow_caster", manager.isShadowCaster(instance)}, {"camera_bound", light.camera_bound},
+            {"pulse_hz", settings.pulse_hz}});
+    }
+    return {{"lights", lights}, {"preset", render_settings_.preset}, {"aa", render_settings_.aa},
+        {"debug_view", render_settings_.debug_view}, {"shadows", render_settings_.shadows},
+        {"shadow_size", render_settings_.shadow_size}, {"ssao", view_->getAmbientOcclusionOptions().enabled},
+        {"ao_radius", view_->getAmbientOcclusionOptions().radius},
+        {"ao_intensity", view_->getAmbientOcclusionOptions().intensity},
+        {"bloom_strength", view_->getBloomOptions().enabled ? view_->getBloomOptions().strength : 0},
+        {"tone_mapping", grading_ ? (render_settings_.tone_mapping == world::RenderingSettings::ToneMapping::aces ?
+            "aces" : "neutral") : "filament-default"}, {"environment_intensity", ambient_->getIntensity()},
+        {"light_time", light_time_}, {"flashlight_enabled", flashlight_enabled_},
+        {"exposure", {{"aperture", exposure_.aperture}, {"shutter_seconds", exposure_.shutter_seconds}, {"iso", exposure_.iso}}}};
+}
+
 void RenderSession::set_camera(const world::Camera& settings, const world::CameraPose& pose) {
+    exposure_ = settings.exposure.value_or(world::Exposure{});
+    camera_->setExposure(static_cast<float>(exposure_.aperture), static_cast<float>(exposure_.shutter_seconds),
+        static_cast<float>(exposure_.iso));
     const auto [x, y, z] = pose.eye;
     camera_->lookAt({x, y, z}, {x + pose.forward[0], y + pose.forward[1], z + pose.forward[2]},
         {pose.up[0], pose.up[1], pose.up[2]});
@@ -632,7 +753,11 @@ world::Result<std::string> run_scene(const world::Scene& source, const SceneRequ
     if (capture) pixels.resize(static_cast<std::size_t>(requested.width) * requested.height * 4);
     RenderSession session{interactive};
     if (!session.open(false, request.descent)) return std::unexpected("could not initialize Filament");
-    auto assets = session.attach(source);
+    if (!(request.light_time >= 0 && request.light_time <= 86400))
+        return std::unexpected("light time outside supported range");
+    const bool has_flashlight = source.rendering && source.rendering->flashlight;
+    if (request.flashlight && !has_flashlight) return std::unexpected("scene has no camera flashlight");
+    auto assets = session.attach(source, request);
     if (!assets) return std::unexpected(assets.error());
     json report{{"schema_version", 1}, {"gpu", session.device_info()},
         {"unique_assets", assets->size()}, {"assets", json::array()}};
@@ -642,6 +767,7 @@ world::Result<std::string> run_scene(const world::Scene& source, const SceneRequ
     }
     if (inspect) {
         if (!session.wait()) return std::unexpected("asset upload did not complete");
+        report["rendering"] = session.lighting_info();
         return report.dump();
     }
 
@@ -654,6 +780,9 @@ world::Result<std::string> run_scene(const world::Scene& source, const SceneRequ
         bool confirmed_present = false;
         bool probe_requested = false;
         bool probe_applied = false;
+        bool flashlight = request.flashlight;
+        bool flashlight_probe = !has_flashlight;
+        const auto start = last_frame;
         while (window.poll()) {
             const auto now = std::chrono::steady_clock::now();
             if (request.smoke && now >= deadline) return std::unexpected("reference window timed out");
@@ -676,7 +805,12 @@ world::Result<std::string> run_scene(const world::Scene& source, const SceneRequ
                 if (!session.set_output(window.native_window(), extent)) return std::unexpected("could not resize scene output");
                 previous = extent;
             }
+            if (has_flashlight && input.flashlight_toggle) {
+                flashlight = !flashlight;
+                if (probe_requested) flashlight_probe = true;
+            }
             session.set_camera(settings, camera.pose());
+            session.update_lights(camera.pose(), request.light_time + std::chrono::duration<double>(now - start).count(), flashlight);
             if (!session.draw()) {
                 std::this_thread::sleep_for(1ms);
                 continue;
@@ -685,15 +819,19 @@ world::Result<std::string> run_scene(const world::Scene& source, const SceneRequ
                 if (!session.wait() || session.presented_frames() == 0) return std::unexpected("reference frame was not presented");
                 confirmed_present = true;
                 if (!probe_requested) {
-                    if (!window.request_input_probe()) return std::unexpected("could not enqueue SDL input probe");
+                    if (!window.request_input_probe(has_flashlight)) return std::unexpected("could not enqueue SDL input probe");
                     probe_requested = true;
-                } else if (probe_applied && !window.request_close()) {
+                } else if (probe_applied && flashlight_probe && !window.request_close()) {
                     return std::unexpected("could not close smoke window");
                 }
             }
         }
-        if (request.smoke && (!confirmed_present || !probe_applied)) return std::unexpected("reference presentation or input probe incomplete");
-        if (request.smoke) report["input_probe"] = probe_applied;
+        if (request.smoke && (!confirmed_present || !probe_applied || !flashlight_probe)) return std::unexpected("reference presentation or input probe incomplete");
+        if (request.smoke) {
+            report["input_probe"] = probe_applied;
+            if (has_flashlight) report["flashlight_probe"] = flashlight_probe;
+        }
+        report["rendering"] = session.lighting_info();
         report["window"] = "wayland";
         report["presented_frames"] = session.presented_frames();
         return report.dump();
@@ -701,6 +839,8 @@ world::Result<std::string> run_scene(const world::Scene& source, const SceneRequ
 
     if (!session.set_output(nullptr, requested)) return std::unexpected("could not create offscreen output");
     session.set_camera(settings, pose);
+    session.update_lights(pose, request.light_time, request.flashlight);
+    report["rendering"] = session.lighting_info();
     report["width"] = requested.width;
     report["height"] = requested.height;
     if (capture) {

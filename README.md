@@ -71,6 +71,22 @@ Graphics commands return JSON on stdout and send renderer diagnostics to stderr.
 
 The NK-011 material gallery and industrial workshop demonstrate Filament's glTF materials, HDR environment lighting and reflections, directional shadows, SSAO, and tone mapping. See the [fixture and image verification guide](examples/pbr/README.md).
 
+### Workshop lighting
+
+The 0.1.0 development build adds serialized punctual lights and physical camera exposure, bloom, configurable SSAO and anti-aliasing, four quality presets, and rendering diagnostics. Use WASD and the mouse to explore the workshop on native Wayland. Press F to toggle the camera flashlight and Escape to leave.
+
+```sh
+nk=./build/gpu-release/nk
+scene=examples/pbr/workshop-lighting.json
+camera=71000000-0000-4000-8000-0000000000ff
+"$nk" scene lighting "$scene"
+"$nk" scene play "$scene" --camera "$camera"
+mkdir -p artifacts
+"$nk" scene render "$scene" --camera "$camera" --flashlight on --output artifacts/workshop.png --width 1920 --height 1080
+```
+
+Set lights, exposure, presets, or post-processing in the scene JSON, or apply a JSON Patch using `nk scene edit` before rendering. The `--debug-view` option selects `lit`, `base-color`, or `direct`. Use `--light-time` to capture a deterministic phase of pulsing lights. The [lighting settings and limits](docs/adr/004-lighting-controls.md) describe units and supported modes.
+
 ## DESCENT rendering benchmark
 
 DESCENT measures Vulkan rendering scale from 9 to 50,000 visible instances at native 1080p, 1440p, and 4K. The chart shows the median p50 full frame time over independent runs. Reproduction commands, metric definitions, and the chart data are in the [benchmark documentation](docs/benchmarks/README.md).

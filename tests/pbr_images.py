@@ -119,7 +119,9 @@ def main():
     source = fixture / "materials.json"
     target = fixture / "roundtrip.json"
     cli("scene-save", "scene", "save", source, target)
-    assert json.loads(source.read_text())["rendering"] == json.loads(target.read_text())["rendering"]
+    original_settings = json.loads(source.read_text())["rendering"]
+    saved_settings = json.loads(target.read_text())["rendering"]
+    assert all(saved_settings[key] == value for key, value in original_settings.items())
     invalid = json.loads(source.read_text())
     invalid["rendering"]["tone_mapping"] = "invalid"
     write(target, invalid)

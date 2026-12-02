@@ -20,6 +20,7 @@ struct FirstPersonInput {
     double right{};
     double mouse_x{};
     double mouse_y{};
+    bool flashlight_toggle{};
 };
 
 class Window final {
@@ -33,7 +34,7 @@ public:
     [[nodiscard]] bool poll();
     [[nodiscard]] bool capture_mouse();
     [[nodiscard]] FirstPersonInput first_person_input() const;
-    [[nodiscard]] bool request_input_probe() const;
+    [[nodiscard]] bool request_input_probe(bool flashlight = false) const;
     [[nodiscard]] bool pixel_extent(Extent& extent) const;
     [[nodiscard]] bool resize(int width, int height) const;
     [[nodiscard]] bool request_close() const;
@@ -46,6 +47,7 @@ private:
     std::array<bool, 4> movement_{};
     double mouse_x_{};
     double mouse_y_{};
+    bool flashlight_toggle_{};
 };
 
 }

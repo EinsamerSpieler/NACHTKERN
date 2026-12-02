@@ -64,7 +64,10 @@ bool valid_camera(const Camera& value) noexcept {
     return (value.projection == Camera::Projection::perspective || value.projection == Camera::Projection::orthographic) &&
         value.fov_degrees >= 1 && value.fov_degrees <= 175 &&
         value.ortho_height >= 0.01 && value.ortho_height <= 1e5 &&
-        value.near_plane >= 0.001 && value.far_plane > value.near_plane && value.far_plane <= 1e6;
+        value.near_plane >= 0.001 && value.far_plane > value.near_plane && value.far_plane <= 1e6 &&
+        (!value.exposure || (value.exposure->aperture >= 0.5 && value.exposure->aperture <= 64 &&
+            value.exposure->shutter_seconds >= 1.0/25000 && value.exposure->shutter_seconds <= 60 &&
+            value.exposure->iso >= 10 && value.exposure->iso <= 204800));
 }
 
 Matrix local_matrix(const TransformComponent& value) noexcept {

@@ -48,6 +48,65 @@ std::array<double, N> numbers(const Json& data) {
     return data.get<std::array<double, N>>();
 }
 
+double bounded(const Json& value, const char* key, double fallback, double min, double max) {
+    if (!value.contains(key)) return fallback;
+    const auto& item = value.at(key);
+    if (!item.is_number()) throw std::runtime_error(std::string("expected number: ") + key);
+    const auto number = item.get<double>();
+    if (!(number >= min && number <= max)) throw std::runtime_error(std::string("out of range: ") + key);
+    return number;
+}
+
+const char* light_type(SceneLight::Type type) {
+    switch (type) {
+        case SceneLight::Type::directional: return "directional";
+        case SceneLight::Type::point: return "point";
+        case SceneLight::Type::spot: return "spot";
+    }
+    return "spot";
+}
+
+SceneLight parse_light(const Json& value, bool flashlight) {
+    fields(value, {"name", "type", "color", "position", "direction", "intensity", "range",
+        "inner_degrees", "outer_degrees", "shadows", "pulse_hz"});
+    SceneLight light;
+    light.name = value.value("name", std::string(flashlight ? "Flashlight" : ""));
+    if (light.name.empty() || light.name.size() > 128) throw std::runtime_error("invalid light name");
+    const auto type = value.value("type", std::string("spot"));
+    if (type == "directional") light.type = SceneLight::Type::directional;
+    else if (type == "point") light.type = SceneLight::Type::point;
+    else if (type != "spot") throw std::runtime_error("invalid light type");
+    if (flashlight && (light.type != SceneLight::Type::spot || value.contains("position") || value.contains("direction")))
+        throw std::runtime_error("flashlight must be a camera-bound spot");
+    if (value.contains("color")) light.color = numbers<3>(value.at("color"));
+    if (value.contains("position")) light.position = numbers<3>(value.at("position"));
+    if (value.contains("direction")) light.direction = numbers<3>(value.at("direction"));
+    if (!std::ranges::all_of(light.color, [](double x) { return x >= 0 && x <= 1; }) ||
+        !std::ranges::all_of(light.position, [](double x) { return std::abs(x) <= 1e5; }) ||
+        !std::ranges::all_of(light.direction, [](double x) { return std::abs(x) <= 1e5; }))
+        throw std::runtime_error("invalid light vector");
+    double length = std::hypot(light.direction[0], light.direction[1], light.direction[2]);
+    if (length < 1e-6) throw std::runtime_error("zero light direction");
+    light.intensity = bounded(value, "intensity", light.intensity, 0, 200000);
+    light.range = bounded(value, "range", light.range, 0.05, 2000);
+    light.outer_degrees = bounded(value, "outer_degrees", light.outer_degrees, 1, 89);
+    light.inner_degrees = bounded(value, "inner_degrees", light.inner_degrees, 0, light.outer_degrees);
+    light.pulse_hz = bounded(value, "pulse_hz", 0, 0, 20);
+    light.shadows = value.value("shadows", flashlight);
+    return light;
+}
+
+Json encode_light(const SceneLight& light, bool flashlight) {
+    Json result{{"name", light.name}, {"type", light_type(light.type)}, {"color", light.color},
+        {"intensity", light.intensity}, {"range", light.range}, {"inner_degrees", light.inner_degrees},
+        {"outer_degrees", light.outer_degrees}, {"shadows", light.shadows}, {"pulse_hz", light.pulse_hz}};
+    if (!flashlight) {
+        result["position"] = light.position;
+        result["direction"] = light.direction;
+    }
+    return result;
+}
+
 Entity parse_entity(const Json& value) {
     fields(value, {"id", "name", "transform", "parent", "asset", "camera"});
     Entity entity;
@@ -68,7 +127,7 @@ Entity parse_entity(const Json& value) {
     }
     if (value.contains("camera")) {
         const auto& camera = value.at("camera");
-        fields(camera, {"projection", "fov_degrees", "ortho_height", "near", "far"});
+        fields(camera, {"projection", "fov_degrees", "ortho_height", "near", "far", "exposure"});
         const auto projection = camera.at("projection").get<std::string>();
         if (projection != "perspective" && projection != "orthographic") {
             throw std::runtime_error("unknown camera projection");
@@ -77,6 +136,12 @@ Entity parse_entity(const Json& value) {
             projection == "perspective" ? Camera::Projection::perspective : Camera::Projection::orthographic,
             camera.at("fov_degrees").get<double>(), camera.at("ortho_height").get<double>(),
             camera.at("near").get<double>(), camera.at("far").get<double>()};
+        if (camera.contains("exposure")) {
+            const auto& data = camera.at("exposure");
+            fields(data, {"aperture", "shutter_seconds", "iso"});
+            entity.camera->exposure = Exposure{bounded(data, "aperture", 8, 0.5, 64),
+                bounded(data, "shutter_seconds", 1.0/125, 1.0/25000, 60), bounded(data, "iso", 100, 10, 204800)};
+        }
     }
     return entity;
 }
@@ -90,7 +155,8 @@ Result<Scene> decode(const Json& value, fs::path root) {
     Scene scene{World{}, std::move(root)};
     if (value.contains("rendering")) {
         const auto& input = value.at("rendering");
-        fields(input, {"environment", "environment_intensity", "sun_intensity", "shadows", "ssao", "tone_mapping"});
+        fields(input, {"environment", "environment_intensity", "sun_intensity", "shadows", "ssao", "tone_mapping",
+            "preset", "aa", "debug_view", "shadow_size", "ao_radius", "ao_intensity", "bloom_strength", "lights", "flashlight"});
         auto& settings = scene.rendering.emplace();
         if (input.contains("environment")) {
             auto path = input.at("environment").get<std::string>();
@@ -106,6 +172,51 @@ Result<Scene> decode(const Json& value, fs::path root) {
         };
         if (!intensity("environment_intensity", settings.environment_intensity) ||
             !intensity("sun_intensity", settings.sun_intensity)) return std::unexpected("invalid lighting intensity");
+        settings.preset = input.value("preset", std::string("custom"));
+        if (settings.preset == "low") {
+            settings.aa = "none";
+            settings.shadow_size = 512;
+        } else if (settings.preset == "medium") {
+            settings.ssao = true;
+        } else if (settings.preset == "high" || settings.preset == "ultra") {
+            settings.ssao = true;
+            settings.bloom_strength = 0.12;
+            settings.shadow_size = 2048;
+            if (settings.preset == "ultra") settings.aa = "msaa4";
+        } else if (settings.preset != "custom") {
+            return std::unexpected("unknown graphics preset");
+        }
+        settings.aa = input.value("aa", settings.aa);
+        if (settings.aa != "none" && settings.aa != "fxaa" && settings.aa != "msaa4")
+            return std::unexpected("unknown anti-aliasing mode");
+        settings.debug_view = input.value("debug_view", settings.debug_view);
+        if (settings.debug_view != "lit" && settings.debug_view != "base-color" && settings.debug_view != "direct")
+            return std::unexpected("unknown debug view");
+        const auto size = bounded(input, "shadow_size", settings.shadow_size, 512, 2048);
+        if (size != 512 && size != 1024 && size != 2048) return std::unexpected("invalid shadow map size");
+        settings.shadow_size = static_cast<unsigned>(size);
+        settings.ao_radius = bounded(input, "ao_radius", settings.ao_radius, 0.01, 2);
+        settings.ao_intensity = bounded(input, "ao_intensity", settings.ao_intensity, 0, 4);
+        settings.bloom_strength = bounded(input, "bloom_strength", settings.bloom_strength, 0, 1);
+        unsigned local_shadow_faces = 0;
+        if (input.contains("lights")) {
+            const auto& lights = input.at("lights");
+            if (!lights.is_array() || lights.size() > 32) return std::unexpected("invalid light array");
+            auto& destination = settings.lights.emplace();
+            unsigned directional = 0;
+            for (const auto& entry : lights) {
+                auto light = parse_light(entry, false);
+                if (light.type == SceneLight::Type::directional) ++directional;
+                else if (light.shadows) local_shadow_faces += light.type == SceneLight::Type::point ? 6 : 1;
+                destination.push_back(std::move(light));
+            }
+            if (directional > 1) return std::unexpected("only one directional light is supported");
+        }
+        if (input.contains("flashlight")) {
+            settings.flashlight = parse_light(input.at("flashlight"), true);
+            if (settings.flashlight->shadows) ++local_shadow_faces;
+        }
+        if (local_shadow_faces > 8) return std::unexpected("local shadow face budget exceeded");
         settings.shadows = input.value("shadows", settings.shadows);
         settings.ssao = input.value("ssao", settings.ssao);
         const auto tone = input.value("tone_mapping", std::string("aces"));
@@ -142,6 +253,8 @@ Json encode(const Scene& scene) {
             value["camera"] = {{"projection", camera.projection == Camera::Projection::perspective ? "perspective" : "orthographic"},
                 {"fov_degrees", camera.fov_degrees}, {"ortho_height", camera.ortho_height},
                 {"near", camera.near_plane}, {"far", camera.far_plane}};
+            if (camera.exposure) value["camera"]["exposure"] = {{"aperture", camera.exposure->aperture},
+                {"shutter_seconds", camera.exposure->shutter_seconds}, {"iso", camera.exposure->iso}};
         }
         entities.push_back(std::move(value));
     }
@@ -152,6 +265,15 @@ Json encode(const Scene& scene) {
             {"sun_intensity", settings->sun_intensity}, {"shadows", settings->shadows},
             {"ssao", settings->ssao}, {"tone_mapping",
                 settings->tone_mapping == RenderingSettings::ToneMapping::aces ? "aces" : "neutral"}};
+        rendering.update({{"preset", settings->preset}, {"aa", settings->aa},
+            {"bloom_strength", settings->bloom_strength}, {"ao_radius", settings->ao_radius},
+            {"ao_intensity", settings->ao_intensity}, {"debug_view", settings->debug_view},
+            {"shadow_size", settings->shadow_size}});
+        if (settings->lights) {
+            rendering["lights"] = Json::array();
+            for (const auto& light : *settings->lights) rendering["lights"].push_back(encode_light(light, false));
+        }
+        if (settings->flashlight) rendering["flashlight"] = encode_light(*settings->flashlight, true);
         if (settings->environment) rendering["environment"] = *settings->environment;
     }
     return result;

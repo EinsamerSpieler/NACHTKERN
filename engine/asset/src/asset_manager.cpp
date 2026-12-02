@@ -136,7 +136,7 @@ bool valid_image(const unsigned char* data, std::size_t size, std::size_t& decod
     return static_cast<bool>(image);
 }
 
-Result<Source> preflight(const fs::path& path) {
+Result<Source> preflight(const fs::path& path, bool base_color_only) {
     auto bytes = world::read_file(path, max_file);
     if (!bytes) return std::unexpected(bytes.error());
     Source source{std::move(*bytes), {}, {}};
@@ -257,7 +257,18 @@ Result<Source> preflight(const fs::path& path) {
         }
         if (!valid) return std::unexpected("corrupt or unsupported glTF image");
     }
-    if (normalize_buffers) source.model = serialize_model(document, *model);
+    if (base_color_only) {
+        auto& materials = document["materials"];
+        for (auto& material : materials) {
+            material["extensions"]["KHR_materials_unlit"] = nlohmann::json::object();
+            material.erase("emissiveFactor");
+            material.erase("emissiveTexture");
+        }
+        auto& extensions = document["extensionsUsed"];
+        if (std::ranges::find(extensions, "KHR_materials_unlit") == extensions.end())
+            extensions.push_back("KHR_materials_unlit");
+    }
+    if (normalize_buffers || base_color_only) source.model = serialize_model(document, *model);
     source.info.meshes = model->meshes_count;
     source.info.materials = model->materials_count;
     source.info.textures = model->textures_count;
@@ -288,7 +299,7 @@ void AssetManager::DestroyAsset::operator()(const FilamentAsset* asset) const {
     loader->destroyAsset(asset);
 }
 
-Result<std::vector<AssetInfo>> AssetManager::populate(const world::Scene& source) try {
+Result<std::vector<AssetInfo>> AssetManager::populate(const world::Scene& source, bool base_color_only) try {
     if (!loader_ || populated_) return std::unexpected("asset manager cannot populate this scene");
     populated_ = true;
     struct Placement {
@@ -322,7 +333,7 @@ Result<std::vector<AssetInfo>> AssetManager::populate(const world::Scene& source
     std::vector<AssetInfo> report;
     auto& transforms = engine_.getTransformManager();
     for (const auto& [path, placement] : plan) {
-        auto data = preflight(path);
+        auto data = preflight(path, base_color_only);
         if (!data) return std::unexpected(placement.label + ": " + data.error());
         std::vector<FilamentInstance*> instances(placement.matrices.size());
         std::unique_ptr<FilamentAsset, DestroyAsset> asset(

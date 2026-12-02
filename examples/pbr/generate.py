@@ -89,7 +89,7 @@ def environment():
         shutil.copyfile(next(temp.rglob("*_ibl.ktx")), ROOT / "studio_ibl.ktx")
 
 
-def material(model, name, color, metal, rough, maps=()):
+def material(model, name, color, metal, rough, maps=(), emissive_strength=None):
     material = dict(name=name,pbrMetallicRoughness=dict(baseColorFactor=[*color,1],
                                                      metallicFactor=metal,roughnessFactor=rough))
     model = dict(model, materials=[material], images=[], textures=[])
@@ -105,6 +105,9 @@ def material(model, name, color, metal, rough, maps=()):
             material[key] = dict(index=index)
     if "emissive" in maps:
         material["emissiveFactor"] = [1,1,1]
+    if emissive_strength is not None:
+        model["extensionsUsed"] = ["KHR_materials_emissive_strength"]
+        material["extensions"] = {"KHR_materials_emissive_strength": {"emissiveStrength": emissive_strength}}
     write(MODELS / f"{name}.gltf", model)
 
 
@@ -136,6 +139,7 @@ def main():
     ]
     for spec in samples:
         material(model, *spec)
+    material(model, "beacon", (0.08,0.10,0.13), 0, 0.38, ("emissive",), emissive_strength=32)
     cube_root = ROOT.parent / "reference/models"
     cube = json.loads((cube_root / "block.gltf").read_text())
     shutil.copyfile(cube_root / "block.bin", MODELS / "block.bin")

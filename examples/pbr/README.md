@@ -11,3 +11,13 @@ timeout 180 python3 tests/pbr_images.py build/gpu-release/nk artifacts/nk011/rep
 ```
 
 The fixed cameras produce test views at 960 × 540 and reference views at 1920 × 1080 and 2560 × 1440. Each comparison uses mean absolute RGB difference in a fixed region for a single material or rendering change. Thresholds tolerate small device differences and reject an absent effect. The tests verify appearance changes, with visual quality reviewed separately. See [the rendering contract](../../docs/adr/003-scene-rendering.md) for the settings and scope.
+
+## NK-012 workshop
+
+`workshop-lighting.json` retains the workshop geometry and adds an inspection camera, a walkable first-person camera, localized point and spot lighting, and an emissive beacon. F toggles its configured camera flashlight in Wayland play mode. To verify lighting and export the fixed-camera captures:
+
+```sh
+timeout 180 python3 tests/lighting_images.py build/gpu-release/nk artifacts/nk012/reproduction --full-size --wayland
+```
+
+Omit `--wayland` for headless image checks. The recorded smoke test queues SDL movement, mouse and flashlight input while checking frame presentation.

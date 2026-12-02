@@ -25,6 +25,12 @@ struct TransformComponent {
     bool operator==(const TransformComponent&) const = default;
 };
 
+struct Exposure {
+    double aperture{8};
+    double shutter_seconds{1.0 / 125};
+    double iso{100};
+};
+
 struct Camera {
     enum class Projection { perspective, orthographic };
     Projection projection{Projection::perspective};
@@ -32,6 +38,7 @@ struct Camera {
     double ortho_height{8};
     double near_plane{0.05};
     double far_plane{100};
+    std::optional<Exposure> exposure{};
 };
 
 struct Entity {

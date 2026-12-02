@@ -36,7 +36,7 @@ public:
     AssetManager(const AssetManager&) = delete;
     AssetManager& operator=(const AssetManager&) = delete;
 
-    [[nodiscard]] world::Result<std::vector<AssetInfo>> populate(const world::Scene& source);
+    [[nodiscard]] world::Result<std::vector<AssetInfo>> populate(const world::Scene& source, bool base_color_only = false);
 
 private:
     struct DestroyAsset {
