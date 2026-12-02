@@ -83,3 +83,8 @@ if(BUILD_TESTING AND NK_GRAPHICS)
     set_tests_properties(reference_${case} PROPERTIES TIMEOUT 60 LABELS gpu RESOURCE_LOCK nk_gpu)
   endforeach()
 endif()
+
+option(NK_PHYSICS "Build the Jolt physics module" OFF)
+if(NK_PHYSICS)
+  include(cmake/Physics.cmake)
+endif()

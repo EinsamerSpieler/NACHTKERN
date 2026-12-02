@@ -26,6 +26,6 @@ struct SceneRequest {
 };
 
 // Uses one immutable world snapshot per run. Successful reports are JSON.
-[[nodiscard]] world::Result<std::string> run_scene(const world::Scene& scene, const SceneRequest& request);
+[[nodiscard]] world::Result<std::string> run_scene(world::Scene& scene, const SceneRequest& request);
 
 }

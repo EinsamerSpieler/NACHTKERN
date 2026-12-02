@@ -205,3 +205,17 @@ The source-only release notes are `RELEASE_NOTES_v0.1.0.md`. README banner, feat
 The approved source was pushed without force to `https://github.com/EinsamerSpieler/NACHTKERN`: `main` points to `4678b989792a6b07e7f781b449b1bf2241abbac9`. The annotated `v0.1.0` tag resolves to that commit. GitHub Release `v0.1.0` is published as a Pre-Release with the English release notes and contains no binary assets: https://github.com/EinsamerSpieler/NACHTKERN/releases/tag/v0.1.0.
 
 GitHub API verification confirmed the public README, updated PNG banner, DESCENT SVG and JSON, and all six linked material/workshop/flashlight screenshots match the corresponding local release commit blobs. The historical benchmark baseline hashes above remain unchanged. No older tags or historical benchmark data were modified.
+
+## NK-013 physics foundation
+
+Implemented on `physics/v0.2.0` from published 0.1.0 main. Jolt v5.4.0 is a separately enabled, pinned module. See ADR-005 for scene v1 compatibility, resource ownership, collision conventions and debug bounds. The headless fixture and tests exercise gravity, nearest ray hits, 30 Hz versus 144 Hz stepping, sleeping and wake-up, interpolated ECS pose sync, impulses, thin-wall CCD, pair masks, static triangle raycast, kinematic movement, stack stability and body recreation. Native Wayland smoke presented the physics scene using Filament. The fixture uses the original reference cube and checker as visual collider markers.
+
+| Dynamic spheres | Ticks | Total step time (ms) | Process peak RSS (KiB) |
+|---:|---:|---:|---:|
+| 64 | 600 | 33.484 | 12196 |
+| 256 | 600 | 63.050 | 12452 |
+| 1024 | 600 | 263.607 | 12456 |
+
+Release, one fresh process per workload on the recorded CachyOS host. Time covers fixed stepping and interpolation bookkeeping. Peak RSS includes the process and startup. Reproduction and output: `artifacts/nk013/bench.sh` and `benchmark.log`. Debug AABB projection: `artifacts/nk013/foundation.svg`.
+
+Core Debug, Release and ASan/UBSan each passed 9/9. Graphics Debug, Release and ASan/UBSan each passed 18/18. Graphics sanitizers used the existing process-local RADV preload. Vulkan Core and synchronization validation passed in ten existing instances and the physics Wayland smoke instance, both Debug and Release, on the Radeon RX 9070 GRE with RADV Mesa 26.3.1-arch3.5. Evidence: `artifacts/nk013/`. An initial GPU sanitizer run raced a test argument update and failed the fixture argument check. Reconfiguring and rerunning passed.

@@ -299,12 +299,27 @@ void AssetManager::DestroyAsset::operator()(const FilamentAsset* asset) const {
     loader->destroyAsset(asset);
 }
 
-Result<std::vector<AssetInfo>> AssetManager::populate(const world::Scene& source, bool base_color_only) try {
+world::Result<void> AssetManager::update_transforms(const world::World& world) {
+    auto& transforms = engine_.getTransformManager();
+    for (const auto& [id, root] : roots_) {
+        auto source = world.world_matrix(id);
+        if (!source) return std::unexpected(source.error());
+        filament::math::mat4 matrix;
+        for (std::size_t col = 0; col < 4; ++col)
+            for (std::size_t row = 0; row < 4; ++row)
+                matrix[col][row] = (*source)[col * 4 + row];
+        transforms.setTransform(transforms.getInstance(root), matrix);
+    }
+    return {};
+}
+
+Result<std::vector<AssetInfo>> AssetManager::populate(const world::Scene& source, bool base_color_only, bool track_transforms) try {
     if (!loader_ || populated_) return std::unexpected("asset manager cannot populate this scene");
     populated_ = true;
     struct Placement {
         std::string label;
         std::vector<world::Matrix> matrices;
+        std::vector<std::string> ids;
     };
     std::map<fs::path, Placement> plan;
     for (const auto& id : source.world.ids()) {
@@ -317,6 +332,7 @@ Result<std::vector<AssetInfo>> AssetManager::populate(const world::Scene& source
         auto& placement = plan[*file];
         if (placement.label.empty()) placement.label = *entity->asset;
         placement.matrices.push_back(*matrix);
+        if (track_transforms) placement.ids.push_back(id);
     }
 
     if (!plan.empty()) {
@@ -373,6 +389,7 @@ Result<std::vector<AssetInfo>> AssetManager::populate(const world::Scene& source
                 for (std::size_t row = 0; row < 4; ++row)
                     matrix[col][row] = placement.matrices[i][col * 4 + row];
             transforms.setTransform(root, matrix);
+            if (track_transforms) roots_.emplace(placement.ids[i], instances[i]->getRoot());
         }
         asset->releaseSourceData();
         auto& stored = assets_.emplace(path, std::move(asset)).first->second;

@@ -2,6 +2,9 @@
 #include <nk/render/triangle.hpp>
 #include <nk/render/scene_render.hpp>
 #include <nk/world/camera.hpp>
+#ifdef NK_PHYSICS
+#include <nk/physics/physics.hpp>
+#endif
 
 #include "asset_manager.hpp"
 #include <nlohmann/json.hpp>
@@ -134,7 +137,8 @@ public:
     ~RenderSession();
 
     [[nodiscard]] bool open(bool debug_triangle = true, bool descent = false);
-    [[nodiscard]] world::Result<std::vector<asset::AssetInfo>> attach(const world::Scene& scene, const SceneRequest& request);
+    [[nodiscard]] world::Result<std::vector<asset::AssetInfo>> attach(const world::Scene& scene, const SceneRequest& request, bool track = false);
+    world::Result<void> update_transforms(const world::World& world) { return assets_->update_transforms(world); }
     void update_lights(const world::CameraPose& pose, double seconds, bool flashlight);
     nlohmann::json lighting_info() const;
     void set_camera(const world::Camera& settings, const world::CameraPose& pose);
@@ -361,12 +365,12 @@ world::Result<void> RenderSession::load_environment(const world::Scene& source) 
     return {};
 }
 
-world::Result<std::vector<asset::AssetInfo>> RenderSession::attach(const world::Scene& source, const SceneRequest& request) {
+world::Result<std::vector<asset::AssetInfo>> RenderSession::attach(const world::Scene& source, const SceneRequest& request, bool track) {
     render_settings_ = source.rendering.value_or(world::RenderingSettings{});
     if (request.debug_view) render_settings_.debug_view = *request.debug_view;
     const auto& settings = render_settings_;
     assets_ = std::make_unique<asset::AssetManager>(*engine_, *scene_);
-    auto loaded = assets_->populate(source, settings.debug_view == "base-color");
+    auto loaded = assets_->populate(source, settings.debug_view == "base-color", track);
     if (!loaded) return loaded;
 
     if (settings.environment) {
@@ -715,7 +719,7 @@ bool capture_triangle(const char* path, std::uint32_t width, std::uint32_t heigh
     return report_error(error.what());
 }
 
-world::Result<std::string> run_scene(const world::Scene& source, const SceneRequest& request) try {
+world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& request) try {
     using nlohmann::json;
     const bool interactive = request.action == SceneAction::play;
     const bool capture = request.action == SceneAction::render;
@@ -757,7 +761,21 @@ world::Result<std::string> run_scene(const world::Scene& source, const SceneRequ
         return std::unexpected("light time outside supported range");
     const bool has_flashlight = source.rendering && source.rendering->flashlight;
     if (request.flashlight && !has_flashlight) return std::unexpected("scene has no camera flashlight");
-    auto assets = session.attach(source, request);
+    bool track_physics = false;
+#ifdef NK_PHYSICS
+    std::unique_ptr<physics::PhysicsWorld> simulation;
+    if (interactive) {
+        for (const auto& id : source.world.ids()) {
+            if (source.world.find(id)->physics) { track_physics = true; break; }
+        }
+        if (track_physics) {
+            auto result = physics::PhysicsWorld::from_scene(source);
+            if (!result) return std::unexpected(result.error());
+            simulation = std::move(*result);
+        }
+    }
+#endif
+    auto assets = session.attach(source, request, track_physics);
     if (!assets) return std::unexpected(assets.error());
     json report{{"schema_version", 1}, {"gpu", session.device_info()},
         {"unique_assets", assets->size()}, {"assets", json::array()}};
@@ -788,6 +806,16 @@ world::Result<std::string> run_scene(const world::Scene& source, const SceneRequ
             if (request.smoke && now >= deadline) return std::unexpected("reference window timed out");
             const double seconds = std::min(0.1, std::chrono::duration<double>(now - last_frame).count());
             last_frame = now;
+#ifdef NK_PHYSICS
+            if (simulation) {
+                auto frame = simulation->advance(seconds);
+                if (!frame) return std::unexpected(frame.error());
+                auto sync = simulation->sync_transforms(source.world, frame->alpha);
+                if (!sync) return std::unexpected(sync.error());
+                auto update = session.update_transforms(source.world);
+                if (!update) return std::unexpected(update.error());
+            }
+#endif
             const auto input = window.first_person_input();
             const auto before = camera.pose();
             camera.update({input.forward, input.right, input.mouse_x, input.mouse_y}, seconds);

@@ -100,3 +100,16 @@ DESCENT measures Vulkan rendering scale from 9 to 50,000 visible instances at na
 ## Project status
 
 NACHTKERN remains **Pre-Alpha**. The verified 0.1.0 scope is Linux x86-64, native KDE Wayland and the recorded Radeon RX 9070 GRE / Mesa RADV 26.3.1 host. Windows, XWayland rendering, other GPUs, game packaging, audio, and HDR display output remain unverified or unsupported. The known RADV LeakSanitizer driver-unload allocation and process-scoped validation procedure are documented in [PROGRESS.md](PROGRESS.md). Historical 0.0.2 evidence remains in [the evidence archive](docs/evidence/v002/); 0.1.0 images and DESCENT comparison evidence are linked above. Read the [v0.1.0 release notes](RELEASE_NOTES_v0.1.0.md). The source is licensed under MPL-2.0; see [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Physics development (NK-013)
+
+```sh
+bash tools/fetch-jolt.sh
+cmake --preset linux-debug -DNK_PHYSICS=ON
+cmake --build --preset linux-debug
+ctest --preset linux-debug
+mkdir -p artifacts
+build/debug/nk-physics examples/physics/foundation.json 240 artifacts/physics.svg
+```
+
+The optional headless tool advances a scene at 60 Hz and can export a collider AABB projection. See [ADR-005](docs/adr/005-jolt-physics.md) for scene fields and limits.

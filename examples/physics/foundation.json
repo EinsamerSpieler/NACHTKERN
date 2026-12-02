@@ -1,0 +1,534 @@
+{
+  "schema_version": 1,
+  "gravity": [
+    0,
+    -9.81,
+    0
+  ],
+  "entities": [
+    {
+      "id": "13130000-0000-4000-8000-000000000001",
+      "name": "Ground",
+      "transform": {
+        "position": [
+          0,
+          -0.5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          12,
+          0.5,
+          12
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-000000000002",
+      "name": "Ramp",
+      "transform": {
+        "position": [
+          -5,
+          1,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0.17410813759359595,
+          0.9847265389049334
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          3,
+          0.15,
+          2
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-000000000003",
+      "name": "Ball above ramp",
+      "transform": {
+        "position": [
+          -4,
+          5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "dynamic",
+        "shape": "sphere",
+        "dimensions": [
+          0.4,
+          0.4,
+          0.4
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-000000000004",
+      "name": "Falling capsule",
+      "transform": {
+        "position": [
+          4,
+          5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "dynamic",
+        "shape": "capsule",
+        "dimensions": [
+          0.3,
+          0.6,
+          0.3
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-000000000005",
+      "name": "Stack 0",
+      "transform": {
+        "position": [
+          0,
+          0.51,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "dynamic",
+        "shape": "box",
+        "dimensions": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-000000000006",
+      "name": "Stack 1",
+      "transform": {
+        "position": [
+          0,
+          1.52,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "dynamic",
+        "shape": "box",
+        "dimensions": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-000000000007",
+      "name": "Stack 2",
+      "transform": {
+        "position": [
+          0,
+          2.5300000000000002,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "dynamic",
+        "shape": "box",
+        "dimensions": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-000000000008",
+      "name": "Stack 3",
+      "transform": {
+        "position": [
+          0,
+          3.54,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "dynamic",
+        "shape": "box",
+        "dimensions": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-000000000009",
+      "name": "Stack 4",
+      "transform": {
+        "position": [
+          0,
+          4.55,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "dynamic",
+        "shape": "box",
+        "dimensions": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-00000000000a",
+      "name": "Ground marker",
+      "asset": "models/block.gltf",
+      "parent": "13130000-0000-4000-8000-000000000001",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          24,
+          1.0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-00000000000b",
+      "name": "Ramp marker",
+      "asset": "models/block.gltf",
+      "parent": "13130000-0000-4000-8000-000000000002",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          6,
+          0.3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-00000000000c",
+      "name": "Ball above ramp marker",
+      "asset": "models/block.gltf",
+      "parent": "13130000-0000-4000-8000-000000000003",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.8,
+          0.8,
+          0.8
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-00000000000d",
+      "name": "Falling capsule marker",
+      "asset": "models/block.gltf",
+      "parent": "13130000-0000-4000-8000-000000000004",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.6,
+          1.2,
+          0.6
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-00000000000e",
+      "name": "Stack 0 marker",
+      "asset": "models/block.gltf",
+      "parent": "13130000-0000-4000-8000-000000000005",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-00000000000f",
+      "name": "Stack 1 marker",
+      "asset": "models/block.gltf",
+      "parent": "13130000-0000-4000-8000-000000000006",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-000000000010",
+      "name": "Stack 2 marker",
+      "asset": "models/block.gltf",
+      "parent": "13130000-0000-4000-8000-000000000007",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-000000000011",
+      "name": "Stack 3 marker",
+      "asset": "models/block.gltf",
+      "parent": "13130000-0000-4000-8000-000000000008",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-000000000012",
+      "name": "Stack 4 marker",
+      "asset": "models/block.gltf",
+      "parent": "13130000-0000-4000-8000-000000000009",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "13130000-0000-4000-8000-0000000000ff",
+      "name": "Physics overlook",
+      "transform": {
+        "position": [
+          0,
+          4,
+          16
+        ],
+        "rotation": [
+          -0.0871557427,
+          0,
+          0,
+          0.9961946981
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "camera": {
+        "projection": "perspective",
+        "fov_degrees": 65,
+        "ortho_height": 8,
+        "near": 0.05,
+        "far": 100
+      }
+    }
+  ]
+}

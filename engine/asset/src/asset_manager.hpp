@@ -4,6 +4,7 @@
 #include <nk/world/scene.hpp>
 
 #include <filesystem>
+#include <utils/Entity.h>
 #include <map>
 #include <memory>
 
@@ -36,7 +37,8 @@ public:
     AssetManager(const AssetManager&) = delete;
     AssetManager& operator=(const AssetManager&) = delete;
 
-    [[nodiscard]] world::Result<std::vector<AssetInfo>> populate(const world::Scene& source, bool base_color_only = false);
+    [[nodiscard]] world::Result<std::vector<AssetInfo>> populate(const world::Scene& source, bool base_color_only = false, bool track_transforms = false);
+    world::Result<void> update_transforms(const world::World& world);
 
 private:
     struct DestroyAsset {
@@ -50,6 +52,7 @@ private:
     filament::gltfio::AssetLoader* loader_{};
     filament::Texture* neutral_sampler_{};
     bool populated_{};
+    std::map<std::string, utils::Entity> roots_;
     std::map<std::filesystem::path, std::unique_ptr<filament::gltfio::FilamentAsset, DestroyAsset>> assets_;
 };
 

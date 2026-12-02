@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <fstream>
+#include <cmath>
 #include <random>
 #include <set>
 #include <stdexcept>
@@ -107,8 +108,55 @@ Json encode_light(const SceneLight& light, bool flashlight) {
     return result;
 }
 
+constexpr std::array motions{"static", "dynamic", "kinematic"};
+constexpr std::array shapes{"box", "sphere", "capsule", "mesh"};
+
+PhysicsComponent parse_physics(const Json& data) {
+    fields(data, {"motion", "shape", "dimensions", "mass", "friction", "restitution", "damping",
+        "layer", "mask", "continuous", "sleep", "triangles"});
+    PhysicsComponent body;
+    const auto motion = std::ranges::find(motions, data.at("motion").get<std::string>());
+    const auto shape = std::ranges::find(shapes, data.at("shape").get<std::string>());
+    if (motion == motions.end() || shape == shapes.end()) throw std::runtime_error("unknown motion or collider");
+    body.motion = static_cast<PhysicsComponent::Motion>(motion - motions.begin());
+    body.shape = static_cast<PhysicsComponent::Shape>(shape - shapes.begin());
+    if (data.contains("dimensions")) body.dimensions = numbers<3>(data.at("dimensions"));
+    for (double d : body.dimensions)
+        if (!(d >= 0.001 && d <= 1000)) throw std::runtime_error("invalid collider dimensions");
+    body.mass = bounded(data, "mass", 1, 0.001, 100000);
+    body.friction = bounded(data, "friction", 0.2, 0, 1);
+    body.restitution = bounded(data, "restitution", 0, 0, 1);
+    body.damping = bounded(data, "damping", 0.05, 0, 1);
+    const auto integer = [&](const char* key, unsigned limit, unsigned fallback) {
+        if (!data.contains(key)) return static_cast<std::uint8_t>(fallback);
+        const auto& item = data.at(key);
+        if (!item.is_number_integer() || item < 0 || item > limit)
+            throw std::runtime_error(std::string("invalid layer or mask: ") + key);
+        return item.get<std::uint8_t>();
+    };
+    body.layer = integer("layer", 7, 0);
+    body.mask = integer("mask", 255, 255);
+    body.continuous = data.value("continuous", false);
+    body.allow_sleep = data.value("sleep", true);
+    if (body.shape == PhysicsComponent::Shape::mesh) {
+        if (body.motion != PhysicsComponent::Motion::fixed) throw std::runtime_error("mesh collider must be static");
+        const auto& triangles = data.at("triangles");
+        if (!triangles.is_array() || triangles.empty() || triangles.size() % 3 || triangles.size() > 300000)
+            throw std::runtime_error("invalid mesh triangle list");
+        for (const auto& entry : triangles) {
+            auto vertex = numbers<3>(entry);
+            for (double x : vertex)
+                if (!std::isfinite(x) || std::abs(x) > 100000) throw std::runtime_error("invalid mesh vertex");
+            body.triangles.push_back(vertex);
+        }
+    } else if (data.contains("triangles")) {
+        throw std::runtime_error("only a mesh collider takes triangles");
+    }
+    return body;
+}
+
 Entity parse_entity(const Json& value) {
-    fields(value, {"id", "name", "transform", "parent", "asset", "camera"});
+    fields(value, {"id", "name", "transform", "parent", "asset", "camera", "physics"});
     Entity entity;
     entity.id = value.at("id").get<std::string>();
     entity.name = value.at("name").get<std::string>();
@@ -143,16 +191,26 @@ Entity parse_entity(const Json& value) {
                 bounded(data, "shutter_seconds", 1.0/125, 1.0/25000, 60), bounded(data, "iso", 100, 10, 204800)};
         }
     }
+    if (value.contains("physics")) {
+        if (entity.parent || entity.transform.scale != Vec3{1, 1, 1})
+            throw std::runtime_error("physics entities require a root and unit scale");
+        entity.physics = parse_physics(value.at("physics"));
+    }
     return entity;
 }
 
 Result<Scene> decode(const Json& value, fs::path root) {
-    fields(value, {"schema_version", "entities", "rendering"});
+    fields(value, {"schema_version", "entities", "rendering", "gravity"});
     const auto& version = value.at("schema_version");
     if (!version.is_number_integer() || version != 1) return std::unexpected("unsupported scene schema version");
     const auto& entities = value.at("entities");
     if (!entities.is_array() || entities.size() > max_entities) return std::unexpected("invalid entity array");
     Scene scene{World{}, std::move(root)};
+    if (value.contains("gravity")) {
+        scene.gravity = numbers<3>(value.at("gravity"));
+        for (double x : *scene.gravity)
+            if (!std::isfinite(x) || std::abs(x) > 100000) return std::unexpected("invalid gravity");
+    }
     if (value.contains("rendering")) {
         const auto& input = value.at("rendering");
         fields(input, {"environment", "environment_intensity", "sun_intensity", "shadows", "ssao", "tone_mapping",
@@ -256,9 +314,19 @@ Json encode(const Scene& scene) {
             if (camera.exposure) value["camera"]["exposure"] = {{"aperture", camera.exposure->aperture},
                 {"shutter_seconds", camera.exposure->shutter_seconds}, {"iso", camera.exposure->iso}};
         }
+        if (const auto& body = entity.physics) {
+            auto& out = value["physics"];
+            out = {{"motion", motions.at(static_cast<unsigned>(body->motion))},
+                {"shape", shapes.at(static_cast<unsigned>(body->shape))}, {"dimensions", body->dimensions},
+                {"mass", body->mass}, {"friction", body->friction}, {"restitution", body->restitution},
+                {"damping", body->damping}, {"layer", body->layer}, {"mask", body->mask},
+                {"continuous", body->continuous}, {"sleep", body->allow_sleep}};
+            if (!body->triangles.empty()) out["triangles"] = body->triangles;
+        }
         entities.push_back(std::move(value));
     }
     Json result{{"schema_version", 1}, {"entities", std::move(entities)}};
+    if (scene.gravity) result["gravity"] = *scene.gravity;
     if (const auto& settings = scene.rendering) {
         auto& rendering = result["rendering"];
         rendering = {{"environment_intensity", settings->environment_intensity},

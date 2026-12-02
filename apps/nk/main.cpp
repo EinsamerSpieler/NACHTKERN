@@ -74,7 +74,7 @@ private:
     int old_;
 };
 
-int graphics(const Scene& scene, const nk::render::SceneRequest& request) {
+int graphics(Scene& scene, const nk::render::SceneRequest& request) {
     const auto result = [&]() -> nk::world::Result<std::string> {
         RenderLogs logs;
         if (!logs.ready()) return std::unexpected("cannot route renderer diagnostics");
@@ -85,7 +85,7 @@ int graphics(const Scene& scene, const nk::render::SceneRequest& request) {
     return 0;
 }
 
-int scene_graphics(const Scene& scene, nk::render::SceneAction action, int argc, char** argv) {
+int scene_graphics(Scene& scene, nk::render::SceneAction action, int argc, char** argv) {
     using nk::render::SceneAction;
     nk::render::SceneRequest request;
     request.action = action;

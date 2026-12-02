@@ -2,6 +2,13 @@
   "schema_version": 1,
   "milestone": "0.0.2",
   "dependencies": {
+    "jolt": {
+      "version": "v5.4.0",
+      "commit": "036ea7b1d717b3e713ac9d8cbd47118fb9cd5d60",
+      "url": "https://codeload.github.com/jrouwe/JoltPhysics/tar.gz/036ea7b1d717b3e713ac9d8cbd47118fb9cd5d60",
+      "sha256": "4427d6ce190e049b186bb88dbfb8692c2373a7fc042c984b5f15396194aac958",
+      "license": "MIT"
+    },
     "filament": {
       "version": "v1.81.0",
       "commit": "22c5385ad79d62893d2c49b8fa9b2c0f9112b1cc",

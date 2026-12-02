@@ -95,7 +95,9 @@ std::optional<Entity> World::find(std::string_view id) const {
     if (handle == entt::null) return std::nullopt;
     const auto& meta = data_->registry.get<Storage::Metadata>(handle);
     return Entity{std::string(id), meta.name, data_->registry.get<TransformComponent>(handle),
-        data_->registry.get<Storage::Parent>(handle).id, meta.asset, meta.camera};
+        data_->registry.get<Storage::Parent>(handle).id, meta.asset, meta.camera,
+        data_->registry.try_get<PhysicsComponent>(handle) ?
+            std::optional(*data_->registry.try_get<PhysicsComponent>(handle)) : std::nullopt};
 }
 
 std::vector<std::string> World::ids() const {
@@ -109,6 +111,8 @@ Result<void> World::create(Entity entity) try {
     if (!valid_uuid(entity.id) || data_->lookup(entity.id) != entt::null) return std::unexpected("invalid or duplicate entity UUID: " + entity.id);
     if (!valid_transform(entity.transform)) return std::unexpected("invalid transform: " + entity.id);
     if (entity.camera && !valid_camera(*entity.camera)) return std::unexpected("invalid camera: " + entity.id);
+    if (entity.physics && (entity.parent || entity.transform.scale != Vec3{1, 1, 1}))
+        return std::unexpected("physics entities require a root and unit scale");
     const entt::entity parent = entity.parent ? data_->lookup(*entity.parent) : entt::null;
     if (entity.parent && parent == entt::null) return std::unexpected("missing parent: " + *entity.parent);
     auto entry = data_->entries.emplace(entity.id, entt::null).first;
@@ -117,6 +121,7 @@ Result<void> World::create(Entity entity) try {
         data_->registry.emplace<TransformComponent>(entry->second, entity.transform);
         data_->registry.emplace<Storage::Metadata>(entry->second,
             Storage::Metadata{std::move(entity.name), std::move(entity.asset), entity.camera});
+        if (entity.physics) data_->registry.emplace<PhysicsComponent>(entry->second, std::move(*entity.physics));
         data_->registry.emplace<Storage::Parent>(entry->second, Storage::Parent{parent, std::move(entity.parent)});
     } catch (...) {
         if (entry->second != entt::null) data_->registry.destroy(entry->second);
@@ -131,6 +136,7 @@ Result<void> World::create(Entity entity) try {
 Result<void> World::reparent(std::string_view id, std::optional<std::string> parent) {
     const auto handle = data_->lookup(id);
     if (handle == entt::null) return std::unexpected("entity does not exist");
+    if (parent && data_->registry.all_of<PhysicsComponent>(handle)) return std::unexpected("cannot parent a physics body");
     const entt::entity next = parent ? data_->lookup(*parent) : entt::null;
     if (parent && next == entt::null) return std::unexpected("parent does not exist");
     for (auto ancestor = next; ancestor != entt::null; ancestor = data_->registry.get<Storage::Parent>(ancestor).handle) {
@@ -144,6 +150,8 @@ Result<void> World::set_transform(std::string_view id, TransformComponent value)
     const auto entry = data_->entries.find(id);
     if (entry == data_->entries.end()) return std::unexpected("entity does not exist");
     if (!valid_transform(value)) return std::unexpected("invalid transform");
+    if (value.scale != Vec3{1, 1, 1} && data_->registry.all_of<PhysicsComponent>(entry->second))
+        return std::unexpected("physics entities require unit scale");
     data_->registry.get<TransformComponent>(entry->second) = value;
     return {};
 }

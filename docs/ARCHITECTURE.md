@@ -62,3 +62,7 @@ Both camera projections use the same world pose. Perspective uses vertical field
 ## Realistic Rendering
 
 Scene v1 optionally serializes environment, light sources, a camera-bound flashlight, per-camera physical exposure, and post-processing settings. The Vulkan adapter uses Filament's glTF material path, cmgen environment inputs, light components, shadow maps and view effects. CLI diagnostics report the evaluated light and view configuration, including camera exposure for frame operations. The material and direct-light debug views use the same scene assets. Legacy scene files, including the DESCENT workloads, retain their defaults when the new settings are omitted. See [ADR-003](adr/003-scene-rendering.md) and [ADR-004](adr/004-lighting-controls.md).
+
+## Physics foundation
+
+The optional Jolt adapter owns rigid bodies by stable entity UUID. Scene components live in EnTT. The physics adapter advances on the core fixed clock and supplies interpolated transforms to the Filament presentation path. Headless workloads and AABB diagnostics use `nk-physics`. See [ADR-005](adr/005-jolt-physics.md).

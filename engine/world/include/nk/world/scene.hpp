@@ -48,6 +48,7 @@ struct Scene {
     World world;
     std::filesystem::path root;
     std::optional<RenderingSettings> rendering{};
+    std::optional<Vec3> gravity{};
 };
 
 [[nodiscard]] bool safe_relative_path(std::string_view path) noexcept;

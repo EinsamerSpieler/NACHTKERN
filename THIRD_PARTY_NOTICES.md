@@ -17,3 +17,5 @@ NACHTKERN fetches some dependencies at build time; it does not vendor them into 
 The Filament `matc --license` output covers licenses reported by that tool; it is not represented as a complete SBOM for every object in the prebuilt SDK. The lock file's `notice_sources` records Filament's upstream notice locations. Before distributing compiled binaries or repackaging the SDK, re-check the exact SDK's bundled notices and each dynamically linked system library for that target. No third-party binaries or fetched dependency trees are committed here.
 
 Catch2, Jolt, miniaudio, Steam Audio, and Dear ImGui are roadmap candidates only; they are not current build inputs. Current reference geometry, textures, and scene data are generated in-repository; see [`examples/reference/PROVENANCE.md`](examples/reference/PROVENANCE.md).
+
+Jolt Physics v5.4.0 is an optional dependency distributed under the MIT license. See [the upstream notice](LICENSES/JoltPhysics.txt) and [the pinned source](docs/dependencies.lock.json).

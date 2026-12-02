@@ -2,6 +2,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <expected>
 #include <memory>
 #include <optional>
@@ -41,6 +42,24 @@ struct Camera {
     std::optional<Exposure> exposure{};
 };
 
+struct PhysicsComponent {
+    enum class Motion { fixed, dynamic, kinematic };
+    enum class Shape { box, sphere, capsule, mesh };
+    Motion motion{};
+    Shape shape{};
+    // Box half extents, sphere radius in X, capsule radius in X and cylinder half-height in Y.
+    Vec3 dimensions{0.5, 0.5, 0.5};
+    double mass{1};
+    double friction{0.2};
+    double restitution{};
+    double damping{0.05};
+    std::uint8_t layer{};
+    std::uint8_t mask{255};
+    bool continuous{};
+    bool allow_sleep{true};
+    std::vector<Vec3> triangles;
+};
+
 struct Entity {
     std::string id;
     std::string name;
@@ -48,6 +67,7 @@ struct Entity {
     std::optional<std::string> parent;
     std::optional<std::string> asset;
     std::optional<Camera> camera;
+    std::optional<PhysicsComponent> physics{};
 };
 
 [[nodiscard]] bool valid_uuid(std::string_view id) noexcept;
