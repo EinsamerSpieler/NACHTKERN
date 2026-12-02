@@ -41,7 +41,7 @@ void help() {
     std::cout << "       nk assets inspect <model>\n"
         "       nk scene assets <path> | nk scene lighting <path>\n"
         "       Graphics overrides: --debug-view lit|base-color|direct --flashlight on|off --light-time <seconds>\n"
-        "       nk scene play <path> --camera <uuid> [--fov <degrees>] [--smoke] [--controller physics|free] [--sensitivity <radians/pixel>] [--head-bob]\n"
+        "       nk scene play <path> --camera <uuid> [--fov <degrees>] [--smoke] [--controller physics|free] [--sensitivity <radians/pixel>] [--head-bob] [--interact-range <m>]\n"
         "       nk scene render <path> --camera <uuid> --output <png> [--width <pixels>] [--height <pixels>]\n"
         "       nk benchmark <path> --camera <uuid> [--warmup <frames>] [--frames <frames>] [--width <pixels>] [--height <pixels>]\n";
 #endif
@@ -117,6 +117,7 @@ int scene_graphics(Scene& scene, nk::render::SceneAction action, int argc, char*
             request.debug_view = value;
         else if (flag == "--controller" && action == SceneAction::play && (value == "physics" || value == "free"))
             request.physics_camera = value == "physics";
+        else if (flag == "--interact-range" && action == SceneAction::play && parse_number(value, request.interaction_range.emplace())) {}
         else if (flag == "--walk-speed" && action == SceneAction::play && parse_number(value, request.walk_speed.emplace())) {}
         else if (flag == "--sprint-speed" && action == SceneAction::play && parse_number(value, request.sprint_speed.emplace())) {}
         else if (flag == "--crouch-speed" && action == SceneAction::play && parse_number(value, request.crouch_speed.emplace())) {}

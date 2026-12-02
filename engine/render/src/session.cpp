@@ -4,6 +4,7 @@
 #include <nk/world/camera.hpp>
 #ifdef NK_PHYSICS
 #include <nk/physics/physics.hpp>
+#include <nk/interaction/interaction.hpp>
 #endif
 
 #include "asset_manager.hpp"
@@ -139,9 +140,10 @@ public:
     [[nodiscard]] bool open(bool debug_triangle = true, bool descent = false);
     [[nodiscard]] world::Result<std::vector<asset::AssetInfo>> attach(const world::Scene& scene, const SceneRequest& request, bool track = false);
     world::Result<void> update_transforms(const world::World& world) { return assets_->update_transforms(world); }
-    void update_lights(const world::CameraPose& pose, double seconds, bool flashlight);
+    void update_lights(const world::World& world, const world::CameraPose& pose, double seconds, bool flashlight);
     nlohmann::json lighting_info() const;
     void set_camera(const world::Camera& settings, const world::CameraPose& pose);
+    world::Result<void> set_interaction_prompt(SDL_Window* window, std::string_view prompt);
     [[nodiscard]] bool set_output(SDL_Window* window, Extent extent);
     [[nodiscard]] bool draw(filament::backend::PixelBufferDescriptor* readback = nullptr);
     [[nodiscard]] bool wait();
@@ -170,6 +172,7 @@ private:
         bool camera_bound{};
     };
     std::vector<ActiveLight> lights_;
+    std::string interaction_title_;
     world::RenderingSettings render_settings_;
     world::Exposure exposure_;
     bool flashlight_enabled_{};
@@ -459,16 +462,33 @@ double light_power(const world::SceneLight& light, double seconds) {
     return light.intensity * (0.625 + 0.375 * std::cos(2 * std::numbers::pi * light.pulse_hz * seconds));
 }
 
-void RenderSession::update_lights(const world::CameraPose& pose, double seconds, bool flashlight) {
+world::Result<void> RenderSession::set_interaction_prompt(SDL_Window* window, std::string_view prompt) {
+    if (prompt.size() > 96) return std::unexpected("interaction prompt is too long");
+    std::string title = prompt.empty() ? std::string("NACHTKERN — Workshop | E interact · G drop · Esc quit") :
+        std::string("NACHTKERN — ") + std::string(prompt) + " [E]";
+    if (title == interaction_title_) return {};
+    if (!SDL_SetWindowTitle(window, title.c_str())) return std::unexpected(SDL_GetError());
+    interaction_title_ = std::move(title);
+    return {};
+}
+
+void RenderSession::update_lights(const world::World& world, const world::CameraPose& pose, double seconds, bool flashlight) {
     auto& manager = engine_->getLightManager();
     for (const auto& light : lights_) {
         const auto instance = manager.getInstance(light.entity);
+        bool controlled = true;
+        if (light.settings.control_entity) {
+            const auto target = world.find(*light.settings.control_entity);
+            controlled = target && target->interactable && target->interactable->enabled;
+        }
         if (light.camera_bound) {
             manager.setPosition(instance, light_vector(pose.eye));
             manager.setDirection(instance, light_vector(pose.forward));
             if (flashlight != flashlight_enabled_)
                 manager.setShadowCaster(instance, flashlight && render_settings_.shadows && light.settings.shadows);
             manager.setIntensity(instance, flashlight ? static_cast<float>(light_power(light.settings, seconds)) : 0);
+        } else if (light.settings.control_entity) {
+            manager.setIntensity(instance, controlled ? static_cast<float>(light_power(light.settings, seconds)) : 0);
         } else if (light.settings.pulse_hz > 0) {
             manager.setIntensity(instance, static_cast<float>(light_power(light.settings, seconds)));
         }
@@ -808,6 +828,12 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
     report["camera"] = request.camera;
     if (interactive) {
         world::FirstPerson camera(pose);
+#ifdef NK_PHYSICS
+        std::vector<interaction::Event> interaction_events;
+        std::unique_ptr<interaction::System> interactions;
+        if (simulation) interactions = std::make_unique<interaction::System>(source, *simulation,
+            [&](const interaction::Event& event) { interaction_events.push_back(event); });
+#endif
         auto last_frame = std::chrono::steady_clock::now();
         const auto deadline = last_frame + 8s;
         Extent previous{};
@@ -816,6 +842,8 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
         bool probe_applied = false;
         bool probe_moved = false, probe_turned = false;
         bool flashlight = request.flashlight;
+        bool held_item = false;
+        std::uint64_t interaction_tick{};
         bool flashlight_probe = !has_flashlight;
         const auto start = last_frame;
         while (window.poll()) {
@@ -854,6 +882,34 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 probe_turned = probe_turned || (input.mouse_x != 0 && pose.forward != before.forward);
                 probe_applied = probe_moved && probe_turned;
             }
+#ifdef NK_PHYSICS
+            if (interactions && request.physics_camera) {
+                auto focus = interactions->focus(pose, request.interaction_range.value_or(2.5));
+                if (!focus) return std::unexpected(focus.error());
+                const std::string contextual_prompt = focus->target ?
+                    focus->prompt + (focus->locked ? " (locked)" : "") : std::string{};
+                auto focused_title = session.set_interaction_prompt(window.native_window(), contextual_prompt);
+                if (!focused_title) return std::unexpected(focused_title.error());
+                if (input.interact) {
+                    auto result = interactions->interact(pose, request.interaction_range.value_or(2.5));
+                    if (!result) return std::unexpected(result.error());
+                    held_item = interactions->held().has_value();
+                    auto prompt = session.set_interaction_prompt(window.native_window(), result->target ? result->prompt : std::string_view{});
+                    if (!prompt) return std::unexpected(prompt.error());
+                    if (!result->changed && !held_item) {
+                        auto held = interactions->pickup(pose, request.interaction_range.value_or(2.5));
+                        held_item = held.has_value();
+                    }
+                }
+                if (input.drop) {
+                    auto result = interactions->drop();
+                    if (result) held_item = false;
+                }
+                auto result = interactions->update(1.0/60, ++interaction_tick, pose);
+                if (!result) return std::unexpected(result.error());
+                held_item = interactions->held().has_value();
+            }
+#endif
             Extent extent{};
             if (!window.pixel_extent(extent)) return std::unexpected("window pixel query failed");
             if (extent.width == 0 || extent.height == 0) {
@@ -869,7 +925,7 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 if (probe_requested) flashlight_probe = true;
             }
             session.set_camera(settings, pose);
-            session.update_lights(pose, request.light_time + std::chrono::duration<double>(now - start).count(), flashlight);
+            session.update_lights(source.world, pose, request.light_time + std::chrono::duration<double>(now - start).count(), flashlight);
             if (!session.draw()) {
                 std::this_thread::sleep_for(1ms);
                 continue;
@@ -899,7 +955,7 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
 
     if (!session.set_output(nullptr, requested)) return std::unexpected("could not create offscreen output");
     session.set_camera(settings, pose);
-    session.update_lights(pose, request.light_time, request.flashlight);
+    session.update_lights(source.world, pose, request.light_time, request.flashlight);
     report["rendering"] = session.lighting_info();
     report["width"] = requested.width;
     report["height"] = requested.height;

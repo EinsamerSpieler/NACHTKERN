@@ -23,6 +23,7 @@ struct SceneLight {
     double outer_degrees{24};
     double pulse_hz{};
     bool shadows{};
+    std::optional<std::string> control_entity;
 };
 
 struct RenderingSettings {

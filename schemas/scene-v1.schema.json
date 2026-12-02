@@ -37,6 +37,18 @@
   "$defs": {
     "physicsVector": {"type": "array", "minItems": 3, "maxItems": 3,
       "items": {"type": "number", "minimum": -100000, "maximum": 100000}},
+    "interactable": {"type": "object", "required": ["kind"], "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["generic", "door", "switch"]},
+        "prompt": {"type": "string", "minLength": 1, "maxLength": 96},
+        "target": {"type": "string", "pattern": "^[0-9a-f-]{36}$"},
+        "travel": {"type": "number", "minimum": 0.1, "maximum": 10},
+        "locked": {"type": "boolean"}, "enabled": {"type": "boolean"}
+      },
+      "if": {"properties": {"kind": {"const": "switch"}}},
+      "then": {"required": ["target"]},
+      "else": {"properties": {"target": false}}
+    },
     "physics": {
       "type": "object", "additionalProperties": false, "required": ["motion", "shape"],
       "properties": {
@@ -51,6 +63,7 @@
         "layer": {"type": "integer", "minimum": 0, "maximum": 7},
         "mask": {"type": "integer", "minimum": 0, "maximum": 255},
         "continuous": {"type": "boolean"},
+        "sensor": {"type": "boolean"},
         "sleep": {"type": "boolean"},
         "triangles": {"type": "array", "minItems": 3, "maxItems": 300000,
           "items": {"$ref": "#/$defs/physicsVector"}}
@@ -70,6 +83,7 @@
       "type": "object", "additionalProperties": false,
       "properties": {
         "name": {"type": "string", "minLength": 1, "maxLength": 128},
+        "control_entity": {"$ref": "#/$defs/uuid"},
         "type": {"enum": ["directional", "point", "spot"]},
         "color": {"allOf": [{"$ref": "#/$defs/vec3"}, {"items": {"minimum": 0, "maximum": 1}}]},
         "position": {"$ref": "#/$defs/vec3"},
@@ -91,6 +105,10 @@
         "name": {"type": "string", "maxLength": 256},
         "parent": {"$ref": "#/$defs/uuid"},
         "physics": {"$ref": "#/$defs/physics"},
+        "interactable": {"$ref": "#/$defs/interactable"},
+        "trigger": {"type": "object", "required": ["events"], "additionalProperties": false,
+          "properties": {"events": {"type": "array", "maxItems": 3,
+            "items": {"type": "string", "minLength": 1, "maxLength": 96}}}},
         "asset": {"type": "string", "minLength": 1, "maxLength": 1024, "pattern": "\\.(gltf|glb)$"},
         "transform": {
           "type": "object",

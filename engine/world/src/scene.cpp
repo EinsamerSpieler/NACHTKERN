@@ -69,7 +69,7 @@ const char* light_type(SceneLight::Type type) {
 
 SceneLight parse_light(const Json& value, bool flashlight) {
     fields(value, {"name", "type", "color", "position", "direction", "intensity", "range",
-        "inner_degrees", "outer_degrees", "shadows", "pulse_hz"});
+        "inner_degrees", "outer_degrees", "shadows", "pulse_hz", "control_entity"});
     SceneLight light;
     light.name = value.value("name", std::string(flashlight ? "Flashlight" : ""));
     if (light.name.empty() || light.name.size() > 128) throw std::runtime_error("invalid light name");
@@ -94,6 +94,11 @@ SceneLight parse_light(const Json& value, bool flashlight) {
     light.inner_degrees = bounded(value, "inner_degrees", light.inner_degrees, 0, light.outer_degrees);
     light.pulse_hz = bounded(value, "pulse_hz", 0, 0, 20);
     light.shadows = value.value("shadows", flashlight);
+    if (value.contains("control_entity")) {
+        if (flashlight) throw std::runtime_error("flashlight cannot be entity-controlled");
+        light.control_entity = value.at("control_entity").get<std::string>();
+        if (!valid_uuid(*light.control_entity)) throw std::runtime_error("invalid light control entity UUID");
+    }
     return light;
 }
 
@@ -105,6 +110,7 @@ Json encode_light(const SceneLight& light, bool flashlight) {
         result["position"] = light.position;
         result["direction"] = light.direction;
     }
+    if (light.control_entity) result["control_entity"] = *light.control_entity;
     return result;
 }
 
@@ -113,7 +119,7 @@ constexpr std::array shapes{"box", "sphere", "capsule", "mesh"};
 
 PhysicsComponent parse_physics(const Json& data) {
     fields(data, {"motion", "shape", "dimensions", "mass", "friction", "restitution", "damping",
-        "layer", "mask", "continuous", "sleep", "triangles"});
+        "layer", "mask", "continuous", "sleep", "sensor", "triangles"});
     PhysicsComponent body;
     const auto motion = std::ranges::find(motions, data.at("motion").get<std::string>());
     const auto shape = std::ranges::find(shapes, data.at("shape").get<std::string>());
@@ -138,6 +144,7 @@ PhysicsComponent parse_physics(const Json& data) {
     body.mask = integer("mask", 255, 255);
     body.continuous = data.value("continuous", false);
     body.allow_sleep = data.value("sleep", true);
+    body.sensor = data.value("sensor", false);
     if (body.shape == PhysicsComponent::Shape::mesh) {
         if (body.motion != PhysicsComponent::Motion::fixed) throw std::runtime_error("mesh collider must be static");
         const auto& triangles = data.at("triangles");
@@ -156,7 +163,7 @@ PhysicsComponent parse_physics(const Json& data) {
 }
 
 Entity parse_entity(const Json& value) {
-    fields(value, {"id", "name", "transform", "parent", "asset", "camera", "physics"});
+    fields(value, {"id", "name", "transform", "parent", "asset", "camera", "physics", "interactable", "trigger"});
     Entity entity;
     entity.id = value.at("id").get<std::string>();
     entity.name = value.at("name").get<std::string>();
@@ -195,6 +202,41 @@ Entity parse_entity(const Json& value) {
         if (entity.parent || entity.transform.scale != Vec3{1, 1, 1})
             throw std::runtime_error("physics entities require a root and unit scale");
         entity.physics = parse_physics(value.at("physics"));
+    }
+    if (value.contains("interactable")) {
+        const auto& data = value.at("interactable");
+        fields(data, {"kind", "prompt", "target", "travel", "locked", "enabled"});
+        const auto kind = data.at("kind").get<std::string>();
+        if (kind != "generic" && kind != "door" && kind != "switch")
+            throw std::runtime_error("invalid interactable kind");
+        InteractableComponent item;
+        item.kind = kind == "door" ? InteractableComponent::Kind::door :
+            kind == "switch" ? InteractableComponent::Kind::switch_control : InteractableComponent::Kind::generic;
+        item.prompt = data.value("prompt", std::string("Interact"));
+        if (data.contains("target")) item.target = data.at("target").get<std::string>();
+        item.travel = bounded(data, "travel", 1.2, 0.1, 10);
+        item.locked = data.value("locked", false);
+        item.enabled = data.value("enabled", true);
+        if (item.prompt.empty() || item.prompt.size() > 96 ||
+            (item.kind == InteractableComponent::Kind::door && (!entity.physics ||
+                entity.physics->motion != PhysicsComponent::Motion::kinematic)) ||
+            ((item.kind == InteractableComponent::Kind::switch_control) != item.target.has_value()))
+            throw std::runtime_error("invalid interactable configuration");
+        entity.interactable = std::move(item);
+    }
+    if (value.contains("trigger")) {
+        const auto& data = value.at("trigger");
+        fields(data, {"events"});
+        if (!entity.physics || entity.physics->motion != PhysicsComponent::Motion::fixed ||
+            entity.physics->shape == PhysicsComponent::Shape::mesh)
+            throw std::runtime_error("trigger requires static primitive collider");
+        TriggerComponent trigger;
+        trigger.events = data.at("events").get<std::vector<std::string>>();
+        if (trigger.events.size() > 3) throw std::runtime_error("too many trigger events");
+        for (const auto& event : trigger.events)
+            if (event.empty() || event.size() > 96) throw std::runtime_error("invalid trigger event");
+        entity.trigger = std::move(trigger);
+        entity.physics->sensor = true;
     }
     return entity;
 }
@@ -292,6 +334,17 @@ Result<Scene> decode(const Json& value, fs::path root) {
         if (auto result = scene.world.reparent(id, parent); !result) return std::unexpected(id + ": " + result.error());
     }
     for (const auto& id : scene.world.ids()) {
+        const auto entity = scene.world.find(id);
+        if (entity && entity->interactable && entity->interactable->target &&
+            (!scene.world.find(*entity->interactable->target) ||
+             !scene.world.find(*entity->interactable->target)->interactable))
+            return std::unexpected(id + ": missing interactable target " + *entity->interactable->target);
+    }
+    if (scene.rendering && scene.rendering->lights)
+        for (const auto& light : *scene.rendering->lights)
+            if (light.control_entity && !scene.world.find(*light.control_entity))
+                return std::unexpected("missing light control entity " + *light.control_entity);
+    for (const auto& id : scene.world.ids()) {
         if (auto matrix = scene.world.world_matrix(id); !matrix) return std::unexpected(id + ": " + matrix.error());
     }
     return scene;
@@ -320,9 +373,18 @@ Json encode(const Scene& scene) {
                 {"shape", shapes.at(static_cast<unsigned>(body->shape))}, {"dimensions", body->dimensions},
                 {"mass", body->mass}, {"friction", body->friction}, {"restitution", body->restitution},
                 {"damping", body->damping}, {"layer", body->layer}, {"mask", body->mask},
-                {"continuous", body->continuous}, {"sleep", body->allow_sleep}};
+                {"continuous", body->continuous}, {"sleep", body->allow_sleep}, {"sensor", body->sensor}};
             if (!body->triangles.empty()) out["triangles"] = body->triangles;
         }
+        if (entity.interactable) {
+            const auto& item = *entity.interactable;
+            const char* kind = item.kind == InteractableComponent::Kind::door ? "door" :
+                item.kind == InteractableComponent::Kind::switch_control ? "switch" : "generic";
+            value["interactable"] = {{"kind", kind}, {"prompt", item.prompt}, {"travel", item.travel},
+                {"locked", item.locked}, {"enabled", item.enabled}};
+            if (item.target) value["interactable"]["target"] = *item.target;
+        }
+        if (entity.trigger) value["trigger"] = {{"events", entity.trigger->events}};
         entities.push_back(std::move(value));
     }
     Json result{{"schema_version", 1}, {"entities", std::move(entities)}};

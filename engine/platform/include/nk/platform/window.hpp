@@ -21,7 +21,7 @@ struct FirstPersonInput {
     double mouse_x{};
     double mouse_y{};
     bool flashlight_toggle{};
-    bool jump{}, sprint{}, crouch{};
+    bool jump{}, sprint{}, crouch{}, interact{}, drop{};
 };
 
 class Window final {
@@ -49,7 +49,7 @@ private:
     double mouse_x_{};
     double mouse_y_{};
     bool flashlight_toggle_{};
-    bool jump_{};
+    bool jump_{}, interact_{}, drop_{};
 };
 
 }

@@ -41,7 +41,8 @@
         "intensity": 26000,
         "range": 5.7,
         "shadows": true,
-        "pulse_hz": 0.5
+        "pulse_hz": 0.5,
+        "control_entity": "15150000-0000-4000-8000-000000000003"
       },
       {
         "name": "Ceiling work light",
@@ -1286,6 +1287,10 @@
         ],
         "friction": 0.6,
         "continuous": true
+      },
+      "interactable": {
+        "kind": "generic",
+        "prompt": "Pick up Push crate A"
       }
     },
     {
@@ -1343,6 +1348,10 @@
         ],
         "friction": 0.6,
         "continuous": true
+      },
+      "interactable": {
+        "kind": "generic",
+        "prompt": "Pick up Push crate B"
       }
     },
     {
@@ -1423,6 +1432,394 @@
           13,
           0.32,
           0.2
+        ]
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-00000000001e",
+      "name": "Divider west",
+      "transform": {
+        "position": [
+          -4.6,
+          1.5,
+          0
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.09,
+          1.5,
+          3.9
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-00000000001f",
+      "name": "Divider west model",
+      "asset": "models/concrete.gltf",
+      "parent": "14140000-0000-4000-8000-00000000001e",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.18,
+          3,
+          7.8
+        ]
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000020",
+      "name": "Divider east north",
+      "transform": {
+        "position": [
+          4.6,
+          1.5,
+          -2.5
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.09,
+          1.5,
+          1.4
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000021",
+      "name": "Divider east north model",
+      "asset": "models/concrete.gltf",
+      "parent": "14140000-0000-4000-8000-000000000020",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.18,
+          3,
+          2.8
+        ]
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000022",
+      "name": "Divider east south",
+      "transform": {
+        "position": [
+          4.6,
+          1.5,
+          2.5
+        ],
+        "rotation": [
+          0.0,
+          0,
+          0,
+          1.0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.09,
+          1.5,
+          1.4
+        ],
+        "friction": 0.6,
+        "continuous": false
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000023",
+      "name": "Divider east south model",
+      "asset": "models/concrete.gltf",
+      "parent": "14140000-0000-4000-8000-000000000022",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.18,
+          3,
+          2.8
+        ]
+      }
+    },
+    {
+      "id": "15150000-0000-4000-8000-000000000001",
+      "name": "East inter-room sliding door",
+      "transform": {
+        "position": [
+          4.6,
+          1.2,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "kinematic",
+        "shape": "box",
+        "dimensions": [
+          0.12,
+          1.2,
+          1.1
+        ]
+      },
+      "interactable": {
+        "kind": "door",
+        "prompt": "Open inter-room door",
+        "travel": 0.8
+      }
+    },
+    {
+      "id": "15150000-0000-4000-8000-000000000004",
+      "name": "Inter-room door visual",
+      "parent": "15150000-0000-4000-8000-000000000001",
+      "asset": "models/steel.gltf",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.24,
+          2.4,
+          2.2
+        ]
+      }
+    },
+    {
+      "id": "14140000-0000-4000-8000-000000000024",
+      "name": "Service light lever",
+      "transform": {
+        "position": [
+          3.8,
+          1.1,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.18,
+          0.42,
+          0.16
+        ]
+      },
+      "interactable": {
+        "kind": "switch",
+        "prompt": "Toggle service light",
+        "target": "15150000-0000-4000-8000-000000000003"
+      }
+    },
+    {
+      "id": "15150000-0000-4000-8000-000000000005",
+      "name": "Service lever visual",
+      "parent": "14140000-0000-4000-8000-000000000024",
+      "asset": "models/amber.gltf",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.3,
+          0.7,
+          0.3
+        ]
+      }
+    },
+    {
+      "id": "15150000-0000-4000-8000-000000000003",
+      "name": "Amber service lamp control",
+      "transform": {
+        "position": [
+          -3.75,
+          1.2,
+          -0.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          0.22,
+          0.3,
+          0.18
+        ]
+      },
+      "interactable": {
+        "kind": "generic",
+        "prompt": "Service lamp: on",
+        "enabled": true
+      }
+    },
+    {
+      "id": "15150000-0000-4000-8000-000000000006",
+      "name": "Service lamp control visual",
+      "parent": "15150000-0000-4000-8000-000000000003",
+      "asset": "models/beacon.gltf",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.3,
+          0.3,
+          0.3
+        ]
+      }
+    },
+    {
+      "id": "15150000-0000-4000-8000-000000000002",
+      "name": "Workshop entry trigger",
+      "transform": {
+        "position": [
+          0,
+          0.5,
+          4.2
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "physics": {
+        "motion": "static",
+        "shape": "box",
+        "dimensions": [
+          3,
+          0.5,
+          0.25
+        ]
+      },
+      "trigger": {
+        "events": [
+          "entered_workshop",
+          "left_workshop"
         ]
       }
     }

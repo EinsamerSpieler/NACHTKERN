@@ -89,6 +89,22 @@ bash tools/run-workshop.sh
 
 The script launches the first-person scene using the Release graphics build. Use WASD and the mouse; F toggles the flashlight, and Escape exits. Override the executable with `NK_BINARY=/path/to/nk`.
 
+### Interaction workshop (NK-015)
+
+```sh
+cmake --preset linux-gpu-debug -DNK_PHYSICS=ON
+cmake --build --preset linux-gpu-debug
+bash tools/run-interaction.sh
+```
+
+Look at the switch or secured door and press E. The title bar shows the focused prompt and lock state. G drops a carried dynamic object. The service lever toggles its controlled light; doors check collision overlap during their kinematic motion. Triggers emit ordered Enter/Stay/Exit events. Run `build/gpu-debug/nk-interaction replay examples/pbr/workshop-physics.json examples/pbr/workshop-interaction-replay.csv 2.5` for a headless fixed-pose replay. Carried bodies check destination overlap but follow the camera by position updates rather than a Jolt constraint, so their momentum is not simulated and abrupt movement may tunnel.
+
+Actual Vulkan captures from the CachyOS/RADV test host:
+
+![Workshop interaction scene at 1920 × 1080](docs/evidence/v020/workshop-interaction-1920x1080.png)
+
+![Workshop interaction scene at 2560 × 1440](docs/evidence/v020/workshop-interaction-2560x1440.png)
+
 Set lights, exposure, presets, or post-processing in the scene JSON, or apply a JSON Patch using `nk scene edit` before rendering. The `--debug-view` option selects `lit`, `base-color`, or `direct`. Use `--light-time` to capture a deterministic phase of pulsing lights. The [lighting settings and limits](docs/adr/004-lighting-controls.md) describe units and supported modes.
 
 ## DESCENT rendering benchmark

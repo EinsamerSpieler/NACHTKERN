@@ -10,6 +10,9 @@
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Collision/CollideShape.h>
+#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
+#include <Jolt/Physics/Body/BodyFilter.h>
 #include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
@@ -314,6 +317,7 @@ Result<void> PhysicsWorld::add(std::string id, const BodySettings& s, std::span<
         s.motion == Motion::dynamic ? JPH::EMotionType::Dynamic : JPH::EMotionType::Kinematic;
     JPH::BodyCreationSettings settings(shape.Get().GetPtr(), vector(s.pose.position), rotation(s.pose.rotation),
         motion, encode(s));
+    settings.mIsSensor = s.sensor;
     settings.mFriction = static_cast<float>(s.friction);
     settings.mRestitution = static_cast<float>(s.restitution);
     settings.mLinearDamping = settings.mAngularDamping = static_cast<float>(s.damping);
@@ -331,6 +335,7 @@ Result<void> PhysicsWorld::add(std::string id, const BodySettings& s, std::span<
         return std::unexpected("body capacity exhausted");
     }
     entry->second.handle = handle;
+
     return {};
 } catch (const std::exception& e) { return std::unexpected(e.what()); }
 
@@ -407,12 +412,40 @@ Result<bool> PhysicsWorld::active(std::string_view id) const {
     if (it == impl_->bodies.end()) return std::unexpected("unknown body");
     return impl_->interface().IsActive(it->second.handle);
 }
+Result<void> PhysicsWorld::set_position(std::string_view id, Vec3 position) {
+    const auto it = impl_->bodies.find(id);
+    if (it == impl_->bodies.end() || it->second.motion == Motion::fixed || !finite(position))
+        return std::unexpected("invalid pose target");
+    const auto current = impl_->interface().GetRotation(it->second.handle);
+    impl_->interface().SetPositionAndRotation(it->second.handle, vector(position), current, JPH::EActivation::Activate);
+    it->second.previous = impl_->read(it->second.handle);
+    return {};
+}
 Result<void> PhysicsWorld::move_kinematic(std::string_view id, const TransformComponent& target) {
     const auto it = impl_->bodies.find(id);
     if (it == impl_->bodies.end() || it->second.motion != Motion::kinematic || !good_pose(target))
         return std::unexpected("invalid kinematic target");
     impl_->interface().MoveKinematic(it->second.handle, vector(target.position), rotation(target.rotation), tick);
     return {};
+}
+Result<bool> PhysicsWorld::can_move_body(std::string_view id, const TransformComponent& target) const {
+    const auto it = impl_->bodies.find(id);
+    if (it == impl_->bodies.end() || it->second.motion == Motion::fixed || !good_pose(target))
+        return std::unexpected("invalid moving-body collision query");
+    JPH::RefConst<JPH::Shape> shape;
+    {
+        const JPH::BodyLockRead lock(impl_->system.GetBodyLockInterface(), it->second.handle);
+        if (!lock.Succeeded()) return std::unexpected("could not lock moving body");
+        const auto& body = lock.GetBody();
+        shape = body.GetShape();
+    }
+    const auto transform = JPH::RMat44::sRotationTranslation(rotation(target.rotation), vector(target.position));
+    JPH::CollideShapeSettings settings;
+    JPH::AnyHitCollisionCollector<JPH::CollideShapeCollector> collector;
+    const JPH::IgnoreSingleBodyFilter ignore(it->second.handle);
+    impl_->system.GetNarrowPhaseQuery().CollideShape(shape, JPH::Vec3::sOne(), transform,
+        settings, vector(target.position), collector, {}, {}, ignore);
+    return !collector.HadHit();
 }
 Result<std::optional<RayHit>> PhysicsWorld::raycast(Vec3 origin, Vec3 displacement, std::uint8_t mask) const {
     if (!finite(origin) || !finite(displacement) || displacement == Vec3{})

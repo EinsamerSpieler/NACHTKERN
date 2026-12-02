@@ -22,6 +22,7 @@ struct SceneRequest {
     bool descent{};
     bool physics_camera{};
     bool head_bob{};
+    std::optional<double> interaction_range;
     std::optional<double> sensitivity, walk_speed, sprint_speed, crouch_speed, max_slope;
     bool flashlight{};
     double light_time{};

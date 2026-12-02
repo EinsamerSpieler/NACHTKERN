@@ -57,7 +57,22 @@ struct PhysicsComponent {
     std::uint8_t mask{255};
     bool continuous{};
     bool allow_sleep{true};
+    bool sensor{};
     std::vector<Vec3> triangles;
+};
+
+struct InteractableComponent {
+    enum class Kind { generic, door, switch_control };
+    Kind kind{Kind::generic};
+    std::string prompt{"Interact"};
+    std::optional<std::string> target;
+    double travel{1.2};
+    bool locked{};
+    bool enabled{true};
+};
+
+struct TriggerComponent {
+    std::vector<std::string> events;
 };
 
 struct Entity {
@@ -68,6 +83,8 @@ struct Entity {
     std::optional<std::string> asset;
     std::optional<Camera> camera;
     std::optional<PhysicsComponent> physics{};
+    std::optional<InteractableComponent> interactable{};
+    std::optional<TriggerComponent> trigger{};
 };
 
 [[nodiscard]] bool valid_uuid(std::string_view id) noexcept;
@@ -87,6 +104,8 @@ public:
     [[nodiscard]] Result<void> create(Entity entity);
     [[nodiscard]] Result<void> erase(std::string_view id);
     [[nodiscard]] Result<void> reparent(std::string_view id, std::optional<std::string> parent);
+    [[nodiscard]] Result<void> set_trigger(std::string_view id, TriggerComponent);
+    [[nodiscard]] Result<void> set_interactable(std::string_view id, InteractableComponent);
     [[nodiscard]] Result<void> set_transform(std::string_view id, TransformComponent value);
     [[nodiscard]] std::optional<Entity> find(std::string_view id) const;
     [[nodiscard]] std::vector<std::string> ids() const;

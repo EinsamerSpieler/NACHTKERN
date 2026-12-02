@@ -17,6 +17,7 @@ engine/world/      # ECS, transforms, scene, prefabs, stable entity IDs
 engine/asset/      # import, metadata, handles, cache, validation
 engine/render/     # Filament integration, camera, lights, materials
 engine/physics/    # Jolt adapter, collisions, character, queries
+engine/interaction/# stable-ID interaction queries, doors, switches, carrying and trigger events
 engine/audio/      # mixer, HRTF, occlusion, acoustics
 engine/gameplay/   # gameplay API, input actions, interaction, save
 editor/            # separate authoring target
@@ -30,6 +31,9 @@ schemas/           # versioned JSON schemas
  artifacts/        # local ignored test evidence
 ```
 Runtime depends on core/platform/world/asset and chosen subsystem adapters; editor and CLI reuse same operations (not GUI automation); gameplay references stable IDs and handles, no renderer/physics internals. Keep dependency direction acyclic. Use C++ source modules compiled into game executable for v1 (C++ ABI plugin portability deferred); data-driven triggers/state machines for content. Public API versioned at 1.0; no binary ABI promise.
+
+## Interaction system (NK-015)
+Interactables and triggers are version-1 scene components keyed by persistent entity UUIDs. The interaction adapter casts from the active camera through Jolt and accepts only the closest collider, so intervening fixed or dynamic geometry occludes targets. Switch targets resolve after scene decode and may toggle a target entity's enabled state or a door's lock. Controlled scene lights reference a UUID through `control_entity`. Kinematic doors test the destination shape against the physics world before each short move and emit a blocked event when overlap would occur. Held dynamic props also test each requested destination against world geometry. Static primitive sensor colliders define triggers; first-person overlap emits Enter/Stay/Exit events. Replay rows are fixed camera poses plus one action per simulation tick; identical input and build are expected to produce identical ordered event rows on the same host. The window title shows the focused prompt and lock state. Carried props are moved to a camera-follow pose rather than connected by a Jolt joint, so acceleration and momentum are not simulated and abrupt camera movement can tunnel.
 
 ## Core contracts
 - Right-handed, meters, +Y up, camera local -Z forward, quaternion rotations, seconds, linear RGB internally; conversions explicit at physics/audio/renderer boundaries. glTF uses compatible basis; confirm per importer. Fixed simulation step 60 Hz with bounded catch-up; render interpolation; deterministic replay within defined build/platform constraints, not guaranteed cross-platform bitwise physics.

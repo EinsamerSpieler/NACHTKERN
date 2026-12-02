@@ -97,7 +97,11 @@ std::optional<Entity> World::find(std::string_view id) const {
     return Entity{std::string(id), meta.name, data_->registry.get<TransformComponent>(handle),
         data_->registry.get<Storage::Parent>(handle).id, meta.asset, meta.camera,
         data_->registry.try_get<PhysicsComponent>(handle) ?
-            std::optional(*data_->registry.try_get<PhysicsComponent>(handle)) : std::nullopt};
+            std::optional(*data_->registry.try_get<PhysicsComponent>(handle)) : std::nullopt,
+        data_->registry.try_get<InteractableComponent>(handle) ?
+            std::optional(*data_->registry.try_get<InteractableComponent>(handle)) : std::nullopt,
+        data_->registry.try_get<TriggerComponent>(handle) ?
+            std::optional(*data_->registry.try_get<TriggerComponent>(handle)) : std::nullopt};
 }
 
 std::vector<std::string> World::ids() const {
@@ -111,6 +115,21 @@ Result<void> World::create(Entity entity) try {
     if (!valid_uuid(entity.id) || data_->lookup(entity.id) != entt::null) return std::unexpected("invalid or duplicate entity UUID: " + entity.id);
     if (!valid_transform(entity.transform)) return std::unexpected("invalid transform: " + entity.id);
     if (entity.camera && !valid_camera(*entity.camera)) return std::unexpected("invalid camera: " + entity.id);
+    if (entity.interactable && (entity.interactable->prompt.empty() || entity.interactable->prompt.size() > 96 ||
+        static_cast<unsigned>(entity.interactable->kind) > static_cast<unsigned>(InteractableComponent::Kind::switch_control) ||
+        !std::isfinite(entity.interactable->travel) || entity.interactable->travel < 0.1 || entity.interactable->travel > 10 ||
+        ((entity.interactable->kind == InteractableComponent::Kind::switch_control) != entity.interactable->target.has_value()) ||
+        (entity.interactable->kind == InteractableComponent::Kind::door && (!entity.physics ||
+            entity.physics->motion != PhysicsComponent::Motion::kinematic))))
+        return std::unexpected("invalid interactable component: " + entity.id);
+    if (entity.trigger && (!entity.physics || !entity.physics->sensor ||
+        entity.physics->motion != PhysicsComponent::Motion::fixed ||
+        entity.physics->shape == PhysicsComponent::Shape::mesh || entity.trigger->events.size() > 3 ||
+        std::ranges::any_of(entity.trigger->events,
+            [](const auto& event) { return event.empty() || event.size() > 96; })))
+        return std::unexpected("trigger requires a sensor collider: " + entity.id);
+    if (entity.interactable && entity.interactable->target && !valid_uuid(*entity.interactable->target))
+        return std::unexpected("invalid interactable target UUID: " + entity.id);
     if (entity.physics && (entity.parent || entity.transform.scale != Vec3{1, 1, 1}))
         return std::unexpected("physics entities require a root and unit scale");
     const entt::entity parent = entity.parent ? data_->lookup(*entity.parent) : entt::null;
@@ -122,6 +141,8 @@ Result<void> World::create(Entity entity) try {
         data_->registry.emplace<Storage::Metadata>(entry->second,
             Storage::Metadata{std::move(entity.name), std::move(entity.asset), entity.camera});
         if (entity.physics) data_->registry.emplace<PhysicsComponent>(entry->second, std::move(*entity.physics));
+        if (entity.interactable) data_->registry.emplace<InteractableComponent>(entry->second, std::move(*entity.interactable));
+        if (entity.trigger) data_->registry.emplace<TriggerComponent>(entry->second, std::move(*entity.trigger));
         data_->registry.emplace<Storage::Parent>(entry->second, Storage::Parent{parent, std::move(entity.parent)});
     } catch (...) {
         if (entry->second != entt::null) data_->registry.destroy(entry->second);
@@ -143,6 +164,36 @@ Result<void> World::reparent(std::string_view id, std::optional<std::string> par
         if (ancestor == handle) return std::unexpected("parent cycle");
     }
     data_->registry.get<Storage::Parent>(handle) = {next, std::move(parent)};
+    return {};
+}
+
+Result<void> World::set_trigger(std::string_view id, TriggerComponent trigger) {
+    const auto entry = data_->entries.find(id);
+    if (entry == data_->entries.end()) return std::unexpected("entity does not exist");
+    if (trigger.events.size() > 3 || std::ranges::any_of(trigger.events,
+        [](const auto& event) { return event.empty() || event.size() > 96; }) ||
+        !data_->registry.all_of<PhysicsComponent>(entry->second) ||
+        !data_->registry.get<PhysicsComponent>(entry->second).sensor ||
+        data_->registry.get<PhysicsComponent>(entry->second).motion != PhysicsComponent::Motion::fixed ||
+        data_->registry.get<PhysicsComponent>(entry->second).shape == PhysicsComponent::Shape::mesh)
+        return std::unexpected("invalid trigger component");
+    data_->registry.emplace_or_replace<TriggerComponent>(entry->second, std::move(trigger));
+    return {};
+}
+
+Result<void> World::set_interactable(std::string_view id, InteractableComponent item) {
+    const auto entry = data_->entries.find(id);
+    if (entry == data_->entries.end()) return std::unexpected("entity does not exist");
+    if (item.prompt.empty() || item.prompt.size() > 96 ||
+        static_cast<unsigned>(item.kind) > static_cast<unsigned>(InteractableComponent::Kind::switch_control) ||
+        !std::isfinite(item.travel) || item.travel < 0.1 || item.travel > 10 ||
+        ((item.kind == InteractableComponent::Kind::switch_control) != item.target.has_value()) ||
+        (item.target && !valid_uuid(*item.target)) ||
+        (item.kind == InteractableComponent::Kind::door &&
+            (!data_->registry.all_of<PhysicsComponent>(entry->second) ||
+             data_->registry.get<PhysicsComponent>(entry->second).motion != PhysicsComponent::Motion::kinematic)))
+        return std::unexpected("invalid interactable component");
+    data_->registry.emplace_or_replace<InteractableComponent>(entry->second, std::move(item));
     return {};
 }
 
