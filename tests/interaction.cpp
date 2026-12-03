@@ -56,6 +56,7 @@ int main(int argc, char** argv) {
     door.interactable->prompt = "Open secured door";
     door.interactable->locked = true;
     door.interactable->travel = 0.1;
+    door.interactable->lift = 2.42;
     require(scene.world.create(door).has_value(), "create locked door");
     physics::BodySettings door_body;
     static_cast<world::PhysicsComponent&>(door_body) = *door.physics;
@@ -116,6 +117,11 @@ int main(int argc, char** argv) {
         scene.world.find(door.id)->transform.position[1] < 0.8, "collision blocks the kinematic door");
     require(std::any_of(events.begin(), events.end(), [](const auto& event) { return event.type == interaction::EventType::blocked; }),
         "blocked door emits a repeatable event");
+    require(scene.world.erase(overhead.id).has_value() && (*bodies)->erase(overhead.id).has_value(),
+        "remove gate obstruction");
+    for (unsigned i = 0; i < 12; ++i) require(system.update(1.0/60, i+13).has_value(), "resumed gate tick");
+    require(std::abs(scene.world.find(door.id)->transform.position[1] - door.interactable->lift) < 0.001,
+        "an unobstructed door reaches its configured lift");
     auto crate = make_entity("15150000-0000-4000-8000-000000000014", "carry crate",
         {0,0,-2}, world::PhysicsComponent::Motion::dynamic, world::PhysicsComponent::Shape::box, {0.2,0.2,0.2});
     crate.interactable = world::InteractableComponent{};
@@ -127,7 +133,7 @@ int main(int argc, char** argv) {
     require((*bodies)->add(crate.id,crate_body).has_value(), "add carryable body");
     auto pickup = system.interact(view,3);
     require(pickup && pickup->changed && system.held() == crate.id, "E picks up dynamic rigid body");
-    auto carry_tick = system.update(1.0/60,13,view);
+    auto carry_tick = system.update(1.0/60,25,view);
     if (!carry_tick) std::cerr << carry_tick.error() << '\n';
     require(carry_tick.has_value(), "carry tick");
     auto carried = (*bodies)->pose(crate.id);

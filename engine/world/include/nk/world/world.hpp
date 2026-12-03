@@ -67,6 +67,7 @@ struct InteractableComponent {
     std::string prompt{"Interact"};
     std::optional<std::string> target;
     double travel{1.2};
+    double lift{1.0};
     bool locked{};
     bool enabled{true};
 };

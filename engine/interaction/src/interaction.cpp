@@ -122,7 +122,7 @@ world::Result<ResultState> System::update(double seconds, std::uint64_t tick,
             seconds / entity->interactable->travel);
         if (progress != old) {
             auto position = entity->transform.position;
-            position[1] += progress - old;
+            position[1] += (progress - old) * entity->interactable->lift;
             auto target = entity->transform;
             target.position = position;
             auto clear = physics_.can_move_body(id, target);

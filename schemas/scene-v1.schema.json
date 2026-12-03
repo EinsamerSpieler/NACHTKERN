@@ -78,6 +78,7 @@
         "prompt": {"type": "string", "minLength": 1, "maxLength": 96},
         "target": {"type": "string", "pattern": "^[0-9a-f-]{36}$"},
         "travel": {"type": "number", "minimum": 0.1, "maximum": 10},
+        "lift": {"type": "number", "minimum": 0.1, "maximum": 10},
         "locked": {"type": "boolean"}, "enabled": {"type": "boolean"}
       },
       "if": {"properties": {"kind": {"const": "switch"}}},

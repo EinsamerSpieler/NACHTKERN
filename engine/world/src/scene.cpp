@@ -206,7 +206,7 @@ Entity parse_entity(const Json& value) {
     }
     if (value.contains("interactable")) {
         const auto& data = value.at("interactable");
-        fields(data, {"kind", "prompt", "target", "travel", "locked", "enabled"});
+        fields(data, {"kind", "prompt", "target", "travel", "lift", "locked", "enabled"});
         const auto kind = data.at("kind").get<std::string>();
         if (kind != "generic" && kind != "door" && kind != "switch")
             throw std::runtime_error("invalid interactable kind");
@@ -216,6 +216,7 @@ Entity parse_entity(const Json& value) {
         item.prompt = data.value("prompt", std::string("Interact"));
         if (data.contains("target")) item.target = data.at("target").get<std::string>();
         item.travel = bounded(data, "travel", 1.2, 0.1, 10);
+        item.lift = bounded(data, "lift", 1.0, 0.1, 10);
         item.locked = data.value("locked", false);
         item.enabled = data.value("enabled", true);
         if (item.prompt.empty() || item.prompt.size() > 96 ||
@@ -497,7 +498,7 @@ Json encode(const Scene& scene) {
             const auto& item = *entity.interactable;
             const char* kind = item.kind == InteractableComponent::Kind::door ? "door" :
                 item.kind == InteractableComponent::Kind::switch_control ? "switch" : "generic";
-            value["interactable"] = {{"kind", kind}, {"prompt", item.prompt}, {"travel", item.travel},
+            value["interactable"] = {{"kind", kind}, {"prompt", item.prompt}, {"travel", item.travel}, {"lift", item.lift},
                 {"locked", item.locked}, {"enabled", item.enabled}};
             if (item.target) value["interactable"]["target"] = *item.target;
         }

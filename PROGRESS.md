@@ -316,3 +316,9 @@ Published to `https://github.com/EinsamerSpieler/NACHTKERN` on 2026-12-03. Annot
 ### v0.1.0 workshop launch
 
 The owner requested a separate instance from tag `v0.1.0` (`4678b98`). Its source archive exposed an existing Git ignore bug where the generic `core` pattern omitted the four local engine core sources. The isolated tagged-tree build used the existing local core files and identified as 0.1.0. It opened a native Wayland Vulkan window, presented 15,930 frames and exited normally. The archive and log are under the ignored `artifacts/v010-play.*` directory. Commit `adcb469` fixes future source exports by tracking those core files. Existing tags were preserved.
+
+## NK-019 industrial plant
+
+Started the 0.4.0 demo on `demo/v0.4.0` from published v0.3.0 and publication record `09e6296`. The standalone generator creates a 24 m corridor, control room, lift gate, machine room, stores, and egress, with original modular glTF geometry and PBR textures. It reuses the project-owned IBL and generated audio catalogue, configures Jolt collision and acoustic surfaces, and provides an interactive Release launcher. The optional scene v1 door lift defaults to the legacy 1 m and is tested with a 2.42 m obstruction and recovery case.
+
+The Release scene validated, generated asset checksums matched, and five focused world, scene, character and interaction CTests passed. A native Wayland smoke presented the plant on RX 9070 GRE with RADV 26.3.1 and opened the Steam Audio room profile via PulseAudio without ring underruns in the short probe. Logs: `artifacts/tech-demo-smoke.log` and `artifacts/tech-demo-build-final.log`. NK-020 provides the full route replay and formal capture matrix. Owner acceptance remains outstanding.

@@ -123,6 +123,7 @@ Result<void> World::create(Entity entity) try {
     if (entity.camera && !valid_camera(*entity.camera)) return std::unexpected("invalid camera: " + entity.id);
     if (entity.interactable && (entity.interactable->prompt.empty() || entity.interactable->prompt.size() > 96 ||
         static_cast<unsigned>(entity.interactable->kind) > static_cast<unsigned>(InteractableComponent::Kind::switch_control) ||
+        !std::isfinite(entity.interactable->lift) || entity.interactable->lift < 0.1 || entity.interactable->lift > 10 ||
         !std::isfinite(entity.interactable->travel) || entity.interactable->travel < 0.1 || entity.interactable->travel > 10 ||
         ((entity.interactable->kind == InteractableComponent::Kind::switch_control) != entity.interactable->target.has_value()) ||
         (entity.interactable->kind == InteractableComponent::Kind::door && (!entity.physics ||
@@ -195,6 +196,7 @@ Result<void> World::set_interactable(std::string_view id, InteractableComponent 
     if (entry == data_->entries.end()) return std::unexpected("entity does not exist");
     if (item.prompt.empty() || item.prompt.size() > 96 ||
         static_cast<unsigned>(item.kind) > static_cast<unsigned>(InteractableComponent::Kind::switch_control) ||
+        !std::isfinite(item.lift) || item.lift < 0.1 || item.lift > 10 ||
         !std::isfinite(item.travel) || item.travel < 0.1 || item.travel > 10 ||
         ((item.kind == InteractableComponent::Kind::switch_control) != item.target.has_value()) ||
         (item.target && !valid_uuid(*item.target)) ||
