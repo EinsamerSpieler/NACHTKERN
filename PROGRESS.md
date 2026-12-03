@@ -465,7 +465,7 @@ After updating CMake to 0.5.0, the first Release regression run caught `tests/cl
 ### Publication verification
 
 - Release commit: `deb710a9768a0c845334c42569e61b7c6f55e717` (`Prepare NACHTKERN v0.5.0 editor release`), fast-forward integrated from `editor/v0.5.0` into `main` with no merge conflict.
-- Annotated tag `v0.5.0` points to the same release commit. Remote `main` and the peeled tag both resolved to `deb710a9768a0c845334c42569e61b7c6f55e717`.
+- Annotated tag `v0.5.0` peels to release commit `deb710a9768a0c845334c42569e61b7c6f55e717`. The pushed `main` contains this release commit and the subsequent publication-verification record.
 - Public GitHub Pre-Release: https://github.com/EinsamerSpieler/NACHTKERN/releases/tag/v0.5.0. GitHub API reports `isPrerelease=true`, `isDraft=false`, and zero binary assets. The publicly rendered release notes, README v0.5.0 heading and evidence index were checked against the tagged commit.
 - No binaries were uploaded. `main` was pushed to `origin`; publication was verified through both GitHub API/CLI metadata and the public release page.
 - Local user files `scene.json` and `NACHTKERN Engine Logo.png` remained untracked and were not uploaded. No v0.6.0 work was started.
