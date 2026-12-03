@@ -2,6 +2,13 @@
   "schema_version": 1,
   "milestone": "0.0.2",
   "dependencies": {
+    "steam_audio": {
+      "version": "4.8.1",
+      "url": "https://github.com/ValveSoftware/steam-audio/releases/download/v4.8.1/steamaudio_4.8.1.zip",
+      "sha256": "4a0aa5ec1176f38f0b0993a37c2259d9e86f27e22d5e24f83ec4c3cb9a1d5449",
+      "linux_x86_64_library_sha256": "faf7c4d69e0f104366f6553cda38d3f946f761f7db223baf12663f6fbf2387da",
+      "license": "Apache-2.0"
+    },
     "miniaudio": {
       "version": "0.11.23",
       "url": "https://codeload.github.com/mackron/miniaudio/tar.gz/refs/tags/0.11.23",

@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 #include <nk/audio/audio.hpp>
+#ifdef NK_PHYSICS
+#include <nk/audio/physics_trace.hpp>
+#endif
 
 #include <charconv>
 #include <chrono>
@@ -39,6 +42,23 @@ int main(int argc, char** argv) {
     auto mixer = audio::Mixer::create(scene->audio.value_or(world::AudioSettings{}));
     if (!mixer) return fail(mixer.error());
     if (auto result = audio::load_scene(**mixer, *scene); !result) return fail(result.error());
+#ifdef NK_PHYSICS
+    if ((*mixer)->quality() != world::AudioQuality::stereo) {
+        auto simulation = physics::PhysicsWorld::from_scene(*scene);
+        if (!simulation) return fail(simulation.error());
+        world::CameraPose listener{{}, {0, 0, -1}, {0, 1, 0}};
+        for (const auto& id : scene->world.ids()) if (scene->world.find(id)->audio_listener) {
+            const auto matrix = scene->world.world_matrix(id);
+            if (!matrix) return fail(matrix.error());
+            listener = world::camera_pose(*matrix);
+            break;
+        }
+        (*mixer)->update_acoustics(*scene, listener, audio::physics_trace(*scene, **simulation));
+    }
+#endif
+    const auto selected_quality = (*mixer)->quality();
+    if (scene->audio && selected_quality != scene->audio->quality)
+        std::cerr << "Requested Steam Audio profile unavailable. Using stereo panning.\n";
     if (render) {
         if (auto result = audio::write_wav(**mixer, argv[3], seconds * audio::sample_rate); !result)
             return fail(result.error());

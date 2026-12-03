@@ -9,6 +9,7 @@
     "audio": {
       "type": "object", "additionalProperties": false,
       "properties": {
+        "quality": {"enum": ["stereo", "binaural", "room"]},
         "max_voices": {"type": "integer", "minimum": 1, "maximum": 256},
         "gains": {"type": "array", "minItems": 6, "maxItems": 6,
           "items": {"type": "number", "minimum": 0, "maximum": 4}}
@@ -43,6 +44,8 @@
     "entities": {"type": "array", "maxItems": 65536, "items": {"$ref": "#/$defs/entity"}}
   },
   "$defs": {
+    "acousticBands": {"type": "array", "minItems": 3, "maxItems": 3,
+      "items": {"type": "number", "minimum": 0, "maximum": 1}},
     "physicsVector": {"type": "array", "minItems": 3, "maxItems": 3,
       "items": {"type": "number", "minimum": -100000, "maximum": 100000}},
     "interactable": {"type": "object", "required": ["kind"], "additionalProperties": false,
@@ -113,6 +116,13 @@
         "name": {"type": "string", "maxLength": 256},
         "parent": {"$ref": "#/$defs/uuid"},
         "physics": {"$ref": "#/$defs/physics"},
+        "acoustic_material": {
+          "type": "object", "additionalProperties": false, "required": ["absorption", "transmission"],
+          "properties": {
+            "absorption": {"$ref": "#/$defs/acousticBands"},
+            "transmission": {"$ref": "#/$defs/acousticBands"}
+          }
+        },
         "audio_listener": {"type": "object", "additionalProperties": false},
         "audio_source": {
           "type": "object", "required": ["asset"], "additionalProperties": false,
@@ -121,6 +131,7 @@
             "bus": {"enum": ["master", "music", "sfx", "ambience", "voice", "ui"]},
             "volume": {"type": "number", "minimum": 0, "maximum": 4},
             "pitch": {"type": "number", "minimum": 0.25, "maximum": 4},
+            "directivity": {"type": "number", "minimum": 0, "maximum": 1},
             "priority": {"type": "integer", "minimum": 0, "maximum": 255},
             "spatial": {"type": "boolean"}, "stream": {"type": "boolean"},
             "loop": {"type": "boolean"}, "autoplay": {"type": "boolean"}

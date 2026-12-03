@@ -12,6 +12,10 @@
 #include <mutex>
 #include <thread>
 
+#ifdef NK_STEAM_AUDIO
+#include "steam_effect.hpp"
+#endif
+
 namespace nk::audio {
 namespace {
 constexpr unsigned block_frames = 256;
@@ -55,6 +59,10 @@ struct Voice {
     double virtual_cursor{};
     ma_uint64 length{};
     world::Vec3 position{};
+#ifdef NK_STEAM_AUDIO
+    std::unique_ptr<SteamEffect> spatial_effect;
+    unsigned tail_frames{};
+#endif
     ~Voice() {
         if (initialized) ma_sound_uninit(&sound);
         if (decoder_initialized) ma_decoder_uninit(&decoder);
@@ -73,6 +81,10 @@ struct Mixer::State {
     unsigned group_count{};
     std::map<std::string, std::unique_ptr<Voice>, std::less<>> voices;
     unsigned max_voices{32};
+    world::AudioQuality quality{world::AudioQuality::stereo};
+#ifdef NK_STEAM_AUDIO
+    SteamSpatial steam;
+#endif
     world::Vec3 listener{};
     mutable std::mutex control;
     std::mutex lifecycle;
@@ -120,8 +132,15 @@ struct Mixer::State {
             if (voice->audible && ma_sound_at_end(&voice->sound) && !voice->loop) {
                 voice->playing = false;
                 voice->audible = false;
+#ifdef NK_STEAM_AUDIO
+                if (voice->spatial_effect) voice->tail_frames = sample_rate * 3 / 2;
+#endif
             }
-            if (voice->playing) candidates[count++] = voice.get();
+            if (voice->playing
+#ifdef NK_STEAM_AUDIO
+                || voice->tail_frames
+#endif
+            ) candidates[count++] = voice.get();
         }
         const auto score = [this](const Voice* voice) {
             double square_distance = 0;
@@ -132,13 +151,35 @@ struct Mixer::State {
             return static_cast<double>(voice->volume) / std::max(1.0, std::sqrt(square_distance));
         };
         std::sort(candidates.begin(), candidates.begin() + count, [&](const Voice* left, const Voice* right) {
+            if (left->playing != right->playing) return left->playing;
             if (left->priority != right->priority) return left->priority > right->priority;
             const auto left_score = score(left), right_score = score(right);
             return left_score != right_score ? left_score > right_score : left->id < right->id;
         });
         for (unsigned i = 0; i < count; ++i) {
             auto& voice = *candidates[i];
-            if (i < max_voices) {
+#ifdef NK_STEAM_AUDIO
+            if (auto* effect = voice.spatial_effect.get()) {
+                const bool enabled = i < std::min(max_voices, 16U);
+                if (effect->enabled != enabled) effect->reset();
+                effect->enabled = enabled;
+                effect->wet_enabled = i < 4U;
+                if (!voice.playing) {
+                    if (voice.tail_frames <= frames || !enabled) {
+                        voice.tail_frames = 0;
+                        effect->enabled = false;
+                    } else {
+                        voice.tail_frames -= frames;
+                    }
+                    continue;
+                }
+            }
+#endif
+            if (i < max_voices
+#ifdef NK_STEAM_AUDIO
+                && (!voice.spatial_effect || voice.spatial_effect->enabled)
+#endif
+            ) {
                 if (!voice.audible) {
                     if (voice.virtual_cursor > 0) ma_sound_seek_to_pcm_frame(&voice.sound, static_cast<ma_uint64>(voice.virtual_cursor));
                     ma_sound_start(&voice.sound);
@@ -194,6 +235,10 @@ world::Result<std::unique_ptr<Mixer>> Mixer::create(const world::AudioSettings& 
     if (result != MA_SUCCESS) return std::unexpected(error(result));
     state->initialized = true;
     state->max_voices = settings.max_voices;
+#ifdef NK_STEAM_AUDIO
+    if (settings.quality != world::AudioQuality::stereo && state->steam.initialize())
+        state->quality = settings.quality;
+#endif
     for (unsigned i = 0; i < state->groups.size(); ++i) {
         const auto gain = settings.gains[i];
         if (!(gain >= 0 && gain <= 4)) return std::unexpected("invalid mixer gain");
@@ -220,7 +265,8 @@ world::Result<void> Mixer::add(std::string id, const std::filesystem::path& path
         return std::unexpected("unsupported audio asset extension");
     const auto filename = std::filesystem::canonical(path).string();
     auto voice = std::make_unique<Voice>();
-    const unsigned flags = source.spatial ? 0U : static_cast<unsigned>(MA_SOUND_FLAG_NO_SPATIALIZATION);
+    const bool native_spatial = source.spatial && state_->quality == world::AudioQuality::stereo;
+    const unsigned flags = native_spatial ? 0U : static_cast<unsigned>(MA_SOUND_FLAG_NO_SPATIALIZATION);
     ma_result status;
     if (source.stream) {
         auto decoder_config = ma_decoder_config_init(ma_format_f32, 0, sample_rate);
@@ -235,6 +281,15 @@ world::Result<void> Mixer::add(std::string id, const std::filesystem::path& path
     }
     if (status != MA_SUCCESS) return std::unexpected(filename + ": " + error(status));
     voice->initialized = true;
+#ifdef NK_STEAM_AUDIO
+    if (source.spatial && !native_spatial) {
+        voice->spatial_effect = std::make_unique<SteamEffect>();
+        if (!voice->spatial_effect->initialize(state_->steam, state_->engine, state_->groups[channel],
+                state_->quality == world::AudioQuality::room) ||
+            ma_node_attach_output_bus(&voice->sound, 0, &voice->spatial_effect->node, 0) != MA_SUCCESS)
+            return std::unexpected("could not initialize Steam Audio source DSP");
+    }
+#endif
     ma_sound_get_length_in_pcm_frames(&voice->sound, &voice->length);
     voice->id = id;
     voice->playing = source.autoplay;
@@ -280,6 +335,13 @@ world::Result<void> Mixer::transport(std::string_view id, Transport command) {
         voice.virtual_cursor = static_cast<double>(cursor);
     }
     voice.playing = voice.audible = false;
+#ifdef NK_STEAM_AUDIO
+    voice.tail_frames = 0;
+    if (voice.spatial_effect) {
+        voice.spatial_effect->reset();
+        voice.spatial_effect->enabled = false;
+    }
+#endif
     if (command == Transport::stop) {
         voice.virtual_cursor = 0;
         return ma_sound_seek_to_pcm_frame(&voice.sound, 0) == MA_SUCCESS ?
@@ -315,6 +377,90 @@ void Mixer::set_listener(world::Vec3 position, world::Vec3 forward, world::Vec3 
     apply(ma_engine_listener_set_position, position);
     apply(ma_engine_listener_set_direction, forward);
     apply(ma_engine_listener_set_world_up, up);
+}
+
+world::AudioQuality Mixer::quality() const noexcept { return state_->quality; }
+
+void Mixer::update_acoustics(const world::Scene& scene, const world::CameraPose& pose, const AcousticTrace& trace) {
+    set_listener(pose.eye, pose.forward, pose.up);
+    unsigned considered = 0;
+#ifdef NK_STEAM_AUDIO
+    const auto vector = [](world::Vec3 p) {
+        return IPLVector3{static_cast<float>(p[0]), static_cast<float>(p[1]), static_cast<float>(p[2])};
+    };
+    float wet = 0;
+    std::array<float, 3> decay{0.25F, 0.2F, 0.15F};
+    if (trace && quality() == world::AudioQuality::room) {
+        constexpr std::array<world::Vec3, 6> rays{{
+            {12,0,0}, {-12,0,0}, {0,12,0}, {0,-12,0}, {0,0,12}, {0,0,-12}
+        }};
+        std::array<double, 3> absorption{};
+        unsigned hits = 0;
+        double distance = 0;
+        for (const auto& ray : rays) if (const auto hit = trace(pose.eye, ray)) {
+            ++hits;
+            distance += 12 * hit->fraction;
+            for (unsigned band = 0; band < 3; ++band) absorption[band] += hit->material.absorption[band];
+        }
+        if (hits) {
+            wet = static_cast<float>(hits) * 0.035F;
+            for (unsigned band = 0; band < 3; ++band) {
+                const double mean_absorption = absorption[band] / hits;
+                decay[band] = static_cast<float>(std::clamp(
+                    0.08 + 0.085 * (distance / hits) / (0.18 + mean_absorption), 0.1, 1.4));
+            }
+        }
+    }
+#else
+    (void)trace;
+#endif
+    for (const auto& id : scene.world.ids()) {
+        const auto entity = scene.world.find(id);
+        if (!entity || !entity->audio_source || !entity->audio_source->spatial) continue;
+        if (++considered > 256) break;
+        const auto matrix = scene.world.world_matrix(id);
+        if (!matrix) continue;
+        const auto source = world::camera_pose(*matrix);
+#ifdef NK_STEAM_AUDIO
+        if (quality() != world::AudioQuality::stereo) {
+            world::Vec3 ray{};
+            for (unsigned i = 0; i < 3; ++i) ray[i] = source.eye[i] - pose.eye[i];
+            const auto obstacle = trace && ray != world::Vec3{} ? trace(pose.eye, ray) : std::nullopt;
+            const auto origin = vector(source.eye);
+            const auto listener = vector(pose.eye);
+            const auto direction = ray == world::Vec3{} ? IPLVector3{0, 0, -1} :
+                iplCalculateRelativeDirection(state_->steam.context, origin, listener, vector(pose.forward), vector(pose.up));
+            IPLDistanceAttenuationModel model{};
+            model.type = IPL_DISTANCEATTENUATIONTYPE_INVERSEDISTANCE;
+            model.minDistance = 1;
+            const float distance_gain = iplDistanceAttenuationCalculate(state_->steam.context, origin, listener, &model);
+            IPLCoordinateSpace3 space{};
+            space.ahead = vector(source.forward);
+            space.up = vector(source.up);
+            space.origin = origin;
+            IPLDirectivity polar{};
+            polar.dipoleWeight = static_cast<float>(entity->audio_source->directivity);
+            polar.dipolePower = 1;
+            const float radiation = iplDirectivityCalculate(state_->steam.context, space, listener, &polar);
+            std::lock_guard lock(state_->control);
+            const auto found = state_->voices.find(id);
+            if (found == state_->voices.end() || !found->second->spatial_effect) continue;
+            auto& effect = *found->second->spatial_effect;
+            effect.direction = direction;
+            effect.distance_gain = distance_gain;
+            effect.radiation = radiation;
+            effect.blocked = obstacle && obstacle->fraction < 0.99;
+            effect.wet = wet;
+            effect.decay = decay;
+            found->second->position = source.eye;
+            if (effect.blocked) for (unsigned i = 0; i < 3; ++i)
+                effect.transmission[i] = static_cast<float>(obstacle->material.transmission[i]);
+            continue;
+        }
+#endif
+        const auto& settings = *entity->audio_source;
+        (void)set_source(id, source.eye, static_cast<float>(settings.volume), static_cast<float>(settings.pitch));
+    }
 }
 
 world::Result<void> Mixer::set_bus(world::AudioBus bus, float gain) {
@@ -450,7 +596,7 @@ world::Result<std::vector<std::string>> Mixer::devices(std::string_view backend)
 } catch (const std::exception& ex) { return std::unexpected(ex.what()); }
 
 world::Result<void> load_scene(Mixer& mixer, const world::Scene& scene) {
-    bool listener_set = false;
+    std::optional<world::CameraPose> listener;
     std::vector<std::string> added;
     const auto fail = [&](std::string message) -> world::Result<void> {
         for (const auto& source : added) (void)mixer.remove(source);
@@ -463,10 +609,8 @@ world::Result<void> load_scene(Mixer& mixer, const world::Scene& scene) {
         if (!matrix) return fail(matrix.error());
         const world::Vec3 position{(*matrix)[12], (*matrix)[13], (*matrix)[14]};
         if (entity->audio_listener) {
-            if (listener_set) return fail("multiple audio listeners in one scene");
-            mixer.set_listener(position, {-(*matrix)[8], -(*matrix)[9], -(*matrix)[10]},
-                {(*matrix)[4], (*matrix)[5], (*matrix)[6]});
-            listener_set = true;
+            if (listener) return fail("multiple audio listeners in one scene");
+            listener = world::camera_pose(*matrix);
         }
         if (const auto& source = entity->audio_source) {
             const auto path = world::resolve_asset(scene.root, source->asset);
@@ -477,6 +621,7 @@ world::Result<void> load_scene(Mixer& mixer, const world::Scene& scene) {
                 static_cast<float>(source->pitch)); !result) return fail(result.error());
         }
     }
+    mixer.update_acoustics(scene, listener.value_or(world::CameraPose{{}, {0, 0, -1}, {0, 1, 0}}));
     return {};
 }
 

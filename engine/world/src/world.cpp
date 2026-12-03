@@ -105,7 +105,9 @@ std::optional<Entity> World::find(std::string_view id) const {
         data_->registry.try_get<AudioSourceComponent>(handle) ?
             std::optional(*data_->registry.try_get<AudioSourceComponent>(handle)) : std::nullopt,
         data_->registry.all_of<AudioListenerComponent>(handle) ?
-            std::optional(AudioListenerComponent{}) : std::nullopt};
+            std::optional(AudioListenerComponent{}) : std::nullopt,
+        data_->registry.try_get<AcousticMaterial>(handle) ?
+            std::optional(*data_->registry.try_get<AcousticMaterial>(handle)) : std::nullopt};
 }
 
 std::vector<std::string> World::ids() const {
@@ -149,6 +151,7 @@ Result<void> World::create(Entity entity) try {
         if (entity.trigger) data_->registry.emplace<TriggerComponent>(entry->second, std::move(*entity.trigger));
         if (entity.audio_source) data_->registry.emplace<AudioSourceComponent>(entry->second, std::move(*entity.audio_source));
         if (entity.audio_listener) data_->registry.emplace<AudioListenerComponent>(entry->second);
+        if (entity.acoustic_material) data_->registry.emplace<AcousticMaterial>(entry->second, *entity.acoustic_material);
         data_->registry.emplace<Storage::Parent>(entry->second, Storage::Parent{parent, std::move(entity.parent)});
     } catch (...) {
         if (entry->second != entt::null) data_->registry.destroy(entry->second);

@@ -163,7 +163,7 @@ PhysicsComponent parse_physics(const Json& data) {
 }
 
 Entity parse_entity(const Json& value) {
-    fields(value, {"id", "name", "transform", "parent", "asset", "camera", "physics", "interactable", "trigger", "audio_source", "audio_listener"});
+    fields(value, {"id", "name", "transform", "parent", "asset", "camera", "physics", "interactable", "trigger", "audio_source", "audio_listener", "acoustic_material"});
     Entity entity;
     entity.id = value.at("id").get<std::string>();
     entity.name = value.at("name").get<std::string>();
@@ -244,7 +244,7 @@ Entity parse_entity(const Json& value) {
     }
     if (value.contains("audio_source")) {
         const auto& input = value.at("audio_source");
-        fields(input, {"asset", "bus", "volume", "pitch", "priority", "spatial", "stream", "loop", "autoplay"});
+        fields(input, {"asset", "bus", "volume", "pitch", "priority", "spatial", "stream", "loop", "autoplay", "directivity"});
         AudioSourceComponent source;
         source.asset = input.at("asset").get<std::string>();
         const auto bus = input.value("bus", std::string("sfx"));
@@ -263,7 +263,21 @@ Entity parse_entity(const Json& value) {
         source.stream = input.value("stream", false);
         source.loop = input.value("loop", false);
         source.autoplay = input.value("autoplay", true);
+        source.directivity = input.value("directivity", 0.0);
+        if (!(source.directivity >= 0 && source.directivity <= 1))
+            throw std::runtime_error("invalid source directivity");
         entity.audio_source = std::move(source);
+    }
+    if (value.contains("acoustic_material")) {
+        const auto& input = value.at("acoustic_material");
+        fields(input, {"absorption", "transmission"});
+        AcousticMaterial material{numbers<3>(input.at("absorption")), numbers<3>(input.at("transmission"))};
+        for (const auto& band : {material.absorption, material.transmission})
+            if (!std::ranges::all_of(band, [](double coefficient) { return coefficient >= 0 && coefficient <= 1; }))
+                throw std::runtime_error("invalid acoustic material band");
+        if (!entity.physics || entity.physics->sensor)
+            throw std::runtime_error("acoustic material requires a solid collider");
+        entity.acoustic_material = material;
     }
     return entity;
 }
@@ -277,8 +291,12 @@ Result<Scene> decode(const Json& value, fs::path root) {
     Scene scene{World{}, std::move(root)};
     if (value.contains("audio")) {
         const auto& input = value.at("audio");
-        fields(input, {"max_voices", "gains"});
+        fields(input, {"max_voices", "gains", "quality"});
         scene.audio.emplace();
+        const auto quality = input.value("quality", std::string("stereo"));
+        if (quality == "binaural") scene.audio->quality = AudioQuality::binaural;
+        else if (quality == "room") scene.audio->quality = AudioQuality::room;
+        else if (quality != "stereo") throw std::runtime_error("invalid audio quality");
         if (input.contains("max_voices") && !input.at("max_voices").is_number_integer())
             throw std::runtime_error("invalid audio voice budget");
         scene.audio->max_voices = input.value("max_voices", 32U);
@@ -430,13 +448,22 @@ Json encode(const Scene& scene) {
             value["audio_source"] = {{"asset", source.asset},
                 {"bus", audio_bus_names.at(static_cast<unsigned>(source.bus))}, {"volume", source.volume},
                 {"pitch", source.pitch}, {"priority", source.priority}, {"spatial", source.spatial},
-                {"stream", source.stream}, {"loop", source.loop}, {"autoplay", source.autoplay}};
+                {"stream", source.stream}, {"loop", source.loop}, {"autoplay", source.autoplay},
+                {"directivity", source.directivity}};
+        }
+        if (entity.acoustic_material) {
+            value["acoustic_material"] = {{"absorption", entity.acoustic_material->absorption},
+                {"transmission", entity.acoustic_material->transmission}};
         }
         entities.push_back(std::move(value));
     }
     Json result{{"schema_version", 1}, {"entities", std::move(entities)}};
     if (scene.gravity) result["gravity"] = *scene.gravity;
-    if (scene.audio) result["audio"] = {{"max_voices", scene.audio->max_voices}, {"gains", scene.audio->gains}};
+    if (scene.audio) {
+        const auto quality = scene.audio->quality == AudioQuality::room ? "room" :
+            scene.audio->quality == AudioQuality::binaural ? "binaural" : "stereo";
+        result["audio"] = {{"max_voices", scene.audio->max_voices}, {"gains", scene.audio->gains}, {"quality", quality}};
+    }
     if (const auto& settings = scene.rendering) {
         auto& rendering = result["rendering"];
         rendering = {{"environment_intensity", settings->environment_intensity},

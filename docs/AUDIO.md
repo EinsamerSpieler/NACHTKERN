@@ -22,3 +22,33 @@ When the voice budget is full, priority wins first, followed by estimated audibl
 The producer renders miniaudio into a fixed stereo ring. The device callback copies available PCM, pads shortages with silence and records lock-free counters. Device failure leaves offline reads available. The tool exposes backend and named playback device selection through miniaudio. Linux automatic selection starts with PulseAudio and can use ALSA, JACK, OSS or sndio when provided by the SDK and host. PipeWire was exercised via its PulseAudio server. The reported device period and ring capacity describe buffering. They do not measure speaker latency or driver-level underruns.
 
 NK-016 ships the scene-driven audio runner and reusable mixer. The interactive workshop hookup belongs with the spatial listener and world updates.
+
+## Spatial profiles
+
+Fetch the project-local native Steam Audio SDK and build the optional spatial path.
+
+```sh
+bash tools/fetch-steam-audio.sh
+cmake --preset linux-gpu-debug -DNK_AUDIO=ON -DNK_STEAM_AUDIO=ON -DNK_PHYSICS=ON
+cmake --build --preset linux-gpu-debug
+bash tools/run-audio-workshop.sh
+```
+
+Wear headphones. Walk between bays and use E on the inter-room door. Its collider changes the direct path from the service emitter to the listener. The device uses the active camera pose in the workshop. Headless rendering uses the scene's listener transform and the geometry at its authored poses. For standalone reproduction run:
+
+```sh
+python3 examples/audio/workshop.py artifacts/audio-workshop
+build/gpu-debug/nk-audio render artifacts/audio-workshop/workshop-audio.json artifacts/workshop.wav 8
+```
+
+| Profile | Positioning | Acoustics |
+|---|---|---|
+| `stereo` | miniaudio stereo panning | Distance attenuation |
+| `binaural` | Steam Audio HRTF with nearest interpolation | Directional radiation, distance, occlusion and three-band transmission |
+| `room` | Steam Audio HRTF with bilinear interpolation | Direct path and three-band parametric room decay |
+
+When the build omits Steam Audio or SDK initialization fails, the mix uses the stereo profile. The interactive workshop continues if its device cannot open. A Steam Audio source bypasses miniaudio's spatializer, folds its decoded channels to mono and produces stereo via the HRTF. Authored source directivity ranges from 0 to 1, with 0.5 giving a cardioid. Device output and WAV exports use the same DSP.
+
+A 20 Hz workshop update casts source-to-listener Jolt rays against solid colliders, including moving doors. The direct path uses the nearest obstacle's low, mid and high transmission coefficients. Six bounded listener rays estimate enclosure and room decay from nearby surfaces and their three absorption bands. This is a geometric approximation driving the SDK parametric reverb. It provides a measurable decay tail, with no simulation of individual reflected paths, diffraction, multiple walls, or measured impulse responses. The reusable mixer accepts a trace callback, so offscreen and interactive runs can share the same Jolt query. Headless occlusion and enclosure queries require `NK_PHYSICS=ON`.
+
+The highest ranked 16 voices can use HRTF in a block and the first four can run room reverb. Natural tails are limited to 1.5 seconds and give way to active voices. The DSP runs on the PCM producer in 256-frame blocks, adding one block (5.33 ms nominal) to the spatial path. The hardware callback uses the same fixed queue as NK-016. Geometry queries run on the game thread. The mixer receives their results under the existing control lock. Live measurements and capture paths are recorded in [PROGRESS.md](../PROGRESS.md). Human headphone acceptance is pending.

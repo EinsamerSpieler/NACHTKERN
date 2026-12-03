@@ -8,6 +8,7 @@ NACHTKERN fetches some dependencies at build time; it does not vendor them into 
 | EnTT | 3.15.0, fetched by checksum | MIT | `entt-MIT.txt` |
 | nlohmann/json | 3.12.0, fetched by checksum | MIT | `nlohmann-json-MIT.txt` |
 | miniaudio (optional, `NK_AUDIO=ON`) | 0.11.23, archive and header verified by SHA-256 | MIT-0 option | `miniaudio.txt` |
+| Steam Audio (optional, `NK_STEAM_AUDIO=ON`) | Native C SDK 4.8.1, official Linux x86-64 binary | Apache-2.0 | `SteamAudio-Apache-2.0.txt` |
 | Jolt Physics (optional, `NK_PHYSICS=ON`) | 5.4.0, source pinned by commit and SHA-256 | MIT | `JoltPhysics.txt` |
 | cgltf, stb, meshoptimizer, Draco, Basis Universal, Abseil, Dawn, smol-v, zstd | Provided/used through Filament SDK or matching source headers | Upstream project-specific terms; see each copied notice | matching `filament-*.txt` |
 | SDL3 | 3.4.20 host package | Zlib | `SDL3-Zlib.txt` |
@@ -18,6 +19,6 @@ NACHTKERN fetches some dependencies at build time; it does not vendor them into 
 
 The Filament `matc --license` output covers licenses reported by that tool; it is not represented as a complete SBOM for every object in the prebuilt SDK. The lock file's `notice_sources` records Filament's upstream notice locations. Before distributing compiled binaries or repackaging the SDK, re-check the exact SDK's bundled notices and each dynamically linked system library for that target. No third-party binaries or fetched dependency trees are committed here.
 
-Catch2, Steam Audio, and Dear ImGui are roadmap candidates only; they are not current build inputs. Jolt is an optional current build input when `NK_PHYSICS=ON`. Current reference geometry, textures, and scene data are generated in-repository; see [`examples/reference/PROVENANCE.md`](examples/reference/PROVENANCE.md).
+Catch2 and Dear ImGui are roadmap candidates only; they are not current build inputs. Jolt is an optional current build input when `NK_PHYSICS=ON`. Current reference geometry, textures, and scene data are generated in-repository; see [`examples/reference/PROVENANCE.md`](examples/reference/PROVENANCE.md).
 
 Jolt Physics v5.4.0 is an optional dependency distributed under the MIT license. See [the upstream notice](LICENSES/JoltPhysics.txt) and [the pinned source](docs/dependencies.lock.json).

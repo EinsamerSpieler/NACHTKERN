@@ -11,7 +11,7 @@ The engine uses MPL-2.0. `LICENSE` contains the unmodified Mozilla license text,
 | nlohmann/json | https://github.com/nlohmann/json | MIT | 0.0.2, fetched by checksum |
 | Jolt | https://github.com/jrouwe/JoltPhysics | MIT | NK-013, optional and fetched by checksum |
 | miniaudio | https://github.com/mackron/miniaudio | MIT-0 or public domain | NK-016, optional and fetched by checksum |
-| Steam Audio | https://github.com/ValveSoftware/steam-audio | Apache-2.0 | 0.3 |
+| Steam Audio | https://github.com/ValveSoftware/steam-audio | Apache-2.0 | NK-017, optional native SDK pinned by checksum |
 | Dear ImGui | https://github.com/ocornut/imgui | MIT | 0.5 |
 
 Maintain dependency lock manifest with name, URL, exact version/commit/hash, license, origin, build flags, patches, transitive notices. Prefer official artifacts verified by available checksums, or pinned source; never floating main/latest. Use CMake integration with local cache and a documented explicit fetch step. Network disabled for ordinary repeated builds once dependencies cached; no runtime network dependency. Do not add a package manager unless justified. The current source notice inventory is [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md); re-audit exact binary contents and target OS libraries before binary distribution. The reference asset provenance is tracked in-repository.
@@ -42,3 +42,5 @@ NK-014 uses CharacterVirtual from the same pinned Jolt build. It adds no depende
 ## Audio foundation
 
 Optional miniaudio 0.11.23 uses the MIT No Attribution option from [the upstream license](../LICENSES/third-party/miniaudio.txt). The source archive and extracted header are verified against the [dependency lock](dependencies.lock.json). FFmpeg is used only when available to encode synthetic FLAC/MP3 fixtures.
+
+Steam Audio 4.8.1 uses Valve’s Apache-2.0 [license](../LICENSES/third-party/SteamAudio-Apache-2.0.txt). The fetch script verifies the official SDK archive against the published SHA-256. CMake verifies both headers and the Linux x86-64 library. The SDK binaries stay in the local dependency directory. The audio example uses only repository-generated sounds and the existing workshop assets.

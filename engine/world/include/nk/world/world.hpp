@@ -91,9 +91,15 @@ struct AudioSourceComponent {
     bool stream{};
     bool loop{};
     bool autoplay{true};
+    double directivity{};
 };
 
 struct AudioListenerComponent {};
+
+struct AcousticMaterial {
+    Vec3 absorption{0.12, 0.2, 0.3};
+    Vec3 transmission{0.16, 0.06, 0.02};
+};
 
 struct Entity {
     std::string id;
@@ -107,6 +113,7 @@ struct Entity {
     std::optional<TriggerComponent> trigger{};
     std::optional<AudioSourceComponent> audio_source{};
     std::optional<AudioListenerComponent> audio_listener{};
+    std::optional<AcousticMaterial> acoustic_material{};
 };
 
 [[nodiscard]] bool valid_uuid(std::string_view id) noexcept;

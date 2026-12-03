@@ -1,4 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
+#ifdef NK_AUDIO
+#include <nk/audio/audio.hpp>
+#ifdef NK_PHYSICS
+#include <nk/audio/physics_trace.hpp>
+#endif
+#endif
 #include <nk/render/triangle.hpp>
 #include <nk/render/scene_render.hpp>
 #include <nk/world/camera.hpp>
@@ -828,6 +834,34 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
     report["camera"] = request.camera;
     if (interactive) {
         world::FirstPerson camera(pose);
+#ifdef NK_AUDIO
+        std::unique_ptr<audio::Mixer> audio_mixer;
+        audio::AcousticTrace acoustic_trace;
+        auto next_audio_update = std::chrono::steady_clock::time_point{};
+        if (source.audio) {
+            auto created = audio::Mixer::create(*source.audio);
+            if (!created) {
+                report["audio"] = {{"status", "unavailable"}, {"reason", created.error()}};
+            } else {
+                audio_mixer = std::move(*created);
+                const auto loaded = audio::load_scene(*audio_mixer, source);
+                if (!loaded) {
+                    report["audio"] = {{"status", "unavailable"}, {"reason", loaded.error()}};
+                    audio_mixer.reset();
+                } else {
+#ifdef NK_PHYSICS
+                    if (simulation) acoustic_trace = audio::physics_trace(source, *simulation);
+#endif
+                    audio_mixer->update_acoustics(source, pose, acoustic_trace);
+                    const auto started = audio_mixer->start_device();
+                    if (!started) {
+                        report["audio"] = {{"status", "unavailable"}, {"reason", started.error()}};
+                        audio_mixer.reset();
+                    }
+                }
+            }
+        }
+#endif
 #ifdef NK_PHYSICS
         std::vector<interaction::Event> interaction_events;
         std::unique_ptr<interaction::System> interactions;
@@ -910,6 +944,12 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 held_item = interactions->held().has_value();
             }
 #endif
+#ifdef NK_AUDIO
+            if (audio_mixer && now >= next_audio_update) {
+                audio_mixer->update_acoustics(source, pose, acoustic_trace);
+                next_audio_update = now + 50ms;
+            }
+#endif
             Extent extent{};
             if (!window.pixel_extent(extent)) return std::unexpected("window pixel query failed");
             if (extent.width == 0 || extent.height == 0) {
@@ -948,6 +988,16 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
         }
         report["rendering"] = session.lighting_info();
         report["window"] = "wayland";
+#ifdef NK_AUDIO
+        if (audio_mixer) {
+            const auto actual = audio_mixer->quality();
+            const auto stats = audio_mixer->device_report();
+            report["audio"] = {{"status", "playing"}, {"backend", stats.backend},
+                {"profile", actual == world::AudioQuality::room ? "room" :
+                    actual == world::AudioQuality::binaural ? "binaural" : "stereo"},
+                {"callbacks", stats.callbacks}, {"ring_underrun_frames", stats.underrun_frames}};
+        }
+#endif
         if (request.physics_camera) report["controller"] = "physics";
         report["presented_frames"] = session.presented_frames();
         return report.dump();

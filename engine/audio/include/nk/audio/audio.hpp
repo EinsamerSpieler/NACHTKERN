@@ -4,6 +4,8 @@
 #include <nk/world/scene.hpp>
 
 #include <filesystem>
+#include <functional>
+#include <nk/world/camera.hpp>
 #include <memory>
 #include <span>
 
@@ -23,6 +25,12 @@ struct DeviceReport {
     unsigned max_callback_ns{};
 };
 
+struct AcousticHit {
+    double fraction{};
+    world::AcousticMaterial material;
+};
+using AcousticTrace = std::function<std::optional<AcousticHit>(world::Vec3, world::Vec3)>;
+
 class Mixer final {
 public:
     static world::Result<std::unique_ptr<Mixer>> create(const world::AudioSettings& settings);
@@ -32,6 +40,8 @@ public:
     world::Result<void> remove(std::string_view id);
     world::Result<void> transport(std::string_view id, Transport);
     world::Result<void> set_source(std::string_view id, world::Vec3 position, float volume, float pitch);
+    [[nodiscard]] world::AudioQuality quality() const noexcept;
+    void update_acoustics(const world::Scene&, const world::CameraPose&, const AcousticTrace& trace = {});
     void set_listener(world::Vec3 position, world::Vec3 forward, world::Vec3 up);
     world::Result<void> set_bus(world::AudioBus, float gain);
 

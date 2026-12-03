@@ -91,6 +91,13 @@ struct RayFilter final : JPH::ObjectLayerFilter {
     bool ShouldCollide(JPH::ObjectLayer layer) const override { return mask & (1u << (layer & 7u)); }
     unsigned mask;
 };
+struct SolidRayFilter final : JPH::BodyFilter {
+    explicit SolidRayFilter(bool include) : include_sensors(include) {}
+    bool ShouldCollideLocked(const JPH::Body& body) const override {
+        return include_sensors || !body.IsSensor();
+    }
+    bool include_sensors;
+};
 struct CharacterFilter final : JPH::ObjectLayerFilter {
     bool ShouldCollide(JPH::ObjectLayer layer) const override {
         return (layer & (1u << 3)) != 0; // Virtual player occupies object layer zero.
@@ -447,11 +454,11 @@ Result<bool> PhysicsWorld::can_move_body(std::string_view id, const TransformCom
         settings, vector(target.position), collector, {}, {}, ignore);
     return !collector.HadHit();
 }
-Result<std::optional<RayHit>> PhysicsWorld::raycast(Vec3 origin, Vec3 displacement, std::uint8_t mask) const {
+Result<std::optional<RayHit>> PhysicsWorld::raycast(Vec3 origin, Vec3 displacement, std::uint8_t mask, bool include_sensors) const {
     if (!finite(origin) || !finite(displacement) || displacement == Vec3{})
         return std::unexpected("invalid ray");
     JPH::RayCastResult hit;
-    if (impl_->system.GetNarrowPhaseQuery().CastRay({vector(origin), vector(displacement)}, hit, {}, RayFilter(mask)))
+    if (impl_->system.GetNarrowPhaseQuery().CastRay({vector(origin), vector(displacement)}, hit, {}, RayFilter(mask), SolidRayFilter(include_sensors)))
         for (const auto& [id, body] : impl_->bodies)
             if (body.handle == hit.mBodyID) return std::optional(RayHit{id, hit.mFraction});
     return std::optional<RayHit>{};

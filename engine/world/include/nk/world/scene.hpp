@@ -45,8 +45,11 @@ struct RenderingSettings {
     std::optional<SceneLight> flashlight;
 };
 
+enum class AudioQuality { stereo, binaural, room };
+
 struct AudioSettings {
     unsigned max_voices{32};
+    AudioQuality quality{AudioQuality::stereo};
     std::array<double, 6> gains{1, 1, 1, 1, 1, 1};
 };
 
