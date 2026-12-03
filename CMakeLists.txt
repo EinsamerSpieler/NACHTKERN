@@ -72,6 +72,13 @@ if(BUILD_TESTING)
     "-DNK=$<TARGET_FILE:nk>" "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/scene-cli"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/scene_cli.cmake")
   set_tests_properties(scene_cli PROPERTIES TIMEOUT 15)
+  add_executable(nk_scene_edit_tests tests/scene_edit.cpp)
+  target_link_libraries(nk_scene_edit_tests PRIVATE nk_world nk_options)
+  add_test(NAME scene_edit COMMAND "${CMAKE_COMMAND}"
+    "-DNK=$<TARGET_FILE:nk>" "-DDIRECT=$<TARGET_FILE:nk_scene_edit_tests>"
+    "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/scene-edit"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/scene_edit_cli.cmake")
+  set_tests_properties(scene_edit PROPERTIES TIMEOUT 15)
 endif()
 if(BUILD_TESTING AND NK_GRAPHICS)
   foreach(case capture window bench errors)

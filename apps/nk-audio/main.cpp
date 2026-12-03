@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 #include <nk/audio/audio.hpp>
+#include <nk/world/scene_edit.hpp>
+#include <nlohmann/json.hpp>
 #ifdef NK_PHYSICS
 #include <nk/audio/physics_trace.hpp>
 #include <nk/physics/physics.hpp>
@@ -47,9 +49,11 @@ int main(int argc, char** argv) {
         const auto [end, error] = std::from_chars(text.data(), text.data()+text.size(), gain);
         if (error != std::errc{} || end != text.data()+text.size() || !std::isfinite(gain) || gain < 0 || gain > 4)
             return fail("bus gain must be between 0 and 4");
-        if (!scene->audio) scene->audio.emplace();
-        scene->audio->gains[static_cast<std::size_t>(bus-world::audio_bus_names.begin())] = gain;
-        if (auto result = world::save_scene(*scene, argv[2]); !result) return fail(result.error());
+        auto edit = world::SceneEdit::begin(std::move(*scene));
+        if (!edit) return fail(edit.error());
+        const auto result = edit->apply(nlohmann::json::array({{{"op", "bus-gain"}, {"bus", *bus}, {"value", gain}}}));
+        if (!result) return fail(result.error());
+        if (auto saved = edit->save(argv[2]); !saved) return fail(saved.error());
         return 0;
     }
     if (command == "physics-demo") {

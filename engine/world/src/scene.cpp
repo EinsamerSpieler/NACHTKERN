@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-#include <nk/world/scene.hpp>
+#include <nk/world/scene_edit.hpp>
 
 #include <nlohmann/json.hpp>
 
@@ -9,6 +9,7 @@
 #include <cmath>
 #include <random>
 #include <set>
+#include <unordered_map>
 #include <stdexcept>
 
 namespace nk::world {
@@ -559,6 +560,134 @@ Json encode(const Scene& scene) {
     return result;
 }
 
+// Keep commands independent of array ordering. Legacy patches retain their index semantics.
+auto find_entity(Json& entities, const std::string& id) {
+    return std::ranges::find_if(entities, [&](const Json& entity) { return entity.at("id") == id; });
+}
+
+std::set<std::string> subtree(const Json& entities, const std::string& root) {
+    std::unordered_multimap<std::string, std::string> children;
+    for (const auto& entity : entities)
+        if (entity.contains("parent"))
+            children.emplace(entity.at("parent").get<std::string>(), entity.at("id").get<std::string>());
+    std::set<std::string> ids{root};
+    std::vector<std::string> pending{root};
+    while (!pending.empty()) {
+        auto parent = std::move(pending.back());
+        pending.pop_back();
+        const auto [first, last] = children.equal_range(parent);
+        for (auto child = first; child != last; ++child)
+            if (ids.insert(child->second).second) pending.push_back(child->second);
+    }
+    return ids;
+}
+
+Json apply_patch(const Json& document, const Json& changes) {
+    if (!changes.is_array() || changes.size() > 256) throw std::runtime_error("invalid scene patch size");
+    for (const auto& change : changes) {
+        const auto op = change.at("op").get<std::string>();
+        if (op != "add" && op != "remove" && op != "replace" && op != "test" && op != "move")
+            throw std::runtime_error("unsupported scene patch operation: " + op);
+    }
+    return document.patch(changes);
+}
+
+void set_field(Json& object, const std::string& field, const Json& value) {
+    if (value.is_null()) object.erase(field);
+    else object[field] = value;
+}
+
+void apply_command(Json& document, const Json& command) {
+    const auto op = command.at("op").get<std::string>();
+    if (op == "patch") {
+        fields(command, {"op", "value"});
+        document = apply_patch(document, command.at("value"));
+        return;
+    }
+    if (op == "settings") {
+        fields(command, {"op", "field", "value"});
+        const auto field = command.at("field").get<std::string>();
+        if (field != "rendering" && field != "gravity" && field != "audio")
+            throw std::runtime_error("unknown settings field: " + field);
+        set_field(document, field, command.at("value"));
+        return;
+    }
+    if (op == "bus-gain") {
+        fields(command, {"op", "bus", "value"});
+        const auto bus = command.at("bus").get<std::string>();
+        const auto found = std::ranges::find(audio_bus_names, bus);
+        if (found == audio_bus_names.end()) throw std::runtime_error("unknown audio bus: " + bus);
+        auto& audio = document["audio"];
+        if (!audio.contains("gains")) audio["gains"] = AudioSettings{}.gains;
+        audio.at("gains").at(static_cast<std::size_t>(found - audio_bus_names.begin())) = command.at("value");
+        return;
+    }
+    auto& entities = document.at("entities");
+    if (op == "create") {
+        fields(command, {"op", "entity"});
+        auto entity = command.at("entity");
+        if (!entity.contains("transform")) {
+            const TransformComponent transform;
+            entity["transform"] = {{"position", transform.position}, {"rotation", transform.rotation}, {"scale", transform.scale}};
+        }
+        entities.push_back(std::move(entity));
+        return;
+    }
+
+    const auto id = command.at("id").get<std::string>();
+    const auto entity = find_entity(entities, id);
+    if (entity == entities.end()) throw std::runtime_error("unknown entity: " + id);
+    if (op == "set") {
+        fields(command, {"op", "id", "field", "value"});
+        const auto field = command.at("field").get<std::string>();
+        if (field == "id") throw std::runtime_error("entity ID is immutable");
+        set_field(*entity, field, command.at("value"));
+        return;
+    }
+    if (op != "erase" && op != "duplicate") throw std::runtime_error("unknown edit command: " + op);
+
+    const auto ids = subtree(entities, id);
+    if (op == "erase") {
+        fields(command, {"op", "id"});
+        entities.erase(std::remove_if(entities.begin(), entities.end(), [&](const Json& item) {
+            return ids.contains(item.at("id").get<std::string>());
+        }), entities.end());
+        return;
+    }
+    fields(command, {"op", "id", "ids"});
+    const auto& replacements = command.at("ids");
+    if (!replacements.is_object() || replacements.size() != ids.size())
+        throw std::runtime_error("duplicate requires a new UUID for every entity in the subtree");
+    Json copies = Json::array();
+    const auto remap = [&](Json& item, const char* field) {
+        if (item.contains(field) && replacements.contains(item.at(field).get<std::string>()))
+            item[field] = replacements.at(item.at(field).get<std::string>());
+    };
+    for (const auto& item : entities) {
+        const auto source = item.at("id").get<std::string>();
+        if (!ids.contains(source)) continue;
+        auto copy = item;
+        copy["id"] = replacements.at(source);
+        remap(copy, "parent");
+        if (copy.contains("interactable")) remap(copy.at("interactable"), "target");
+        copies.push_back(std::move(copy));
+    }
+    for (auto& copy : copies) entities.push_back(std::move(copy));
+}
+
+// Only editor history snapshots are bounded here. The current and saved documents
+// are retained independently so dirty state still works when old history is evicted.
+void trim_history(std::deque<std::string>& history) {
+    constexpr std::size_t budget = 64 * 1024 * 1024;
+    std::size_t bytes{};
+    for (auto item = history.rbegin(); item != history.rend(); ++item) {
+        bytes += item->size();
+        if (bytes <= budget) continue;
+        history.erase(history.begin(), item.base());
+        break;
+    }
+}
+
 struct TemporaryDirectory {
     fs::path path;
     ~TemporaryDirectory() {
@@ -685,15 +814,120 @@ Result<void> save_scene(const Scene& scene, const fs::path& file, SaveMode mode)
 Result<Scene> edit_scene(const Scene& scene, const fs::path& patch) try {
     auto bytes = read_file(patch, max_document);
     if (!bytes) return std::unexpected(bytes.error());
-    const auto changes = parse_document(*bytes);
-    if (!changes.is_array() || changes.size() > 256) return std::unexpected("invalid scene patch size");
-    for (const auto& change : changes) {
-        const auto op = change.at("op").get<std::string>();
-        if (op != "add" && op != "remove" && op != "replace" && op != "test" && op != "move") {
-            return std::unexpected("unsupported scene patch operation: " + op);
-        }
+    auto document = encode(scene);
+    apply_command(document, {{"op", "patch"}, {"value", parse_document(*bytes)}});
+    auto edited = decode(document, scene.root);
+    if (!edited) return edited;
+    if (auto assets = validate_scene_assets(*edited); !assets) return std::unexpected(assets.error());
+    return edited;
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
+SceneEdit::SceneEdit(Scene scene, std::string bytes)
+    : scene_(std::move(scene)), current_(std::move(bytes)), saved_(current_) {}
+
+Result<SceneEdit> SceneEdit::begin(Scene scene) try {
+    auto bytes = serialize_scene(scene);
+    if (!bytes) return std::unexpected(bytes.error());
+    return SceneEdit(std::move(scene), std::move(*bytes));
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
+Result<void> SceneEdit::apply(const Json& group) try {
+    if (!group.is_array() || group.size() > 256) return std::unexpected("invalid command group size");
+    auto document = parse_document(current_);
+    for (const auto& command : group) apply_command(document, command);
+    auto candidate = decode(document, scene_.root);
+    if (!candidate) return std::unexpected(candidate.error());
+    if (auto assets = validate_scene_assets(*candidate); !assets) return assets;
+    auto bytes = serialize_scene(*candidate);
+    if (!bytes) return std::unexpected(bytes.error());
+    if (*bytes == current_) return {};
+    undo_.push_back(current_);
+    trim_history(undo_);
+    redo_.clear();
+    current_ = std::move(*bytes);
+    scene_ = std::move(*candidate);
+    return {};
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
+Result<void> SceneEdit::apply_file(const fs::path& file) try {
+    auto bytes = read_file(file, max_document);
+    if (!bytes) return std::unexpected(bytes.error());
+    const auto document = parse_document(*bytes);
+    if (document.is_array()) return apply(document);
+    fields(document, {"steps"});
+    const auto& steps = document.at("steps");
+    if (!steps.is_array() || steps.size() > 256) return std::unexpected("invalid edit workflow size");
+    // Run the workflow on a private copy, including its history, so a failed
+    // step has the same rollback semantics as a failed command group.
+    auto snapshot = decode(parse_document(current_), scene_.root);
+    if (!snapshot) return std::unexpected(snapshot.error());
+    SceneEdit candidate(std::move(*snapshot), current_);
+    candidate.saved_ = saved_;
+    candidate.undo_ = undo_;
+    candidate.redo_ = redo_;
+    for (const auto& step : steps) {
+        auto result = step == "undo" ? candidate.undo() :
+            step == "redo" ? candidate.redo() : candidate.apply(step);
+        if (!result) return result;
     }
-    return decode(encode(scene).patch(changes), scene.root);
+    *this = std::move(candidate);
+    return {};
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
+Result<void> SceneEdit::restore(std::deque<std::string>& from, std::deque<std::string>& to) try {
+    if (from.empty()) return std::unexpected("edit history is empty");
+    auto candidate = decode(parse_document(from.back()), scene_.root);
+    if (!candidate) return std::unexpected(candidate.error());
+    if (auto assets = validate_scene_assets(*candidate); !assets) return assets;
+    to.push_back(current_);
+    trim_history(to);
+    current_ = std::move(from.back());
+    from.pop_back();
+    scene_ = std::move(*candidate);
+    return {};
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
+Result<void> SceneEdit::undo() { return restore(undo_, redo_); }
+Result<void> SceneEdit::redo() { return restore(redo_, undo_); }
+
+Result<void> SceneEdit::save(const fs::path& file, SaveMode mode) try {
+    // Relative asset paths belong to their scene directory. Moving a document
+    // requires an explicit asset migration, including references in undo history.
+    auto directory = fs::canonical(fs::absolute(file).parent_path());
+    const auto has_assets = [](const Scene& scene) {
+        if ((scene.audio && !scene.audio->events.empty()) || (scene.rendering && scene.rendering->environment))
+            return true;
+        return std::ranges::any_of(scene.world.ids(), [&](const auto& id) {
+            const auto entity = scene.world.find(id);
+            return entity->asset || entity->audio_source;
+        });
+    };
+    if (!scene_.root.empty() && directory != fs::canonical(scene_.root)) {
+        const auto references_assets = [&](const std::string& bytes) {
+            const auto snapshot = decode(parse_document(bytes), scene_.root);
+            return !snapshot || has_assets(*snapshot);
+        };
+        if (has_assets(scene_) || std::ranges::any_of(undo_, references_assets) ||
+            std::ranges::any_of(redo_, references_assets))
+            return std::unexpected("save in the current scene directory to preserve relative assets and history");
+    }
+    // Reserve the clean snapshot before replacing the destination.
+    auto clean = current_;
+    if (auto assets = validate_scene_assets(scene_); !assets) return assets;
+    if (auto result = save_scene(scene_, file, mode); !result) return result;
+    saved_ = std::move(clean);
+    scene_.root = std::move(directory);
+    return {};
 } catch (const std::exception& error) {
     return std::unexpected(error.what());
 }

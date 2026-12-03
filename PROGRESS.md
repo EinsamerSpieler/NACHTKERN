@@ -379,3 +379,13 @@ Final targeted verification on the recorded CachyOS x86-64 / Wayland / RADV host
 The public release is limited to tested CachyOS Linux x86-64, KDE Wayland, Radeon RX 9070 GRE with RADV Mesa 26.3.1-arch3.5, and PipeWire through PulseAudio. Windows, XWayland, other GPUs/devices/backends, HDR display output and packaged deployment remain unverified. No binaries are attached.
 
 GitHub publication completed on 2026-12-03. `main` and annotated tag `v0.4.0` both point to release commit `9c3ab129e3fb2a74c3b4dd6844eef29ffb8b9755`. GitHub Pre-Release: https://github.com/EinsamerSpieler/NACHTKERN/releases/tag/v0.4.0. The release API confirms `prerelease=true` and zero binary assets. Public API checks verified the tagged README version and Known Issue text, official PNG banner, both representative industrial Vulkan screenshots, and the historical DESCENT SVG path. No earlier release tags or benchmark files were modified.
+
+## NK-021 shared scene editing — 2026-12-03
+
+`editor/v0.5.0` branches from `31abccb`. The renderer-independent `nk::world::SceneEdit` applies UUID-keyed command groups against the scene v1 codec and validates candidate scene structure, references and asset path containment before commit. Undo and redo retain canonical snapshots under a memory budget. The dirty flag follows the last successful atomic save. The CLI exposes structured results through `nk scene commands`; legacy JSON Patch and subtree erase remain available. See [Scene editing](docs/SCENE_EDITING.md).
+
+The final native CPU Debug, Release and ASan/UBSan CTest suites each passed 17/17 with no compiler warnings, including byte comparison of CLI output against the direct editing API, grouped history, subtree deletion and restoration, invalid path and reference rejection, and the industrial demo gameplay replay. Logs are `artifacts/v050/nk021-{debug,release,sanitize}-{build,test}.log`. The existing v0.4.0 plant scene passed independent scene v1 validation with 93 entities (`artifacts/v050/nk021-demo-validate.json`).
+
+The cached CachyOS SDL3 3.4.20 package verified with `pacman-key --verify` and was extracted under `.deps/sdl3-3.4.20` (`artifacts/v050/sdl3-pin.log`). Configure points exactly to that package with `-DSDL3_DIR="$PWD/.deps/sdl3-3.4.20/usr/lib/cmake/SDL3"`. The GPU Debug configure succeeded with the exact repository version constraint (`artifacts/v050/gpu-debug-configure.log`). The installed host package is SDL3 3.4.22.
+
+Next is NK-022. Verify the pinned Filament ImGui integration, viewport composition and native Wayland lifecycle before advancing to NK-023. The engine version remains 0.4.0 during development.

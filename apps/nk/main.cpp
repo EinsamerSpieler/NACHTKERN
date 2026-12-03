@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 #include <nk/core/diagnostics.hpp>
-#include <nk/world/scene.hpp>
+#include <nk/world/scene_edit.hpp>
 
 #include <nlohmann/json.hpp>
 
@@ -36,7 +36,8 @@ void help() {
         "       nk scene erase <source> <uuid> <output>\n"
         "       nk scene validate <path> [--json]\n"
         "       nk scene save <source> <output>\n"
-        "       nk scene edit <source> <patch.json> <output>\n";
+        "       nk scene edit <source> <patch.json> <output>\n"
+        "       nk scene commands <source> <commands.json> <output>\n";
 #ifdef NK_GRAPHICS
     std::cout << "       nk assets inspect <model>\n"
         "       nk scene assets <path> | nk scene lighting <path>\n"
@@ -164,15 +165,30 @@ int scene_command(int argc, char** argv) {
         std::cout << "valid scene\n";
         return 0;
     }
+    if (operation == "commands" && argc == 4) {
+        const auto report = [](const nk::world::Result<void>& result) {
+            json output{{"schema_version", 1}, {"ok", result.has_value()}};
+            if (!result) output["error"] = result.error();
+            std::cout << output.dump() << '\n';
+            return result ? 0 : 1;
+        };
+        if (!scene) return report(std::unexpected(scene.error()));
+        auto editor = nk::world::SceneEdit::begin(std::move(*scene));
+        if (!editor) return report(std::unexpected(editor.error()));
+        if (auto result = editor->apply_file(argv[2]); !result) return report(result);
+        return report(editor->save(argv[3]));
+    }
     if (!scene) return fail(scene.error());
     if (operation == "save" && argc == 3) {
         auto result = nk::world::save_scene(*scene, argv[2]);
         return result ? 0 : fail(result.error());
     }
     if (operation == "erase" && argc == 4) {
-        auto erased = scene->world.erase(argv[2]);
+        auto editor = nk::world::SceneEdit::begin(std::move(*scene));
+        if (!editor) return fail(editor.error());
+        const auto erased = editor->apply(json::array({{{"op", "erase"}, {"id", argv[2]}}}));
         if (!erased) return fail(erased.error());
-        auto saved = nk::world::save_scene(*scene, argv[3]);
+        auto saved = nk::world::save_scene(editor->scene(), argv[3]);
         return saved ? 0 : fail(saved.error());
     }
     if (operation == "edit" && argc == 4) {
