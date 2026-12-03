@@ -27,6 +27,23 @@ with tempfile.TemporaryDirectory() as temp:
     audio = json.loads((audio_dir / "workshop-audio.json").read_text())["audio"]
     for source in audio_dir.glob("*.wav"):
         shutil.copyfile(source, out / source.name)
+door_sample = Path(__file__).resolve().parent / "assets" / "audio" / "metal-door.mp3"
+audio_assets = Path(__file__).resolve().parent / "assets" / "audio"
+for sample in (door_sample, audio_assets / "metal-footsteps.mp3", audio_assets / "stone-footsteps.mp3"):
+    shutil.copyfile(sample, out / sample.name)
+real_footsteps = {
+    "concrete": "stone-footsteps.mp3",
+    "metal": "metal-footsteps.mp3",
+}
+for event in audio["events"]:
+    if event["name"] == "door":
+        event["volume"] = 0.45
+        event["variants"] = [{"asset": door_sample.name, "volume": 1.0, "pitch": 1.0}]
+    elif event["name"].startswith(("footstep.", "land.")):
+        surface = event["name"].split(".")[1]
+        if surface in real_footsteps:
+            event["volume"] = 0.45
+            event["variants"] = [{"asset": real_footsteps[surface], "volume": 1.0, "pitch": 1.0}]
 shutil.copyfile(EXAMPLES / "pbr/studio_ibl.ktx", out / "studio_ibl.ktx")
 
 entities = []
@@ -61,7 +78,8 @@ def slab(name, position, size, material="concrete"):
     key = f"{material}-" + "-".join(str(v) for v in size)
     if key not in modules:
         model(key, Module().box(material, (0,0,0), size))
-    return put(name, key, position, size, material="concrete" if material == "concrete" else "metal")
+    acoustic_surface = "concrete" if material in ("concrete", "floor") else "metal"
+    return put(name, key, position, size, material=acoustic_surface)
 
 
 def camera(name, position, yaw=0, pitch=0, listener=False):
@@ -86,7 +104,7 @@ def spot(name, p, color, intensity, radius, control=None, shadows=False):
 # Sections leave door openings at the control room (-5), machine room (-15)
 # and stores (-20). The gate at -10 separates the entry and service wings.
 for z in (-2,-6,-10,-14,-18,-22):
-    slab("Corridor floor", (0,-.17,z), (4.4,.34,4))
+    slab("Corridor floor", (0,-.17,z), (4.4,.34,4), "floor")
     slab("Corridor ceiling", (0,5.1 if z == -10 else 3.32,z), (4.4,.34,4))
 for x, holes in ((-2.1,[(-6.2,-3.8),(-21.2,-18.8)]),(2.1,[(-16.2,-13.8)])):
     limits = [-24, *(value for hole in sorted(holes) for value in hole), 0]
@@ -98,7 +116,7 @@ slab("Entrance bulkhead", (0,1.58,.12), (4.4,3.16,.24))
 slab("Exit bulkhead", (0,1.58,-24.12), (4.4,3.16,.24))
 
 for name, x, z in (("Control", -5,-5), ("Machine",5,-15), ("Stores",-5,-20)):
-    slab(f"{name} floor", (x,-.17,z), (6,.34,6))
+    slab(f"{name} floor", (x,-.17,z), (6,.34,6), "floor")
     slab(f"{name} ceiling", (x,3.32,z), (6,.34,6))
     slab(f"{name} back wall", (x+math.copysign(3,x),1.58,z), (.28,3.16,6))
     for dz in (-3,3):
@@ -212,13 +230,14 @@ for name, pos, size in (("entry", (0,.55,-1.8), (1.9,.55,.3)),
     entity(f"{name.title()} zone", pos, physics=dict(motion="static", shape="box", dimensions=size, sensor=True),
            trigger=dict(events=[f"enter_{name}", f"stay_{name}", f"leave_{name}"]))
 
-for key, name, p, volume in (("machine-hum.wav","Pump motor",(6.3,1.05,-15.5),.72),
-                             ("ventilation.wav","Air handling",(-5.3,2.35,-5.6),.48)):
+for key, name, p, volume in (("machine-hum.wav","Pump motor",(6.3,1.05,-15.5),3.5),
+                             ("ventilation.wav","Air handling",(-5.3,2.35,-5.6),3.5)):
     entity(name,p,audio_source=dict(asset=key, bus="ambience", volume=volume, loop=True, stream=True))
+audio["gains"] = [1.05, 1, 1, 1.15, 1, 1]
 audio["zones"] = [dict(name=name, center=p, half_extents=size, bus="ambience", gain=gain, fade_distance=2)
                   for name,p,size,gain in (
-            ("entry-air",(-1,1,-4),(6,2,4),.7),("machine-room",(5,1,-15),(3,2,3),1),
-            ("quiet-stores",(-5,1,-20),(3,2,3),.32))]
+            ("entry-air",(-1,1,-4),(6,2,4),.88),("machine-room",(5,1,-15),(3,2,3),1),
+            ("quiet-stores",(-5,1,-20),(3,2,3),.45))]
 camera("start", (0,1.65,-.75), listener=True)
 camera("corridor", (.35,1.64,-2.1), yaw=-4, pitch=-2)
 camera("control", (-3.25,1.65,-4), yaw=23, pitch=-4)
@@ -226,11 +245,11 @@ camera("machine", (3.5,1.62,-14.5), yaw=-72, pitch=-8)
 camera("storage", (-2.8,1.59,-19.3), yaw=64, pitch=-6)
 camera("exit", (0,1.64,-21.3), pitch=-2)
 rendering = dict(environment="studio_ibl.ktx", environment_intensity=110, shadows=True, ssao=True,
-                 tone_mapping="aces", preset="high", shadow_size=1024, bloom_strength=.25, lights=lights,
+                 tone_mapping="aces", preset="high", shadow_size=1024, bloom_strength=.32, lights=lights,
                  flashlight=dict(intensity=32000,color=[1,.94,.79],range=15,inner_degrees=12,outer_degrees=27,shadows=True))
 scene = dict(schema_version=1, rendering=rendering, audio=audio, entities=entities)
 (out / "plant.json").write_text(json.dumps(scene, indent=2) + "\n")
 (out / "cameras.json").write_text(json.dumps(cameras, indent=2) + "\n")
-files = sorted([*models.glob("*"), *out.glob("*.wav"), out/"studio_ibl.ktx", out/"plant.json", out/"cameras.json"])
+files = sorted([*models.glob("*"), *out.glob("*.wav"), *out.glob("*.mp3"), out/"studio_ibl.ktx", out/"plant.json", out/"cameras.json"])
 (out/"SHA256SUMS").write_text("".join(
     f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.relative_to(out)}\n" for path in files))

@@ -3,8 +3,10 @@
 import json
 import math
 import random
+import shutil
 import struct
 import zlib
+from pathlib import Path
 
 
 PALETTES = {
@@ -19,6 +21,21 @@ PALETTES = {
     "alarm": ((223, 59, 39), 0, 119),
 }
 
+# PBR maps are CC0 assets from Poly Haven, retained at their authored 2K size.
+# UVs are expressed in metres; each set's recorded physical width controls tiling.
+PBR_ASSETS = {
+    "concrete": ("concrete", 4.0),
+    "floor": ("floor", 2.0),
+    "steel": ("steel", 2.0),
+    "rust": ("rust", 1.0),
+}
+PBR_HIGH_RES_MODELS = frozenset({
+    "concrete-0.28-4.8-12.600000000000001",
+    "concrete-0.28-4.8-13.8",
+    "floor-4.4-0.34-4",
+    "floor-6-0.34-6",
+})
+
 
 def png(path, size, pixels):
     def chunk(name, data):
@@ -31,6 +48,8 @@ def png(path, size, pixels):
 def textures(root):
     size = 128
     for index, (name, (color, metal, rough)) in enumerate(PALETTES.items()):
+        if name in PBR_ASSETS:
+            continue
         rng = random.Random(1019 + index)
         heights = []
         for y in range(size):
@@ -55,6 +74,12 @@ def textures(root):
                 maps[2].extend((round(235 + h * 35), max(0, min(255, round(rough - h * 62))), metal))
         for suffix, data in zip(("color", "normal", "orm"), maps):
             png(root / f"{name}-{suffix}.png", size, bytes(data))
+    source = Path(__file__).resolve().parent / "assets" / "pbr"
+    for stem, _ in PBR_ASSETS.values():
+        for channel in ("base", "normal", "arm"):
+            for suffix in ("", "_1k"):
+                filename = f"{stem}_{channel}{suffix}.jpg"
+                shutil.copyfile(source / filename, root / filename)
 
 
 class Module:
@@ -65,6 +90,8 @@ class Module:
         self.vertices.setdefault(material, []).extend(zip(positions, normals, uv))
 
     def quad(self, material, points, normal, width, height):
+        tile_width = PBR_ASSETS.get(material, (None, 1.0))[1]
+        width, height = width / tile_width, height / tile_width
         uv = [(0, 0), (width, 0), (width, height), (0, height)]
         for indices in ((0, 1, 2), (0, 2, 3)):
             self.triangle(material, [points[i] for i in indices], [normal]*3, [uv[i] for i in indices])
@@ -86,6 +113,7 @@ class Module:
 
     def pipe(self, material, center, radius, length, axis=2, sides=24):
         u, v = (axis+1)%3, (axis+2)%3
+        tile_width = PBR_ASSETS.get(material, (None, 1.0))[1]
         def point(offset, angle):
             p, n = list(center), [0., 0., 0.]
             n[u], n[v] = math.cos(angle), math.sin(angle)
@@ -96,27 +124,37 @@ class Module:
         for i in range(sides):
             a, b = math.tau*i/sides, math.tau*(i+1)/sides
             points, normals = zip(point(-length/2,a), point(-length/2,b), point(length/2,b), point(length/2,a))
-            uv = [(a*radius,0),(b*radius,0),(b*radius,length),(a*radius,length)]
+            uv = [(a*radius/tile_width,0),(b*radius/tile_width,0),
+                  (b*radius/tile_width,length/tile_width),(a*radius/tile_width,length/tile_width)]
             for indices in ((0,1,2),(0,2,3)):
                 self.triangle(material, [points[j] for j in indices], [normals[j] for j in indices], [uv[j] for j in indices])
             for side, edge in ((-1,(1,0)),(1,(3,2))):
                 cap = list(center)
                 cap[axis] += side * length/2
                 n = tuple(side if k == axis else 0 for k in range(3))
-                self.triangle(material, [cap, *(points[j] for j in edge)], [n]*3, [(0,0),(1,0),(1,1)])
+                tile = 1 / tile_width
+                self.triangle(material, [cap, *(points[j] for j in edge)], [n]*3,
+                              [(0,0),(tile,0),(tile,tile)])
         return self
 
     def write(self, root, name):
         data = bytearray()
         model = dict(asset={"version": "2.0"}, scene=0, scenes=[{"nodes":[0]}],
                      nodes=[{"mesh":0}], meshes=[{"primitives":[]}], bufferViews=[],
-                     accessors=[], materials=[], images=[], textures=[])
+                     accessors=[], materials=[], images=[], textures=[],
+                     samplers=[{"magFilter":9729,"minFilter":9987,"wrapS":10497,"wrapT":10497}])
         for mat, vertices in self.vertices.items():
+            if mat in PBR_ASSETS:
+                stem, _ = PBR_ASSETS[mat]
+                size = "" if name in PBR_HIGH_RES_MODELS else "_1k"
+                filenames = [f"{stem}_base{size}.jpg", f"{stem}_normal{size}.jpg", f"{stem}_arm{size}.jpg"]
+            else:
+                filenames = [f"{mat}-color.png", f"{mat}-normal.png", f"{mat}-orm.png"]
             maps = []
-            for suffix in ("color", "normal", "orm"):
+            for filename in filenames:
                 maps.append({"index":len(model["textures"])})
-                model["textures"].append({"source":len(model["images"])})
-                model["images"].append({"uri":f"{mat}-{suffix}.png"})
+                model["textures"].append({"source":len(model["images"]), "sampler":0})
+                model["images"].append({"uri":filename})
             material = dict(name=mat, pbrMetallicRoughness=dict(baseColorTexture=maps[0],
                             metallicRoughnessTexture=maps[2]), normalTexture=maps[1], occlusionTexture=maps[2])
             if mat in ("alarm", "exit", "lamp"):
