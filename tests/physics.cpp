@@ -91,6 +91,32 @@ void collision_modes() {
     require(!physics.add("00000000-0000-4000-8000-000000000004", wall), "bounded body capacity");
     require(physics.debug_bounds().size() == 3, "debug bounds for all bodies");
 }
+void collision_audio_events() {
+    auto made = PhysicsWorld::create({0, 0, 0}, 4);
+    require(made.has_value(), "impact world");
+    auto& physics = **made;
+    BodySettings wall;
+    wall.dimensions = {0.5, 2, 2};
+    constexpr auto wall_id = "00000000-0000-4000-8000-000000000011";
+    constexpr auto ball_id = "00000000-0000-4000-8000-000000000012";
+    require(physics.add(wall_id, wall).has_value(), "impact wall");
+    BodySettings ball_settings;
+    ball_settings.motion = BodySettings::Motion::dynamic;
+    ball_settings.shape = BodySettings::Shape::sphere;
+    ball_settings.dimensions = {0.5,0.5,0.5};
+    ball_settings.pose.position = {-1.1,0,0};
+    ball_settings.damping = 0;
+    require(physics.add(ball_id, ball_settings).has_value(), "impact ball");
+    physics.set_collision_events_enabled(true);
+    require(physics.set_velocity(ball_id, {20,0,0}).has_value(), "impact speed");
+    for (unsigned tick=0; tick<8; ++tick) require(physics.advance(1.0/60).has_value(), "impact simulation");
+    const auto events = physics.drain_collision_events();
+    require(events && !events->empty(), "Jolt contact emits an impact event");
+    require((*events)[0].intensity > 0.25f && (*events)[0].intensity <= 4.0f, "impact intensity is bounded and velocity dependent");
+    require(((*events)[0].body_a == wall_id && (*events)[0].body_b == ball_id) ||
+        ((*events)[0].body_b == wall_id && (*events)[0].body_a == ball_id), "impact keeps stable entity IDs");
+    require(physics.drain_collision_events()->empty(), "collision events drain once");
+}
 
 int main(int argc, char** argv) {
     require(argc == 2, "fixture argument");
@@ -109,5 +135,6 @@ int main(int argc, char** argv) {
     require(mutable_scene->world.find("13130000-0000-4000-8000-000000000009")->transform == *top,
         "ECS matches authoritative pose");
     collision_modes();
+    collision_audio_events();
     require(std::abs(run(30) - run(144)) < 0.000001, "render rate independence");
 }

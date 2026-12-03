@@ -4,6 +4,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <fstream>
 #include <cmath>
 #include <random>
@@ -270,11 +271,14 @@ Entity parse_entity(const Json& value) {
     }
     if (value.contains("acoustic_material")) {
         const auto& input = value.at("acoustic_material");
-        fields(input, {"absorption", "transmission"});
-        AcousticMaterial material{numbers<3>(input.at("absorption")), numbers<3>(input.at("transmission"))};
+        fields(input, {"absorption", "transmission", "surface"});
+        AcousticMaterial material{numbers<3>(input.at("absorption")), numbers<3>(input.at("transmission")), input.value("surface", std::string("concrete"))};
         for (const auto& band : {material.absorption, material.transmission})
             if (!std::ranges::all_of(band, [](double coefficient) { return coefficient >= 0 && coefficient <= 1; }))
                 throw std::runtime_error("invalid acoustic material band");
+        if (material.surface.empty() || material.surface.size() > 48 ||
+            !std::ranges::all_of(material.surface, [](unsigned char c) { return std::isalnum(c) || c == '_' || c == '-'; }))
+            throw std::runtime_error("invalid acoustic surface type");
         if (!entity.physics || entity.physics->sensor)
             throw std::runtime_error("acoustic material requires a solid collider");
         entity.acoustic_material = material;
@@ -291,7 +295,7 @@ Result<Scene> decode(const Json& value, fs::path root) {
     Scene scene{World{}, std::move(root)};
     if (value.contains("audio")) {
         const auto& input = value.at("audio");
-        fields(input, {"max_voices", "gains", "quality"});
+        fields(input, {"max_voices", "gains", "quality", "event_seed", "zone_fade_seconds", "events", "zones"});
         scene.audio.emplace();
         const auto quality = input.value("quality", std::string("stereo"));
         if (quality == "binaural") scene.audio->quality = AudioQuality::binaural;
@@ -301,9 +305,65 @@ Result<Scene> decode(const Json& value, fs::path root) {
             throw std::runtime_error("invalid audio voice budget");
         scene.audio->max_voices = input.value("max_voices", 32U);
         if (input.contains("gains")) scene.audio->gains = numbers<6>(input.at("gains"));
+        scene.audio->event_seed = input.value("event_seed", std::uint64_t{1});
+        scene.audio->zone_fade_seconds = input.value("zone_fade_seconds", 0.5);
         if (!scene.audio->max_voices || scene.audio->max_voices > 256 ||
-            !std::ranges::all_of(scene.audio->gains, [](double gain) { return gain >= 0 && gain <= 4; }))
+            !std::ranges::all_of(scene.audio->gains, [](double gain) { return gain >= 0 && gain <= 4; }) ||
+            !std::isfinite(scene.audio->zone_fade_seconds) || scene.audio->zone_fade_seconds < 0 || scene.audio->zone_fade_seconds > 30)
             throw std::runtime_error("invalid audio mixer settings");
+        if (input.contains("events")) {
+            const auto& events = input.at("events");
+            if (!events.is_array() || events.size() > 256) throw std::runtime_error("invalid audio event list");
+            std::set<std::string> names;
+            for (const auto& data : events) {
+                fields(data, {"name", "bus", "volume", "pitch", "variants"});
+                AudioEventDefinition event;
+                event.name = data.at("name").get<std::string>();
+                const auto bus_name = data.value("bus", std::string("sfx"));
+                const auto bus = std::ranges::find(audio_bus_names, bus_name);
+                if (event.name.empty() || event.name.size() > 96 || !names.insert(event.name).second || bus == audio_bus_names.end())
+                    throw std::runtime_error("invalid or duplicate audio event");
+                event.bus = static_cast<AudioBus>(bus - audio_bus_names.begin());
+                event.volume = data.value("volume", 1.0);
+                event.pitch = data.value("pitch", 1.0);
+                if (!(event.volume >= 0 && event.volume <= 4 && event.pitch >= 0.25 && event.pitch <= 4))
+                    throw std::runtime_error("invalid audio event gain or pitch");
+                const auto& variants = data.at("variants");
+                if (!variants.is_array() || variants.empty() || variants.size() > 32)
+                    throw std::runtime_error("audio event requires 1..32 variants");
+                for (const auto& item : variants) {
+                    fields(item, {"asset", "volume", "pitch"});
+                    AudioEventVariant variant{item.at("asset").get<std::string>(), item.value("volume", 1.0), item.value("pitch", 1.0)};
+                    if (!safe_relative_path(variant.asset) || !(variant.volume >= 0 && variant.volume <= 4 && variant.pitch >= 0.25 && variant.pitch <= 4))
+                        throw std::runtime_error("invalid audio event variant");
+                    event.variants.push_back(std::move(variant));
+                }
+                scene.audio->events.push_back(std::move(event));
+            }
+        }
+        if (input.contains("zones")) {
+            const auto& zones = input.at("zones");
+            if (!zones.is_array() || zones.size() > 128) throw std::runtime_error("invalid audio zone list");
+            std::set<std::string> names;
+            for (const auto& data : zones) {
+                fields(data, {"name", "center", "half_extents", "bus", "gain", "fade_distance"});
+                AudioZone zone;
+                zone.name = data.at("name").get<std::string>();
+                zone.center = numbers<3>(data.at("center"));
+                zone.half_extents = numbers<3>(data.at("half_extents"));
+                const auto bus_name = data.value("bus", std::string("ambience"));
+                const auto bus = std::ranges::find(audio_bus_names, bus_name);
+                zone.gain = data.value("gain", 1.0);
+                zone.fade_distance = data.value("fade_distance", 2.0);
+                if (zone.name.empty() || zone.name.size() > 96 || !names.insert(zone.name).second || bus == audio_bus_names.end() ||
+                    !std::ranges::all_of(zone.center, [](double x) { return std::isfinite(x) && std::abs(x) < 1e6; }) ||
+                    !std::ranges::all_of(zone.half_extents, [](double x) { return std::isfinite(x) && x > 0 && x < 1e4; }) ||
+                    !(zone.gain >= 0 && zone.gain <= 4 && zone.fade_distance >= 0 && zone.fade_distance <= 1000))
+                    throw std::runtime_error("invalid audio zone");
+                zone.bus = static_cast<AudioBus>(bus - audio_bus_names.begin());
+                scene.audio->zones.push_back(std::move(zone));
+            }
+        }
     }
     if (value.contains("gravity")) {
         scene.gravity = numbers<3>(value.at("gravity"));
@@ -452,7 +512,7 @@ Json encode(const Scene& scene) {
                 {"directivity", source.directivity}};
         }
         if (entity.acoustic_material) {
-            value["acoustic_material"] = {{"absorption", entity.acoustic_material->absorption},
+            value["acoustic_material"] = {{"absorption", entity.acoustic_material->absorption}, {"surface", entity.acoustic_material->surface},
                 {"transmission", entity.acoustic_material->transmission}};
         }
         entities.push_back(std::move(value));
@@ -462,7 +522,21 @@ Json encode(const Scene& scene) {
     if (scene.audio) {
         const auto quality = scene.audio->quality == AudioQuality::room ? "room" :
             scene.audio->quality == AudioQuality::binaural ? "binaural" : "stereo";
-        result["audio"] = {{"max_voices", scene.audio->max_voices}, {"gains", scene.audio->gains}, {"quality", quality}};
+        result["audio"] = {{"max_voices", scene.audio->max_voices}, {"gains", scene.audio->gains}, {"quality", quality},
+            {"event_seed", scene.audio->event_seed}, {"zone_fade_seconds", scene.audio->zone_fade_seconds}};
+        auto& audio = result["audio"];
+        audio["events"] = Json::array();
+        for (const auto& event : scene.audio->events) {
+            Json variants = Json::array();
+            for (const auto& variant : event.variants)
+                variants.push_back({{"asset", variant.asset}, {"volume", variant.volume}, {"pitch", variant.pitch}});
+            audio["events"].push_back({{"name", event.name}, {"bus", audio_bus_names.at(static_cast<unsigned>(event.bus))},
+                {"volume", event.volume}, {"pitch", event.pitch}, {"variants", std::move(variants)}});
+        }
+        audio["zones"] = Json::array();
+        for (const auto& zone : scene.audio->zones)
+            audio["zones"].push_back({{"name", zone.name}, {"center", zone.center}, {"half_extents", zone.half_extents},
+                {"bus", audio_bus_names.at(static_cast<unsigned>(zone.bus))}, {"gain", zone.gain}, {"fade_distance", zone.fade_distance}});
     }
     if (const auto& settings = scene.rendering) {
         auto& rendering = result["rendering"];
@@ -550,6 +624,10 @@ Result<Scene> load_scene(const fs::path& file) try {
 }
 
 Result<void> validate_scene_assets(const Scene& scene) try {
+    if (scene.audio) for (const auto& event : scene.audio->events) for (const auto& variant : event.variants) {
+        auto file = resolve_asset(scene.root, variant.asset);
+        if (!file) return std::unexpected("audio event " + event.name + ": " + file.error());
+    }
     if (scene.rendering && scene.rendering->environment) {
         auto file = resolve_asset(scene.root, *scene.rendering->environment);
         if (!file) return std::unexpected("environment: " + file.error());

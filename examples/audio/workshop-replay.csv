@@ -1,0 +1,9 @@
+# time,event,surface,source_x,source_y,source_z,listener_x,listener_y,listener_z,tick
+0.10,footstep.concrete.walk,concrete,1.0,0.2,0.0,0.0,1.6,0.0,6
+0.45,footstep.metal.sprint,metal,2.0,0.2,-0.5,0.5,1.6,0.0,27
+0.80,footstep.wood.crouch,wood,-1.0,0.2,-1.0,-0.5,1.2,-0.5,48
+1.15,footstep.gravel.walk,gravel,-2.0,0.2,-1.0,-1.5,1.6,-0.5,69
+1.60,land.concrete,concrete,0.0,0.2,-1.5,0.0,1.6,-1.0,96
+2.05,door,metal,4.6,1.2,0.0,0.0,1.6,0.0,123
+2.50,switch,metal,3.8,1.1,0.0,0.0,1.6,0.0,150
+2.95,impact,metal,-1.3,0.3,2.6,-1.0,1.6,1.0,177

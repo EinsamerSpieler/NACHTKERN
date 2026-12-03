@@ -11,6 +11,7 @@
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/CollideShape.h>
+#include <Jolt/Physics/Collision/ContactListener.h>
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Body/BodyFilter.h>
 #include <Jolt/Physics/Collision/RayCast.h>
@@ -21,8 +22,12 @@
 #include <nk/core/fixed_step.hpp>
 #include <nk/physics/physics.hpp>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <map>
+#include <mutex>
+#include <tuple>
+#include <utility>
 #include <Jolt/Physics/Body/BodyLock.h>
 
 namespace nk::physics {
@@ -107,6 +112,36 @@ bool unit_interval(double value) { return value >= 0 && value <= 1; }
 bool good_pose(const TransformComponent& pose) {
     return world::valid_transform(pose) && finite(pose.position) && pose.scale == Vec3{1, 1, 1};
 }
+
+struct ContactCapture final : JPH::ContactListener {
+    struct Raw { std::uint32_t a{}, b{}; Vec3 position{}; float impulse{}, intensity{}; };
+    std::array<Raw, 512> events{};
+    std::size_t count{};
+    bool overflow{};
+    std::atomic_bool enabled{};
+    std::mutex mutex;
+
+    void OnContactAdded(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& manifold,
+        JPH::ContactSettings& settings) override {
+        if (!enabled.load(std::memory_order_relaxed) || settings.mIsSensor) return;
+        if (manifold.mPenetrationDepth < 0 || manifold.mRelativeContactPointsOn1.empty()) return;
+        const auto relative = a.GetLinearVelocity() - b.GetLinearVelocity();
+        const float speed = std::abs(relative.Dot(manifold.mWorldSpaceNormal));
+        if (speed < 0.25f) return;
+        const auto* motion_a = a.GetMotionPropertiesUnchecked();
+        const auto* motion_b = b.GetMotionPropertiesUnchecked();
+        const float inverse_mass = (motion_a ? motion_a->GetInverseMass() : 0.0f) +
+            (motion_b ? motion_b->GetInverseMass() : 0.0f);
+        if (inverse_mass <= 0) return;
+        const float impulse = speed / inverse_mass;
+        const auto point = manifold.GetWorldSpaceContactPointOn1(0);
+        Raw raw{a.GetID().GetIndexAndSequenceNumber(), b.GetID().GetIndexAndSequenceNumber(),
+            {point.GetX(), point.GetY(), point.GetZ()}, impulse, std::clamp(std::sqrt(impulse), 0.0f, 4.0f)};
+        std::lock_guard lock(mutex);
+        if (count < events.size()) events[count++] = raw;
+        else overflow = true;
+    }
+};
 }
 
 struct PhysicsWorld::Impl {
@@ -115,6 +150,7 @@ struct PhysicsWorld::Impl {
     BroadPhase broad;
     BroadFilter broad_filter;
     PairFilter pair_filter;
+    ContactCapture contacts;
     JPH::TempAllocatorMalloc scratch;
     JPH::JobSystemSingleThreaded jobs{JPH::cMaxPhysicsJobs};
     JPH::PhysicsSystem system;
@@ -187,6 +223,7 @@ Result<std::unique_ptr<PhysicsWorld>> PhysicsWorld::create(Vec3 gravity, unsigne
     if (!finite(gravity) || capacity < 1 || capacity > 65536) return std::unexpected("invalid physics world limits");
     auto impl = std::make_unique<Impl>();
     impl->system.Init(capacity, 0, capacity * 8, capacity * 4, impl->broad, impl->broad_filter, impl->pair_filter);
+    impl->system.SetContactListener(&impl->contacts);
     impl->system.SetGravity(vector(gravity));
     return std::unique_ptr<PhysicsWorld>(new PhysicsWorld(std::move(impl)));
 } catch (const std::exception& e) { return std::unexpected(e.what()); }
@@ -368,6 +405,39 @@ Result<Frame> PhysicsWorld::advance(double elapsed) {
         }
     }
     return Frame{step->ticks, step->interpolation, step->dropped_seconds};
+}
+void PhysicsWorld::set_collision_events_enabled(bool enabled) noexcept {
+    impl_->contacts.enabled.store(enabled, std::memory_order_relaxed);
+}
+Result<std::vector<CollisionEvent>> PhysicsWorld::drain_collision_events() {
+    std::array<ContactCapture::Raw, 512> raw{};
+    std::size_t count{};
+    bool overflow{};
+    {
+        std::lock_guard lock(impl_->contacts.mutex);
+        count = impl_->contacts.count;
+        std::copy_n(impl_->contacts.events.begin(), count, raw.begin());
+        impl_->contacts.count = 0;
+        overflow = std::exchange(impl_->contacts.overflow, false);
+    }
+    if (overflow) return std::unexpected("Jolt collision audio event buffer overflowed (512 contacts)");
+    std::vector<CollisionEvent> result;
+    result.reserve(count);
+    for (std::size_t i=0; i<count; ++i) {
+        const auto find_id = [&](std::uint32_t key) -> std::string {
+            const auto body = std::ranges::find_if(impl_->bodies, [key](const auto& entry) {
+                return entry.second.handle.GetIndexAndSequenceNumber() == key;
+            });
+            return body == impl_->bodies.end() ? std::string{} : body->first;
+        };
+        auto a = find_id(raw[i].a), b = find_id(raw[i].b);
+        if (a.empty() || b.empty()) continue;
+        result.push_back({std::move(a), std::move(b), raw[i].position, raw[i].impulse, raw[i].intensity});
+    }
+    std::ranges::sort(result, [](const auto& a, const auto& b) {
+        return std::tie(a.body_a, a.body_b, a.position) < std::tie(b.body_a, b.body_b, b.position);
+    });
+    return result;
 }
 Result<TransformComponent> PhysicsWorld::pose(std::string_view id, double alpha) const {
     const auto it = impl_->bodies.find(id);

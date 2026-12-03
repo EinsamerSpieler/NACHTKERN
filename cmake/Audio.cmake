@@ -22,6 +22,18 @@ if(BUILD_TESTING)
     "${PROJECT_SOURCE_DIR}/tests/audio.py" "$<TARGET_FILE:nk-audio>"
     "${PROJECT_SOURCE_DIR}/examples/audio/generate.py" "$<TARGET_FILE:nk_audio_transport_tests>")
   set_tests_properties(audio_signals PROPERTIES TIMEOUT 40)
+  add_executable(nk_audio_event_movement_tests tests/audio_event_movement.cpp)
+  target_link_libraries(nk_audio_event_movement_tests PRIVATE nk_audio)
+  if(NK_PHYSICS)
+    set(audio_replay_physics 1)
+  else()
+    set(audio_replay_physics 0)
+  endif()
+  add_test(NAME audio_event_replay COMMAND "${Python3_EXECUTABLE}"
+    "${PROJECT_SOURCE_DIR}/tests/audio_events.py" "$<TARGET_FILE:nk-audio>"
+    "${PROJECT_SOURCE_DIR}/examples/audio/workshop.py" "${PROJECT_SOURCE_DIR}/examples/audio/workshop-replay.csv"
+    "$<TARGET_FILE:nk_audio_event_movement_tests>" "${audio_replay_physics}")
+  set_tests_properties(audio_event_replay PROPERTIES TIMEOUT 40)
 endif()
 option(NK_STEAM_AUDIO "Enable the optional Steam Audio Linux x86-64 SDK" OFF)
 if(NK_STEAM_AUDIO)

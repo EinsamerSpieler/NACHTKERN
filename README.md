@@ -121,7 +121,22 @@ Representative real Vulkan framebuffer captures from the 0.2.0 DESCENT matrix:
 
 ## Project status
 
-NACHTKERN remains **Early Development / Pre-Alpha**. The v0.2.0 source candidate passed the documented local gate on Linux x86-64 in native KDE Wayland with the Radeon RX 9070 GRE / Mesa RADV 26.3.1 host. This candidate has not been published. Windows, XWayland rendering, other GPUs, game packaging, audio, and HDR display output remain unverified or unsupported. The known RADV LeakSanitizer driver-unload allocation and process-scoped validation procedure are documented in [PROGRESS.md](PROGRESS.md). Historical v0.0.2, v0.1.0 and v0.2.0 images and benchmark records remain in the repository. Read the [v0.2.0 release notes](RELEASE_NOTES_v0.2.0.md). The source is licensed under MPL-2.0; see [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+NACHTKERN remains **Early Development / Pre-Alpha**. The v0.2.0 source candidate passed the documented local gate on Linux x86-64 in native KDE Wayland with the Radeon RX 9070 GRE / Mesa RADV 26.3.1 host. The 0.3.0 spatial-audio work is in local development and still needs owner headphone acceptance; it has not been released. Windows, XWayland rendering, other GPUs/audio devices, game packaging, and HDR display output remain unverified or unsupported. The known RADV LeakSanitizer driver-unload allocation and process-scoped validation procedure are documented in [PROGRESS.md](PROGRESS.md). Historical v0.0.2, v0.1.0 and v0.2.0 images and benchmark records remain in the repository. Read the [v0.2.0 release notes](RELEASE_NOTES_v0.2.0.md). The source is licensed under MPL-2.0; see [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+
+### Spatial audio development (NK-016–018)
+
+The local 0.3.0 development branch adds optional miniaudio playback and Steam Audio HRTF/occlusion, plus seeded audio events for material footsteps, landings, doors, switches and custom triggers. The generated industrial workshop has spatial ventilation and machine ambience, two bus-faded zones and synthetic test sounds. These samples verify the event and mixer path; they are not production recordings. Build with the documented `NK_AUDIO`, `NK_STEAM_AUDIO` and `NK_PHYSICS` options, then run:
+
+```sh
+bash tools/run-audio.sh
+python3 examples/audio/workshop.py artifacts/audio-workshop
+build/gpu-release/nk-audio replay artifacts/audio-workshop/workshop-audio.json \
+  examples/audio/workshop-replay.csv artifacts/workshop-events.wav 4
+build/gpu-release/nk-audio physics-demo artifacts/audio-workshop/workshop-audio.json \
+  artifacts/workshop-impacts.wav 240
+```
+
+The replay writes an event/selected-variant CSV beside the real engine-generated stereo WAV. `physics-demo` steps a dynamic test body into the workshop floor and records its Jolt contact and resulting impact sample. Run `nk-audio set-bus SCENE ambience 0.35` to persist a bus gain. The verified audio device path is PipeWire through PulseAudio on the recorded CachyOS host. Other backends/devices and subjective headphone acceptance remain unverified. See [Audio](docs/AUDIO.md) and [PROGRESS.md](PROGRESS.md) for measured results and limits.
 
 ## Physics development (NK-013)
 

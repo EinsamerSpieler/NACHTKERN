@@ -4,6 +4,7 @@
 #include <nk/world/scene.hpp>
 #include <nk/world/camera.hpp>
 #include <cstdint>
+#include <atomic>
 #include <span>
 
 namespace nk::physics {
@@ -17,6 +18,7 @@ struct BodySettings : world::PhysicsComponent {
 };
 
 struct DebugBounds { Vec3 min; Vec3 max; };
+struct CollisionEvent { std::string body_a, body_b; Vec3 position{}; float impulse{}, intensity{}; };
 struct RayHit { std::string id; double fraction; };
 struct Frame { unsigned ticks; double alpha; double dropped_seconds; };
 
@@ -45,6 +47,8 @@ public:
     Result<void> add(std::string id, const BodySettings&, std::span<const Vec3> triangles = {});
     Result<void> erase(std::string_view id);
     Result<Frame> advance(double elapsed);
+    void set_collision_events_enabled(bool enabled) noexcept;
+    Result<std::vector<CollisionEvent>> drain_collision_events();
     Result<TransformComponent> pose(std::string_view id, double alpha = 1) const;
     Result<void> set_velocity(std::string_view id, Vec3 velocity);
     Result<Vec3> velocity(std::string_view id) const;

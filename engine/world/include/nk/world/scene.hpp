@@ -47,10 +47,37 @@ struct RenderingSettings {
 
 enum class AudioQuality { stereo, binaural, room };
 
+struct AudioEventVariant {
+    std::string asset;
+    double volume{1};
+    double pitch{1};
+};
+
+struct AudioEventDefinition {
+    std::string name;
+    AudioBus bus{AudioBus::sfx};
+    std::vector<AudioEventVariant> variants;
+    double volume{1};
+    double pitch{1};
+};
+
+struct AudioZone {
+    std::string name;
+    Vec3 center{};
+    Vec3 half_extents{1,1,1};
+    AudioBus bus{AudioBus::ambience};
+    double gain{1};
+    double fade_distance{2};
+};
+
 struct AudioSettings {
     unsigned max_voices{32};
     AudioQuality quality{AudioQuality::stereo};
     std::array<double, 6> gains{1, 1, 1, 1, 1, 1};
+    std::uint64_t event_seed{1};
+    double zone_fade_seconds{0.5};
+    std::vector<AudioEventDefinition> events;
+    std::vector<AudioZone> zones;
 };
 
 struct Scene {

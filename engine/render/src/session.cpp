@@ -836,6 +836,8 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
         world::FirstPerson camera(pose);
 #ifdef NK_AUDIO
         std::unique_ptr<audio::Mixer> audio_mixer;
+        std::unique_ptr<audio::EventSystem> audio_events;
+        std::optional<world::Vec3> previous_audio_feet;
         audio::AcousticTrace acoustic_trace;
         auto next_audio_update = std::chrono::steady_clock::time_point{};
         if (source.audio) {
@@ -844,18 +846,24 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 report["audio"] = {{"status", "unavailable"}, {"reason", created.error()}};
             } else {
                 audio_mixer = std::move(*created);
+                    audio_events = std::make_unique<audio::EventSystem>(*audio_mixer, source);
                 const auto loaded = audio::load_scene(*audio_mixer, source);
                 if (!loaded) {
                     report["audio"] = {{"status", "unavailable"}, {"reason", loaded.error()}};
+                    audio_events.reset();
                     audio_mixer.reset();
                 } else {
 #ifdef NK_PHYSICS
-                    if (simulation) acoustic_trace = audio::physics_trace(source, *simulation);
+                    if (simulation) {
+                        acoustic_trace = audio::physics_trace(source, *simulation);
+                        simulation->set_collision_events_enabled(true);
+                    }
 #endif
                     audio_mixer->update_acoustics(source, pose, acoustic_trace);
                     const auto started = audio_mixer->start_device();
                     if (!started) {
                         report["audio"] = {{"status", "unavailable"}, {"reason", started.error()}};
+                        audio_events.reset();
                         audio_mixer.reset();
                     }
                 }
@@ -864,9 +872,22 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
 #endif
 #ifdef NK_PHYSICS
         std::vector<interaction::Event> interaction_events;
+        std::map<std::string, std::uint64_t, std::less<>> interaction_audio_cooldown;
         std::unique_ptr<interaction::System> interactions;
         if (simulation) interactions = std::make_unique<interaction::System>(source, *simulation,
-            [&](const interaction::Event& event) { interaction_events.push_back(event); });
+            [&](const interaction::Event& event) {
+                interaction_events.push_back(event);
+#ifdef NK_AUDIO
+                if (audio_events && !event.name.empty() && source.audio &&
+                    std::ranges::any_of(source.audio->events, [&](const auto& configured) { return configured.name == event.name; })) {
+                    const auto entity = source.world.find(event.entity);
+                    const auto matrix = source.world.world_matrix(event.entity);
+                    const auto surface = entity && entity->acoustic_material ? entity->acoustic_material->surface : std::string("concrete");
+                    if (matrix) (void)audio_events->emit(event.name, surface,
+                        {(*matrix)[12],(*matrix)[13],(*matrix)[14]}, event.tick);
+                }
+#endif
+            });
 #endif
         auto last_frame = std::chrono::steady_clock::now();
         const auto deadline = last_frame + 8s;
@@ -878,6 +899,10 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
         bool flashlight = request.flashlight;
         bool held_item = false;
         std::uint64_t interaction_tick{};
+#ifdef NK_AUDIO
+        std::uint64_t audio_physics_tick{};
+        std::map<std::string, std::uint64_t, std::less<>> collision_audio_cooldown;
+#endif
         bool flashlight_probe = !has_flashlight;
         const auto start = last_frame;
         while (window.poll()) {
@@ -900,6 +925,24 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 }
                 auto frame = simulation->advance(seconds);
                 if (!frame) return std::unexpected(frame.error());
+#ifdef NK_AUDIO
+                audio_physics_tick += frame->ticks;
+                if (audio_events) {
+                    auto collisions = simulation->drain_collision_events();
+                    if (!collisions) return std::unexpected(collisions.error());
+                    for (const auto& collision : *collisions) {
+                        const auto pair = collision.body_a + "/" + collision.body_b;
+                        const auto last = collision_audio_cooldown.find(pair);
+                        if (last != collision_audio_cooldown.end() && audio_physics_tick - last->second < 8) continue;
+                        collision_audio_cooldown[pair] = audio_physics_tick;
+                        const auto a = source.world.find(collision.body_a);
+                        const auto b = source.world.find(collision.body_b);
+                        const auto surface = a && a->physics && a->physics->motion == world::PhysicsComponent::Motion::dynamic && a->acoustic_material ?
+                            a->acoustic_material->surface : b && b->acoustic_material ? b->acoustic_material->surface : std::string("concrete");
+                        (void)audio_events->emit("impact", surface, collision.position, audio_physics_tick, collision.intensity);
+                    }
+                }
+#endif
                 if (request.physics_camera) {
                     auto view = simulation->character_camera(frame->alpha);
                     if (!view) return std::unexpected(view.error());
@@ -911,6 +954,9 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 if (!update) return std::unexpected(update.error());
             }
 #endif
+#ifdef NK_AUDIO
+            if (audio_events) audio_events->update_listener(pose, acoustic_trace);
+#endif
             if (request.smoke && probe_requested && input.forward > 0) {
                 probe_moved = probe_moved || pose.eye != before.eye;
                 probe_turned = probe_turned || (input.mouse_x != 0 && pose.forward != before.forward);
@@ -918,6 +964,7 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
             }
 #ifdef NK_PHYSICS
             if (interactions && request.physics_camera) {
+                const auto old_event_count = interaction_events.size();
                 auto focus = interactions->focus(pose, request.interaction_range.value_or(2.5));
                 if (!focus) return std::unexpected(focus.error());
                 const std::string contextual_prompt = focus->target ?
@@ -942,9 +989,43 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 auto result = interactions->update(1.0/60, ++interaction_tick, pose);
                 if (!result) return std::unexpected(result.error());
                 held_item = interactions->held().has_value();
+                if (audio_events) for (std::size_t event_index = old_event_count; event_index < interaction_events.size(); ++event_index) {
+                    const auto& event = interaction_events[event_index];
+                    if (event.type == interaction::EventType::blocked) {
+                        const auto last = interaction_audio_cooldown.find(event.entity);
+                        if (last != interaction_audio_cooldown.end() && event.tick - last->second < 30) continue;
+                        interaction_audio_cooldown[event.entity] = event.tick;
+                    }
+                    const auto name = event.type == interaction::EventType::door_opened || event.type == interaction::EventType::door_closed ? "door" :
+                        event.type == interaction::EventType::switch_changed ? "switch" :
+                        event.type == interaction::EventType::blocked ? "impact" : "";
+                    if (*name) {
+                        const auto matrix = source.world.world_matrix(event.entity);
+                        if (matrix) (void)audio_events->emit(name, "metal", {(*matrix)[12],(*matrix)[13],(*matrix)[14]},
+                            event.tick, event.type == interaction::EventType::blocked ? 0.45F : 1.0F);
+                    }
+                }
             }
 #endif
 #ifdef NK_AUDIO
+            if (audio_events && request.physics_camera && simulation) {
+                const auto character = simulation->character_state();
+                if (character) {
+                    const auto feet = character->feet;
+                    world::Vec3 velocity{};
+                    if (previous_audio_feet && seconds > 0) for (unsigned axis=0; axis<3; ++axis)
+                        velocity[axis] = (feet[axis] - (*previous_audio_feet)[axis]) / seconds;
+                    previous_audio_feet = feet;
+                    std::string surface = "concrete";
+                    auto floor = simulation->raycast({feet[0], feet[1] + 0.1, feet[2]}, {0, -0.5, 0});
+                    if (floor && *floor) if (const auto entity = source.world.find((**floor).id); entity && entity->acoustic_material)
+                        surface = entity->acoustic_material->surface;
+                    const auto movement = input.crouch ? audio::Movement::crouch : input.sprint ? audio::Movement::sprint :
+                        (input.forward != 0 || input.right != 0) ? audio::Movement::walk : audio::Movement::idle;
+                    (void)audio_events->update_player(seconds, interaction_tick, feet, velocity, character->grounded, movement, surface);
+                    (void)audio_events->update_zones(seconds, pose.eye);
+                }
+            }
             if (audio_mixer && now >= next_audio_update) {
                 audio_mixer->update_acoustics(source, pose, acoustic_trace);
                 next_audio_update = now + 50ms;

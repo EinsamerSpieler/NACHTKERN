@@ -52,6 +52,7 @@ struct Voice {
     bool audible{};
     bool loop{};
     bool spatial{};
+    bool transient{};
     unsigned priority{};
     std::string id;
     float volume{1};
@@ -207,6 +208,14 @@ struct Mixer::State {
         std::fill(out + 2 * read, out + 2 * frames, 0.0F);
         for (unsigned i = 0; i < 2 * frames; ++i)
             out[i] = std::isfinite(out[i]) ? std::clamp(out[i], -1.0F, 1.0F) : 0.0F;
+        std::erase_if(voices, [](const auto& entry) {
+            const auto& voice = *entry.second;
+            if (!voice.transient || voice.playing || voice.audible) return false;
+#ifdef NK_STEAM_AUDIO
+            if (voice.tail_frames) return false;
+#endif
+            return true;
+        });
     }
 
     bool fill_queue() {
@@ -305,6 +314,53 @@ world::Result<void> Mixer::add(std::string id, const std::filesystem::path& path
     state_->voices.emplace(std::move(id), std::move(voice));
     return {};
 } catch (const std::exception& ex) { return std::unexpected(ex.what()); }
+
+world::Result<void> Mixer::trigger(std::string id, const std::filesystem::path& path,
+    const world::AudioSourceComponent& source, world::Vec3 position) {
+    if (source.loop || !source.autoplay) return std::unexpected("event voices must autoplay without looping");
+    if (auto result = add(id, path, source); !result) return result;
+    {
+        std::lock_guard lock(state_->control);
+        auto& voice = *state_->voices.at(id);
+        voice.transient = true;
+    }
+    if (auto result = set_source(id, position, static_cast<float>(source.volume), static_cast<float>(source.pitch)); !result) {
+        (void)remove(id);
+        return result;
+    }
+    return {};
+}
+
+world::Result<void> Mixer::set_event_position(std::string_view id, world::Vec3 position,
+    const world::CameraPose& listener, const std::optional<AcousticHit>& obstacle) {
+    if (!valid_vector(position)) return std::unexpected("invalid event source position");
+    std::lock_guard lock(state_->control);
+    const auto found = state_->voices.find(id);
+    if (found == state_->voices.end()) return std::unexpected("unknown event voice");
+    found->second->position = position;
+    ma_sound_set_position(&found->second->sound, static_cast<float>(position[0]),
+        static_cast<float>(position[1]), static_cast<float>(position[2]));
+#ifdef NK_STEAM_AUDIO
+    if (found != state_->voices.end() && found->second->spatial_effect) {
+        const auto vector = [](world::Vec3 p) { return IPLVector3{static_cast<float>(p[0]), static_cast<float>(p[1]), static_cast<float>(p[2])}; };
+        IPLDistanceAttenuationModel model{};
+        model.type = IPL_DISTANCEATTENUATIONTYPE_INVERSEDISTANCE;
+        model.minDistance = 1;
+        auto& effect = *found->second->spatial_effect;
+        effect.direction = iplCalculateRelativeDirection(state_->steam.context, vector(position), vector(listener.eye),
+            vector(listener.forward), vector(listener.up));
+        effect.distance_gain = iplDistanceAttenuationCalculate(state_->steam.context, vector(position), vector(listener.eye), &model);
+        effect.radiation = 1;
+        effect.blocked = obstacle.has_value() && obstacle->fraction < 0.99;
+        if (effect.blocked) for (unsigned band=0; band<3; ++band)
+            effect.transmission[band] = static_cast<float>(obstacle->material.transmission[band]);
+        else effect.transmission = {1,1,1};
+    }
+#else
+    (void)listener; (void)obstacle;
+#endif
+    return {};
+}
 
 world::Result<void> Mixer::remove(std::string_view id) {
     std::lock_guard lock(state_->control);
@@ -472,6 +528,136 @@ world::Result<void> Mixer::set_bus(world::AudioBus bus, float gain) {
     return {};
 }
 
+EventSystem::EventSystem(Mixer& mixer, const world::Scene& scene, AcousticTrace trace)
+    : mixer_(mixer), scene_(scene), trace_(std::move(trace)) {
+    random_ = scene.audio ? scene.audio->event_seed : 1;
+    if (!random_) random_ = 0x9e3779b97f4a7c15ULL;
+    zone_gain_.fill(1);
+    for (const auto& id : scene_.world.ids()) if (const auto entity = scene_.world.find(id); entity && entity->audio_listener) {
+        if (const auto matrix = scene_.world.world_matrix(id); matrix) listener_ = world::camera_pose(*matrix);
+        break;
+    }
+}
+
+void EventSystem::update_listener(const world::CameraPose& pose, AcousticTrace trace) {
+    listener_ = pose;
+    if (trace) trace_ = std::move(trace);
+    mixer_.set_listener(pose.eye, pose.forward, pose.up);
+}
+
+void EventSystem::update_listener_position(world::Vec3 position) {
+    if (!valid_vector(position)) return;
+    listener_.eye = position;
+    mixer_.set_listener(listener_.eye, listener_.forward, listener_.up);
+}
+
+world::Result<void> EventSystem::emit(std::string_view event, std::string_view surface,
+    world::Vec3 position, std::uint64_t tick, float intensity) {
+    if (!std::isfinite(intensity) || intensity < 0 || intensity > 4) return std::unexpected("event intensity must be in [0,4]");
+    if (event == "footstep") return emit_named("footstep." + std::string(surface), surface, position, tick, intensity);
+    if (event == "land") return emit_named("land." + std::string(surface), surface, position, tick, intensity);
+    if (event == "impact") {
+        auto result = emit_named("impact." + std::string(surface), surface, position, tick, intensity);
+        if (!result && result.error().find("not configured") != std::string::npos)
+            return emit_named("impact", surface, position, tick, intensity);
+        return result;
+    }
+    return emit_named(event, surface, position, tick, intensity);
+}
+
+world::Result<void> EventSystem::emit_named(std::string_view requested, std::string_view surface,
+    world::Vec3 position, std::uint64_t tick, float intensity) {
+    if (!scene_.audio) return std::unexpected("scene has no audio event configuration");
+    const world::AudioEventDefinition* definition{};
+    for (const auto& item : scene_.audio->events) if (item.name == requested) { definition = &item; break; }
+    if (!definition && requested.starts_with("footstep.")) {
+        const auto movement = requested.substr(requested.rfind('.') + 1);
+        const auto fallback = std::string("footstep.") + std::string(movement);
+        for (const auto& item : scene_.audio->events) if (item.name == fallback) { definition = &item; break; }
+    }
+    if (!definition) return std::unexpected("audio event is not configured: " + std::string(requested));
+    random_ ^= random_ << 13; random_ ^= random_ >> 7; random_ ^= random_ << 17;
+    const auto& variant = definition->variants[static_cast<std::size_t>(random_ % definition->variants.size())];
+    const auto path = world::resolve_asset(scene_.root, variant.asset);
+    if (!path) return std::unexpected(path.error());
+    world::AudioSourceComponent source;
+    source.asset = variant.asset;
+    source.bus = definition->bus;
+    source.volume = std::min(4.0, definition->volume * variant.volume * intensity);
+    source.pitch = static_cast<float>(std::clamp(definition->pitch * variant.pitch, 0.25, 4.0));
+    source.priority = 160;
+    source.spatial = true;
+    source.autoplay = true;
+    const auto voice_id = "event-" + std::to_string(++serial_);
+    if (auto result = mixer_.trigger(voice_id, *path, source, position); !result) return result;
+    const world::Vec3 ray{position[0]-listener_.eye[0], position[1]-listener_.eye[1], position[2]-listener_.eye[2]};
+    const auto obstacle = trace_ && ray != world::Vec3{} ? trace_(listener_.eye, ray) : std::nullopt;
+    if (auto result = mixer_.set_event_position(voice_id, position, listener_, obstacle); !result) {
+        (void)mixer_.remove(voice_id);
+        return result;
+    }
+    records_.push_back({tick, std::string(requested), std::string(surface), variant.asset, position});
+    return {};
+}
+
+world::Result<void> EventSystem::update_player(double dt, std::uint64_t tick, world::Vec3 position,
+    world::Vec3 velocity, bool grounded, Movement movement, std::string_view surface) {
+    if (!(dt > 0 && dt <= 0.1) || !std::isfinite(dt) || !std::ranges::all_of(position, [](double v){return std::isfinite(v);}) ||
+        !std::ranges::all_of(velocity, [](double v){return std::isfinite(v);})) return std::unexpected("invalid audio movement sample");
+    if (grounded && !was_grounded_ && velocity[1] < -1.0) {
+        const auto impact = static_cast<float>(std::clamp(std::abs(velocity[1]) / 3.0, 0.25, 2.0));
+        if (auto result = emit("land", surface, position, tick, impact); !result && result.error().find("not configured") == std::string::npos) return result;
+    }
+    was_grounded_ = grounded;
+    if (!grounded || movement == Movement::idle) { step_distance_ = 0; return {}; }
+    if (movement != previous_movement_ || surface != previous_surface_) step_distance_ = 0;
+    previous_movement_ = movement;
+    previous_surface_ = surface;
+    const double speed = std::hypot(velocity[0], velocity[2]);
+    if (speed < 0.15) { step_distance_ = 0; return {}; }
+    step_distance_ += speed * dt;
+    const double cadence = movement == Movement::sprint ? 1.65 : movement == Movement::crouch ? 1.2 : 1.35;
+    if (step_distance_ < cadence) return {};
+    step_distance_ = std::fmod(step_distance_, cadence);
+    const std::string suffix = movement == Movement::sprint ? ".sprint" : movement == Movement::crouch ? ".crouch" : ".walk";
+    auto result = emit_named("footstep." + std::string(surface) + suffix, surface, position, tick, 1);
+    if (!result && result.error().find("not configured") != std::string::npos)
+        result = emit_named("footstep" + suffix, surface, position, tick, 1);
+    if (!result && result.error().find("not configured") != std::string::npos) return {};
+    return result;
+}
+
+world::Result<void> EventSystem::update_zones(double dt, world::Vec3 listener) {
+    if (!(dt >= 0 && dt <= 1) || !std::isfinite(dt)) return std::unexpected("invalid audio zone timestep");
+    if (!scene_.audio || scene_.audio->zones.empty()) return {};
+    std::array<double, 6> target{};
+    for (const auto& zone : scene_.audio->zones) {
+        double outside2 = 0;
+        for (unsigned axis=0; axis<3; ++axis) {
+            const double outside = std::max(0.0, std::abs(listener[axis]-zone.center[axis])-zone.half_extents[axis]);
+            outside2 += outside*outside;
+        }
+        const double outside = std::sqrt(outside2);
+        double weight = outside == 0 ? 1.0 : 0.0;
+        if (outside > 0 && zone.fade_distance > 0 && outside < zone.fade_distance) {
+            const double t = 1.0 - outside / zone.fade_distance;
+            weight = t*t*(3-2*t);
+        }
+        auto& bus = target[static_cast<unsigned>(zone.bus)];
+        bus = std::max(bus, zone.gain * weight);
+    }
+    const auto fade = scene_.audio->zone_fade_seconds;
+    const double alpha = fade == 0 ? 1 : std::clamp(dt / fade, 0.0, 1.0);
+    for (unsigned i=0; i<target.size(); ++i) {
+        const auto bus = static_cast<world::AudioBus>(i);
+        if (std::ranges::none_of(scene_.audio->zones, [bus](const auto& z){return z.bus==bus;})) continue;
+        zone_gain_[i] += (target[i] - zone_gain_[i]) * alpha;
+        const double base = scene_.audio->gains[i];
+        if (auto result = mixer_.set_bus(bus, static_cast<float>(base * zone_gain_[i])); !result) return result;
+    }
+    return {};
+}
+
 world::Result<void> Mixer::render(std::span<float> output) {
     std::lock_guard lock(state_->control);
     if (state_->live || output.size() % 2) return std::unexpected("expected offline stereo PCM buffer");
@@ -577,6 +763,11 @@ DeviceReport Mixer::device_report() const {
         state_->callbacks.load(), state_->underruns.load(), state_->max_ns.load()};
 }
 
+std::size_t Mixer::source_count() const {
+    std::lock_guard lock(state_->control);
+    return state_->voices.size();
+}
+
 world::Result<std::vector<std::string>> Mixer::devices(std::string_view backend) try {
     struct Context {
         ma_context value{};
@@ -643,6 +834,45 @@ world::Result<void> write_wav(Mixer& mixer, const std::filesystem::path& path, u
         if (ma_encoder_write_pcm_frames(&encoder.value, pcm.data(), count, &written) != MA_SUCCESS ||
             written != count) return std::unexpected("WAV write failed");
         frames -= count;
+    }
+    return {};
+}
+
+world::Result<void> write_event_replay(Mixer& mixer, EventSystem& events, const std::vector<ReplayEvent>& replay,
+    const std::filesystem::path& path, unsigned frames) {
+    for (std::size_t i=0; i<replay.size(); ++i) {
+        if (!std::isfinite(replay[i].time_seconds) || replay[i].time_seconds < 0 ||
+            replay[i].time_seconds * sample_rate >= frames || (i && replay[i].time_seconds < replay[i-1].time_seconds))
+            return std::unexpected("event replay times must be finite, ordered, and within the WAV duration");
+    }
+    struct Encoder { ma_encoder value{}; bool initialized{}; ~Encoder(){if(initialized)ma_encoder_uninit(&value);} } encoder;
+    auto config = ma_encoder_config_init(ma_encoding_format_wav, ma_format_f32, 2, sample_rate);
+    auto status = ma_encoder_init_file(path.string().c_str(), &config, &encoder.value);
+    if (status != MA_SUCCESS) return std::unexpected(error(status));
+    encoder.initialized = true;
+    std::array<float, 2 * block_frames> pcm{};
+    unsigned frame = 0;
+    std::size_t event_index = 0;
+    world::Vec3 listener_position{};
+    while (frame < frames) {
+        while (event_index < replay.size() && static_cast<unsigned>(replay[event_index].time_seconds * sample_rate) <= frame) {
+            const auto& event = replay[event_index++];
+            listener_position = event.listener_position;
+            events.update_listener_position(listener_position);
+            if (auto result = events.emit(event.event, event.surface, event.position, event.tick, event.intensity); !result) return result;
+        }
+        unsigned count = std::min(block_frames, frames - frame);
+        if (event_index < replay.size()) {
+            const auto due = static_cast<unsigned>(replay[event_index].time_seconds * sample_rate);
+            if (due > frame) count = std::min(count, due - frame);
+        }
+        if (!count) continue;
+        if (auto result = events.update_zones(static_cast<double>(count) / sample_rate, listener_position); !result) return result;
+        if (auto result = mixer.render(std::span(pcm).first(2 * count)); !result) return result;
+        ma_uint64 written{};
+        status = ma_encoder_write_pcm_frames(&encoder.value, pcm.data(), count, &written);
+        if (status != MA_SUCCESS || written != count) return std::unexpected("event replay WAV write failed");
+        frame += count;
     }
     return {};
 }

@@ -99,6 +99,7 @@ struct AudioListenerComponent {};
 struct AcousticMaterial {
     Vec3 absorption{0.12, 0.2, 0.3};
     Vec3 transmission{0.16, 0.06, 0.02};
+    std::string surface{"concrete"};
 };
 
 struct Entity {
