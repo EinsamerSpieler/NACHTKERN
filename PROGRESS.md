@@ -456,8 +456,16 @@ The owner reported successful personal acceptance after hotfix commit `0d94b10`:
 - The Debug Play rerun recorded a live Vulkan presentation on RADV, Jolt player control and interaction probe, PulseAudio/PipeWire playback with zero ring underrun frames, and scene mutation inside the isolated runtime snapshot. Release Play validation also passed.
 - Public product claims are limited to the owner-accepted UI flows and automated evidence listed above. Remaining limits include Linux native Wayland only, unverified other GPUs/platforms/audio backends and non-1× scale factors, glTF-authored visual material properties, and the accepted v0.4.0 footstep/landing audio quality limitation.
 
-The release commit and publication steps are recorded below after the local commit, fast-forward integration and GitHub release are complete. The untracked user files `scene.json` and `NACHTKERN Engine Logo.png` are preserved and excluded.
+The release commit and publication are recorded below. The untracked user files `scene.json` and `NACHTKERN Engine Logo.png` are preserved and excluded.
 
 ### Versioned release build
 
 After updating CMake to 0.5.0, the first Release regression run caught `tests/cli.cmake` still asserting `0.4.0`. The expectation was updated to `0.5.0`; the complete Release CTest then passed **28/28**, as did the complete ASan/UBSan CTest with LeakSanitizer active (**28/28**). `build/gpu-release/nk --version` printed `0.5.0`. The versioned build and test logs are in `artifacts/v050-release-final/`. Both builds completed without compiler warning/error diagnostics.
+
+### Publication verification
+
+- Release commit: `deb710a9768a0c845334c42569e61b7c6f55e717` (`Prepare NACHTKERN v0.5.0 editor release`), fast-forward integrated from `editor/v0.5.0` into `main` with no merge conflict.
+- Annotated tag `v0.5.0` points to the same release commit. Remote `main` and the peeled tag both resolved to `deb710a9768a0c845334c42569e61b7c6f55e717`.
+- Public GitHub Pre-Release: https://github.com/EinsamerSpieler/NACHTKERN/releases/tag/v0.5.0. GitHub API reports `isPrerelease=true`, `isDraft=false`, and zero binary assets. The publicly rendered release notes, README v0.5.0 heading and evidence index were checked against the tagged commit.
+- No binaries were uploaded. `main` was pushed to `origin`; publication was verified through both GitHub API/CLI metadata and the public release page.
+- Local user files `scene.json` and `NACHTKERN Engine Logo.png` remained untracked and were not uploaded. No v0.6.0 work was started.
