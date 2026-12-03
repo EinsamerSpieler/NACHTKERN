@@ -173,6 +173,8 @@ struct PhysicsWorld::Impl {
         JPH::RVec3 previous;
         double yaw{}, pitch{}, bob_phase{};
         bool crouched{}, jump_pending{};
+        bool grounded{};
+        double landing_speed{};
     };
     std::optional<Character> character;
 
@@ -195,15 +197,24 @@ struct PhysicsWorld::Impl {
         const auto current = body.GetLinearVelocity();
         body.UpdateGroundVelocity();
         const auto support = body.GetGroundVelocity();
-        const bool grounded = body.GetGroundState() == JPH::CharacterBase::EGroundState::OnGround &&
+        const bool grounded_before = body.GetGroundState() == JPH::CharacterBase::EGroundState::OnGround &&
             current.GetY() - support.GetY() < 0.1f;
-        auto velocity = grounded ? support : JPH::Vec3(0, current.GetY(), 0);
-        if (grounded && c.jump_pending && !c.crouched)
+        auto velocity = grounded_before ? support : JPH::Vec3(0, current.GetY(), 0);
+        if (grounded_before && c.jump_pending && !c.crouched)
             velocity += JPH::Vec3(0, static_cast<float>(c.settings.jump_speed), 0);
         c.jump_pending = false;
         body.SetLinearVelocity(velocity + gravity * tick + c.horizontal);
         body.ExtendedUpdate(tick, gravity, {}, {}, CharacterFilter{}, {}, {}, scratch);
-        if (c.settings.head_bob && grounded) {
+        body.UpdateGroundVelocity();
+        const auto after_velocity = body.GetLinearVelocity();
+        const auto after_support = body.GetGroundVelocity();
+        const bool grounded_after = body.GetGroundState() == JPH::CharacterBase::EGroundState::OnGround &&
+            after_velocity.GetY() - after_support.GetY() < 0.1f;
+        const double incoming_vertical = static_cast<double>(velocity.GetY() + gravity.GetY() * tick - support.GetY());
+        if (!c.grounded && grounded_after && incoming_vertical < -0.25)
+            c.landing_speed = std::max(c.landing_speed, -incoming_vertical);
+        c.grounded = grounded_after;
+        if (c.settings.head_bob && grounded_after) {
             const auto displacement = body.GetPosition() - c.previous;
             c.bob_phase += std::hypot(displacement.GetX(), displacement.GetZ()) * 12;
         }
@@ -319,8 +330,14 @@ Result<CharacterState> PhysicsWorld::character_state() const {
     if (!impl_->character) return std::unexpected("character missing");
     const auto& c = *impl_->character;
     const auto p = c.body->GetPosition();
-    return CharacterState{{p.GetX(), p.GetY(), p.GetZ()},
-        c.body->GetGroundState() == JPH::CharacterBase::EGroundState::OnGround, c.crouched};
+    return CharacterState{{p.GetX(), p.GetY(), p.GetZ()}, c.grounded, c.crouched};
+}
+Result<double> PhysicsWorld::consume_character_landing_speed() {
+    if (!impl_->character) return std::unexpected("character missing");
+    auto& speed = impl_->character->landing_speed;
+    const double result = speed;
+    speed = 0;
+    return result;
 }
 Result<world::CameraPose> PhysicsWorld::character_camera(double alpha) const {
     if (!impl_->character || !unit_interval(alpha)) return std::unexpected("character missing or invalid interpolation");

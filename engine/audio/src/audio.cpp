@@ -596,20 +596,29 @@ world::Result<void> EventSystem::emit_named(std::string_view requested, std::str
         (void)mixer_.remove(voice_id);
         return result;
     }
-    records_.push_back({tick, std::string(requested), std::string(surface), variant.asset, position});
+    records_.push_back({tick, std::string(requested), std::string(surface), variant.asset, position, intensity});
     return {};
 }
 
 world::Result<void> EventSystem::update_player(double dt, std::uint64_t tick, world::Vec3 position,
-    world::Vec3 velocity, bool grounded, Movement movement, std::string_view surface) {
+    world::Vec3 velocity, bool grounded, Movement movement, std::string_view surface, double landing_speed) {
     if (!(dt > 0 && dt <= 0.1) || !std::isfinite(dt) || !std::ranges::all_of(position, [](double v){return std::isfinite(v);}) ||
         !std::ranges::all_of(velocity, [](double v){return std::isfinite(v);})) return std::unexpected("invalid audio movement sample");
-    if (grounded && !was_grounded_ && velocity[1] < -1.0) {
-        const auto impact = static_cast<float>(std::clamp(std::abs(velocity[1]) / 3.0, 0.25, 2.0));
+    if (!std::isfinite(landing_speed) || landing_speed < 0) return std::unexpected("invalid landing speed");
+    if (grounded && landing_speed > 0.25) {
+        const auto impact = static_cast<float>(std::clamp(landing_speed / 3.0, 0.25, 2.0));
         if (auto result = emit("land", surface, position, tick, impact); !result && result.error().find("not configured") == std::string::npos) return result;
+        step_distance_ = 0;
+        previous_movement_ = Movement::idle;
+        previous_surface_.clear();
+        return {};
     }
-    was_grounded_ = grounded;
-    if (!grounded || movement == Movement::idle) { step_distance_ = 0; return {}; }
+    if (!grounded || movement == Movement::idle) {
+        step_distance_ = 0;
+        previous_movement_ = Movement::idle;
+        previous_surface_.clear();
+        return {};
+    }
     if (movement != previous_movement_ || surface != previous_surface_) step_distance_ = 0;
     previous_movement_ = movement;
     previous_surface_ = surface;

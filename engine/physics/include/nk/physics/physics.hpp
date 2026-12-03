@@ -43,6 +43,8 @@ public:
     Result<void> create_character(const world::CameraPose&, const CharacterSettings& = {});
     Result<void> character_input(const CharacterInput&);
     Result<CharacterState> character_state() const;
+    // Returns the strongest unconsumed vertical impact from the most recent landing.
+    Result<double> consume_character_landing_speed();
     Result<world::CameraPose> character_camera(double alpha) const;
     Result<void> add(std::string id, const BodySettings&, std::span<const Vec3> triangles = {});
     Result<void> erase(std::string_view id);

@@ -36,6 +36,9 @@ public:
     [[nodiscard]] bool capture_mouse();
     [[nodiscard]] FirstPersonInput first_person_input() const;
     [[nodiscard]] bool request_input_probe(bool flashlight = false) const;
+    [[nodiscard]] bool request_interaction_probe(bool interact) const;
+    [[nodiscard]] bool request_jump_probe() const;
+    [[nodiscard]] bool request_forward_release_probe() const;
     [[nodiscard]] bool pixel_extent(Extent& extent) const;
     [[nodiscard]] bool resize(int width, int height) const;
     [[nodiscard]] bool request_close() const;

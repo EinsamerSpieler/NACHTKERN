@@ -791,6 +791,24 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
 #ifdef NK_PHYSICS
     std::unique_ptr<physics::PhysicsWorld> simulation;
     if (interactive) {
+        if (request.smoke_interactions) {
+            std::optional<world::Entity> carryable;
+            for (const auto& id : source.world.ids()) {
+                const auto entity = source.world.find(id);
+                if (entity && entity->interactable && entity->physics &&
+                    entity->physics->motion == world::PhysicsComponent::Motion::dynamic) {
+                    carryable = *entity;
+                    break;
+                }
+            }
+            if (!carryable) return std::unexpected("interaction smoke requires a dynamic interactable entity");
+            const auto matrix = source.world.world_matrix(carryable->id);
+            if (!matrix) return std::unexpected(matrix.error());
+            const world::Vec3 target{(*matrix)[12],(*matrix)[13],(*matrix)[14]};
+            pose.eye = {target[0],target[1]+1.65,target[2]+1.35};
+            pose.forward = {0,-0.7071067811865475,-0.7071067811865475};
+            pose.up = {0,0.7071067811865475,-0.7071067811865475};
+        }
         track_physics = request.physics_camera;
         for (const auto& id : source.world.ids()) {
             if (source.world.find(id)->physics) { track_physics = true; break; }
@@ -904,6 +922,14 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
         std::map<std::string, std::uint64_t, std::less<>> collision_audio_cooldown;
 #endif
         bool flashlight_probe = !has_flashlight;
+        bool interaction_probe_requested = false;
+        unsigned interaction_probe_stage = 0;
+        interaction::Outcome last_interaction_outcome = interaction::Outcome::none;
+        std::string action_feedback;
+        auto action_feedback_expiry = std::chrono::steady_clock::time_point{};
+        bool interaction_probe_rejected = false;
+        bool jump_probe_saw_airborne = false;
+        unsigned jump_probe_airborne_frames = 0;
         const auto start = last_frame;
         while (window.poll()) {
             const auto now = std::chrono::steady_clock::now();
@@ -969,22 +995,27 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 if (!focus) return std::unexpected(focus.error());
                 const std::string contextual_prompt = focus->target ?
                     focus->prompt + (focus->locked ? " (locked)" : "") : std::string{};
-                auto focused_title = session.set_interaction_prompt(window.native_window(), contextual_prompt);
+                const auto title_prompt = now < action_feedback_expiry ? action_feedback : contextual_prompt;
+                auto focused_title = session.set_interaction_prompt(window.native_window(), title_prompt);
                 if (!focused_title) return std::unexpected(focused_title.error());
                 if (input.interact) {
                     auto result = interactions->interact(pose, request.interaction_range.value_or(2.5));
                     if (!result) return std::unexpected(result.error());
+                    last_interaction_outcome = result->outcome;
                     held_item = interactions->held().has_value();
-                    auto prompt = session.set_interaction_prompt(window.native_window(), result->target ? result->prompt : std::string_view{});
-                    if (!prompt) return std::unexpected(prompt.error());
-                    if (!result->changed && !held_item) {
-                        auto held = interactions->pickup(pose, request.interaction_range.value_or(2.5));
-                        held_item = held.has_value();
+                    if (result->outcome == interaction::Outcome::rejected) {
+                        action_feedback = result->feedback;
+                        action_feedback_expiry = now + 1500ms;
                     }
                 }
                 if (input.drop) {
                     auto result = interactions->drop();
-                    if (result) held_item = false;
+                    if (!result) return std::unexpected(result.error());
+                    last_interaction_outcome = result->accepted ? interaction::Outcome::accepted : interaction::Outcome::rejected;
+                    if (!result->accepted) {
+                        action_feedback = result->feedback;
+                        action_feedback_expiry = now + 1500ms;
+                    } else { action_feedback.clear(); action_feedback_expiry = {}; }
                 }
                 auto result = interactions->update(1.0/60, ++interaction_tick, pose);
                 if (!result) return std::unexpected(result.error());
@@ -1020,9 +1051,23 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                     auto floor = simulation->raycast({feet[0], feet[1] + 0.1, feet[2]}, {0, -0.5, 0}, 255, false);
                     if (floor && *floor) if (const auto entity = source.world.find((**floor).id); entity && entity->acoustic_material)
                         surface = entity->acoustic_material->surface;
-                    const auto movement = input.crouch ? audio::Movement::crouch : input.sprint ? audio::Movement::sprint :
-                        (input.forward != 0 || input.right != 0) ? audio::Movement::walk : audio::Movement::idle;
-                    (void)audio_events->update_player(seconds, interaction_tick, feet, velocity, character->grounded, movement, surface);
+                    const auto moving = std::hypot(velocity[0],velocity[2]) >= 0.15;
+                    const auto movement = !moving ? audio::Movement::idle : input.crouch ? audio::Movement::crouch :
+                        input.sprint ? audio::Movement::sprint : audio::Movement::walk;
+                    auto landing_speed = simulation->consume_character_landing_speed();
+                    if (!landing_speed) return std::unexpected(landing_speed.error());
+                    const auto audio_record_count = audio_events->records().size();
+                    auto audio_update = audio_events->update_player(seconds, interaction_tick, feet, velocity,
+                        character->grounded, movement, surface, *landing_speed);
+                    if (!audio_update) return std::unexpected(audio_update.error());
+                    if (request.smoke_interactions && interaction_probe_stage >= 7 && !character->grounded) {
+                        jump_probe_saw_airborne = true;
+                        ++jump_probe_airborne_frames;
+                        const auto& records = audio_events->records();
+                        for (std::size_t record = audio_record_count; record < records.size(); ++record)
+                            if (records[record].event.starts_with("footstep."))
+                                return std::unexpected("footstep emitted during the native Wayland jump probe");
+                    }
                     (void)audio_events->update_zones(seconds, pose.eye);
                 }
             }
@@ -1054,7 +1099,38 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
             if (request.smoke) {
                 if (!session.wait() || session.presented_frames() == 0) return std::unexpected("reference frame was not presented");
                 confirmed_present = true;
-                if (!probe_requested) {
+                if (request.smoke_interactions) {
+                    if (interaction_probe_stage == 0) {
+                        if (!window.request_interaction_probe(true)) return std::unexpected("could not enqueue first pickup probe");
+                        interaction_probe_requested = true;
+                        interaction_probe_stage = 1;
+                    } else if (input.interact || input.drop) {
+                        const bool should_hold = interaction_probe_stage == 1 || interaction_probe_stage == 2 || interaction_probe_stage == 4;
+                        if (held_item != should_hold) return std::unexpected("native interaction probe held-item state mismatch");
+                        if (interaction_probe_stage == 2) {
+                            if (last_interaction_outcome != interaction::Outcome::rejected || !action_feedback.starts_with("Hands occupied"))
+                                return std::unexpected("second native pickup was not rejected safely");
+                            interaction_probe_rejected = true;
+                        }
+                        ++interaction_probe_stage;
+                        if (interaction_probe_stage <= 5) {
+                            const bool next_is_interact = interaction_probe_stage == 2 || interaction_probe_stage == 4;
+                            if (!window.request_interaction_probe(next_is_interact)) return std::unexpected("could not enqueue next interaction probe");
+                        }
+                    } else if (interaction_probe_stage == 6) {
+                        if (!window.request_jump_probe()) return std::unexpected("could not enqueue native jump probe");
+                        interaction_probe_stage = 7;
+                    } else if (interaction_probe_stage == 7) {
+                        const auto character = simulation->character_state();
+                        if (!character) return std::unexpected(character.error());
+                        if (jump_probe_saw_airborne && jump_probe_airborne_frames >= 10 && character->grounded) {
+                            if (!window.request_forward_release_probe()) return std::unexpected("could not release native jump movement probe");
+                            interaction_probe_stage = 8;
+                        }
+                    } else if (interaction_probe_stage == 8 && !window.request_close()) {
+                        return std::unexpected("could not close interaction smoke window");
+                    }
+                } else if (!probe_requested) {
                     if (!window.request_input_probe(has_flashlight)) return std::unexpected("could not enqueue SDL input probe");
                     probe_requested = true;
                 } else if (probe_applied && flashlight_probe && !window.request_close()) {
@@ -1062,10 +1138,23 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 }
             }
         }
-        if (request.smoke && (!confirmed_present || !probe_applied || !flashlight_probe)) return std::unexpected("reference presentation or input probe incomplete");
+        if (request.smoke && request.smoke_interactions &&
+            (!confirmed_present || !interaction_probe_requested || interaction_probe_stage != 8 || !interaction_probe_rejected ||
+                !jump_probe_saw_airborne || jump_probe_airborne_frames < 10))
+            return std::unexpected("native interaction and airborne-audio smoke incomplete");
+        if (request.smoke && !request.smoke_interactions && (!confirmed_present || !probe_applied || !flashlight_probe))
+            return std::unexpected("reference presentation or input probe incomplete");
         if (request.smoke) {
-            report["input_probe"] = probe_applied;
-            if (has_flashlight) report["flashlight_probe"] = flashlight_probe;
+            if (!request.smoke_interactions) report["input_probe"] = probe_applied;
+            if (request.smoke_interactions) {
+                report["interaction_probe"] = true;
+                report["interaction_probe_actions"] = 5;
+                report["second_pickup_rejected"] = interaction_probe_rejected;
+                report["final_hands_empty"] = !held_item;
+                report["jump_airborne_audio_checked"] = jump_probe_saw_airborne;
+                report["airborne_frames_checked"] = jump_probe_airborne_frames;
+            }
+            if (has_flashlight && !request.smoke_interactions) report["flashlight_probe"] = flashlight_probe;
         }
         report["rendering"] = session.lighting_info();
         report["window"] = "wayland";

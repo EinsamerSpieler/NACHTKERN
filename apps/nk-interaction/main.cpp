@@ -67,13 +67,12 @@ int main(int argc, char** argv) {
         if (column[6] == "E") {
             auto result = system.interact(camera, range);
             if (!result) { std::cerr << result.error() << '\n'; return 1; }
-            if (!result->changed) {
-                auto held = system.pickup(camera, range);
-                if (!held) std::cerr << "tick " << tick << ": " << held.error() << '\n';
-            }
+            if (result->outcome == nk::interaction::Outcome::rejected)
+                std::cout << "tick " << tick << ": " << result->feedback << '\n';
         } else if (column[6] == "G") {
             auto result = system.drop();
-            if (!result) { std::cerr << "tick " << tick << ": " << result.error() << '\n'; return 1; }
+            if (!result) { std::cerr << result.error() << '\n'; return 1; }
+            if (!result->accepted) std::cout << "tick " << tick << ": " << result->feedback << '\n';
         }
     }
 }

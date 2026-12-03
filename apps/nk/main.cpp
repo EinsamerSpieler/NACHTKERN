@@ -41,7 +41,7 @@ void help() {
     std::cout << "       nk assets inspect <model>\n"
         "       nk scene assets <path> | nk scene lighting <path>\n"
         "       Graphics overrides: --debug-view lit|base-color|direct --flashlight on|off --light-time <seconds>\n"
-        "       nk scene play <path> --camera <uuid> [--fov <degrees>] [--smoke] [--controller physics|free] [--sensitivity <radians/pixel>] [--head-bob] [--interact-range <m>]\n"
+        "       nk scene play <path> --camera <uuid> [--smoke|--smoke-interactions] [--controller physics|free] [--sensitivity <radians/pixel>] [--head-bob] [--interact-range <m>]\n"
         "       nk scene render <path> --camera <uuid> --output <png> [--width <pixels>] [--height <pixels>]\n"
         "       nk benchmark <path> --camera <uuid> [--warmup <frames>] [--frames <frames>] [--width <pixels>] [--height <pixels>]\n";
 #endif
@@ -93,6 +93,12 @@ int scene_graphics(Scene& scene, nk::render::SceneAction action, int argc, char*
         const std::string_view flag = argv[i];
         if (action == SceneAction::play && flag == "--smoke") {
             request.smoke = true;
+            continue;
+        }
+        if (action == SceneAction::play && flag == "--smoke-interactions") {
+            request.smoke = true;
+            request.smoke_interactions = true;
+            request.physics_camera = true;
             continue;
         }
         if ((action == SceneAction::render || action == SceneAction::benchmark) && flag == "--descent") {

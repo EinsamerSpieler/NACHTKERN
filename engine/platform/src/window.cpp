@@ -98,6 +98,34 @@ bool Window::request_input_probe(bool flashlight) const {
     return !flashlight || SDL_PushEvent(&key);
 }
 
+bool Window::request_interaction_probe(bool interact) const {
+    SDL_Event key{};
+    key.type = SDL_EVENT_KEY_DOWN;
+    key.key.windowID = SDL_GetWindowID(window_);
+    key.key.scancode = interact ? SDL_SCANCODE_E : SDL_SCANCODE_G;
+    return SDL_PushEvent(&key);
+}
+
+bool Window::request_jump_probe() const {
+    SDL_Event move{};
+    move.type = SDL_EVENT_KEY_DOWN;
+    move.key.windowID = SDL_GetWindowID(window_);
+    move.key.scancode = SDL_SCANCODE_W;
+    SDL_Event jump{};
+    jump.type = SDL_EVENT_KEY_DOWN;
+    jump.key.windowID = move.key.windowID;
+    jump.key.scancode = SDL_SCANCODE_SPACE;
+    return SDL_PushEvent(&move) && SDL_PushEvent(&jump);
+}
+
+bool Window::request_forward_release_probe() const {
+    SDL_Event key{};
+    key.type = SDL_EVENT_KEY_UP;
+    key.key.windowID = SDL_GetWindowID(window_);
+    key.key.scancode = SDL_SCANCODE_W;
+    return SDL_PushEvent(&key);
+}
+
 bool Window::pixel_extent(Extent& extent) const {
     int width{};
     int height{};

@@ -3,6 +3,7 @@
 #include <nk/interaction/interaction.hpp>
 
 #include <chrono>
+#include <cmath>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -66,7 +67,10 @@ int main(int argc, char** argv) try {
                 std::cout << "use " << tick << ' ' << result.target.value_or("none") << ' '
                           << result.locked << ' ' << result.changed << '\n';
             }
-            if (!i && action == "G") checked(interaction.drop());
+            if (!i && action == "G") {
+                const auto dropped = checked(interaction.drop());
+                if (!dropped.accepted) throw std::runtime_error(dropped.feedback);
+            }
             checked(interaction.update(dt, tick, pose));
             const auto contacts = checked(physics->drain_collision_events());
             const auto sound_start = Clock::now();
@@ -103,7 +107,8 @@ int main(int argc, char** argv) try {
                 if (e && e->acoustic_material) surface = e->acoustic_material->surface;
             }
             checked(sounds.update_player(dt, tick, feet, velocity, player.grounded,
-                keys.forward || keys.right ? audio::Movement::walk : audio::Movement::idle, surface));
+                (std::abs(keys.forward) > 0.001 || std::abs(keys.right) > 0.001) ?
+                    audio::Movement::walk : audio::Movement::idle, surface));
             checked(sounds.update_zones(dt, pose.eye));
             checked(mixer->render(pcm));
             for (const auto sample : pcm) energy += sample*sample;

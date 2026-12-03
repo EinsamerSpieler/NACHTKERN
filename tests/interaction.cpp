@@ -94,17 +94,36 @@ int main(int argc, char** argv) {
         "visible target activates and exposes contextual prompt");
     require(events.size() == 2 && events[0].type == interaction::EventType::hover &&
         events[1].type == interaction::EventType::activated, "ordered hover and activation events");
+    auto distant = system.interact(view,0.5);
+    require(distant && distant->outcome == interaction::Outcome::rejected && distant->feedback == "Nothing in reach",
+        "out-of-range target is a nonfatal rejection");
     require(!system.interact(view,-1), "invalid range rejected");
     require(!system.interact({view.eye,{0,0,0},view.up},2), "invalid direction rejected");
-    require(!system.drop(), "empty-hand drop rejected");
+    auto empty_drop = system.drop();
+    require(empty_drop && !empty_drop->accepted && empty_drop->feedback == "Hands are empty", "empty-hand drop is nonfatal");
     require(!scene.world.set_interactable("15150000-0000-4000-8000-000000000099",{}), "invalid entity rejected");
+    auto orphan = make_entity("15150000-0000-4000-8000-000000000016", "orphan switch",
+        {0,0,-1}, world::PhysicsComponent::Motion::fixed, world::PhysicsComponent::Shape::box, {0.2,0.2,0.2});
+    orphan.interactable = world::InteractableComponent{};
+    orphan.interactable->kind = world::InteractableComponent::Kind::switch_control;
+    orphan.interactable->target = "15150000-0000-4000-8000-000000000099";
+    require(scene.world.create(orphan).has_value(), "create switch with removed target");
+    physics::BodySettings orphan_body;
+    static_cast<world::PhysicsComponent&>(orphan_body) = *orphan.physics;
+    orphan_body.pose = orphan.transform;
+    require((*bodies)->add(orphan.id,orphan_body).has_value(), "add orphan switch collider");
+    auto orphan_result = system.interact(view,3);
+    require(orphan_result && orphan_result->outcome == interaction::Outcome::rejected &&
+        orphan_result->feedback == "Switch target unavailable", "invalid switch target is reported without fatal error");
+    require(scene.world.erase(orphan.id).has_value() && (*bodies)->erase(orphan.id).has_value(), "remove invalid target test entity");
     require(scene.world.erase(target.id).has_value(), "entity cleanup");
     require((*bodies)->erase(target.id).has_value(), "entity collider cleanup");
     auto removed = system.interact(view,3);
     require(removed && !removed->target, "deleted interactable safely disappears");
-    require(events.size() == 2, "event order remains deterministic");
+    require(events.size() == 3, "expected orphan-switch rejection adds only one hover event");
     auto locked = system.interact({{3,0,-2},{0,0,-1},{0,1,0}},3);
-    require(locked && locked->locked && !locked->changed, "locked door does not move");
+    require(locked && locked->locked && !locked->changed && locked->outcome == interaction::Outcome::rejected &&
+        locked->feedback == "Locked", "locked door is a nonfatal rejected action");
     auto unlock = system.interact({{3,0,0},{0,0,-1},{0,1,0}},2);
     require(unlock && unlock->target == lever.id && unlock->changed, "switch target activates");
     require(scene.world.find(door.id)->interactable && !scene.world.find(door.id)->interactable->locked,
@@ -132,13 +151,24 @@ int main(int argc, char** argv) {
     crate_body.pose = crate.transform;
     require((*bodies)->add(crate.id,crate_body).has_value(), "add carryable body");
     auto pickup = system.interact(view,3);
-    require(pickup && pickup->changed && system.held() == crate.id, "E picks up dynamic rigid body");
+    require(pickup && pickup->changed && pickup->outcome == interaction::Outcome::accepted && system.held() == crate.id,
+        "E picks up dynamic rigid body");
+    const auto repeated = system.interact(view,3);
+    require(repeated && repeated->outcome == interaction::Outcome::rejected &&
+        repeated->feedback == "Hands occupied — press G to drop" && system.held() == crate.id,
+        "repeated E reports occupied hands without losing the held entity");
     auto carry_tick = system.update(1.0/60,25,view);
     if (!carry_tick) std::cerr << carry_tick.error() << '\n';
     require(carry_tick.has_value(), "carry tick");
     auto carried = (*bodies)->pose(crate.id);
     require(carried && carried->position[2] > -1.3, "carried body follows camera");
-    require(system.drop().has_value() && !system.held(), "drop carried object");
+    const auto dropped = system.drop();
+    require(dropped && dropped->accepted && !system.held(), "drop carried object");
+    const world::CameraPose repick_view{{0,-0.1,0},{0,0,-1},{0,1,0}};
+    const auto repick = system.interact(repick_view,3);
+    require(repick && repick->outcome == interaction::Outcome::accepted && system.held() == crate.id,
+        "pickup works again after dropping");
+    require(system.drop()->accepted && !system.held(), "second drop cleans held state");
 
     world::Scene trigger_scene;
     auto trigger = make_entity("15150000-0000-4000-8000-000000000020", "entry sensor",

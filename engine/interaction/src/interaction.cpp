@@ -52,24 +52,28 @@ world::Result<ResultState> System::focus(const world::CameraPose& camera, double
     return ResultState{id, item.prompt, item.locked, false};
 }
 world::Result<ResultState> System::interact(const world::CameraPose& camera, double range) {
+    if (held_) return ResultState{held_, {}, false, false, Outcome::rejected,
+        "Hands occupied — press G to drop"};
     auto hit = query(camera, range);
     if (!hit) return std::unexpected(hit.error());
-    if (!*hit) { target_.reset(); return ResultState{}; }
+    if (!*hit) { target_.reset(); return ResultState{{}, {}, false, false, Outcome::rejected, "Nothing in reach"}; }
     const auto id = (**hit).id;
     const auto entity = scene_.world.find(id);
-    if (!entity || !entity->interactable) return ResultState{};
+    if (!entity || !entity->interactable)
+        return ResultState{{}, {}, false, false, Outcome::rejected, "Nothing in reach"};
     target_ = id;
     const auto component = *entity->interactable;
     send(id, EventType::hover);
-    if (!component.enabled) return ResultState{id, component.prompt, component.locked, false};
-    if (component.locked) { send(id, EventType::locked); return ResultState{id, component.prompt, true, false}; }
+    if (!component.enabled) return ResultState{id, component.prompt, component.locked, false, Outcome::rejected, "Unavailable"};
+    if (component.locked) { send(id, EventType::locked); return ResultState{id, component.prompt, true, false, Outcome::rejected, "Locked"}; }
     if (component.kind == world::InteractableComponent::Kind::door) {
         const auto door = doors_.find(id);
-        if (door == doors_.end()) return std::unexpected("door has no kinematic body");
+        if (door == doors_.end()) return ResultState{id, component.prompt, false, false, Outcome::rejected, "Door unavailable"};
         door_open_[id] = !door_open_[id];
     } else if (component.kind == world::InteractableComponent::Kind::switch_control) {
+        if (!component.target) return ResultState{id, component.prompt, false, false, Outcome::rejected, "Switch has no target"};
         const auto target = scene_.world.find(*component.target);
-        if (!target || !target->interactable) return std::unexpected("switch target missing");
+        if (!target || !target->interactable) return ResultState{id, component.prompt, false, false, Outcome::rejected, "Switch target unavailable"};
         auto state = *target->interactable;
         if (state.kind == world::InteractableComponent::Kind::door) state.locked = !state.locked;
         else state.enabled = !state.enabled;
@@ -80,10 +84,11 @@ world::Result<ResultState> System::interact(const world::CameraPose& camera, dou
     } else if (entity->physics && entity->physics->motion == world::PhysicsComponent::Motion::dynamic) {
         auto result = pickup(camera, range);
         if (!result) return std::unexpected(result.error());
-        return ResultState{id, component.prompt, false, true};
+        return ResultState{id, component.prompt, false, result->accepted,
+            result->accepted ? Outcome::accepted : Outcome::rejected, result->feedback};
     }
     send(id, EventType::activated);
-    return ResultState{id, component.prompt, false, true};
+    return ResultState{id, component.prompt, false, true, Outcome::accepted, {}};
 }
 world::Result<ResultState> System::update(double seconds, std::uint64_t tick,
         const std::optional<world::CameraPose>& camera) {
@@ -129,7 +134,7 @@ world::Result<ResultState> System::update(double seconds, std::uint64_t tick,
             if (!clear) return std::unexpected(clear.error());
             if (!*clear) { progress = old; send(id, EventType::blocked); continue; }
             auto moved = physics_.move_kinematic(id, target);
-            if (!moved) { progress = old; continue; }
+            if (!moved) return std::unexpected(moved.error());
             auto synced = scene_.world.set_transform(id, target);
             if (!synced) return std::unexpected(synced.error());
             changed = true;
@@ -167,24 +172,24 @@ world::Result<ResultState> System::update(double seconds, std::uint64_t tick,
     }
     return ResultState{target_, {}, false, changed};
 }
-world::Result<void> System::pickup(const world::CameraPose& camera, double range) {
-    if (held_) return std::unexpected("hands are already occupied");
+world::Result<ActionResult> System::pickup(const world::CameraPose& camera, double range) {
+    if (held_) return ActionResult{false, "Hands occupied — press G to drop"};
     auto hit = query(camera, range);
     if (!hit) return std::unexpected(hit.error());
-    if (!*hit) return std::unexpected("no pickup target");
+    if (!*hit) return ActionResult{false, "No pickup target in reach"};
     const auto id = (**hit).id;
     const auto entity = scene_.world.find(id);
     if (!entity || !entity->physics || entity->physics->motion != world::PhysicsComponent::Motion::dynamic ||
         !entity->interactable || !entity->interactable->enabled || entity->interactable->locked)
-        return std::unexpected("target is not a dynamic rigid body");
+        return ActionResult{false, "Target cannot be picked up"};
     held_ = id;
     send(id, EventType::item_picked);
-    return {};
+    return ActionResult{true, {}};
 }
-world::Result<void> System::drop() {
-    if (!held_) return std::unexpected("nothing is held");
+world::Result<ActionResult> System::drop() {
+    if (!held_) return ActionResult{false, "Hands are empty"};
     send(*held_, EventType::item_dropped);
     held_.reset();
-    return {};
+    return ActionResult{true, {}};
 }
 }

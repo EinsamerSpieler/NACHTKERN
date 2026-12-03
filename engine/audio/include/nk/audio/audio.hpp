@@ -64,7 +64,7 @@ private:
 };
 
 enum class Movement { idle, walk, sprint, crouch };
-struct EventRecord { std::uint64_t tick{}; std::string event; std::string surface; std::string asset; world::Vec3 position{}; };
+struct EventRecord { std::uint64_t tick{}; std::string event; std::string surface; std::string asset; world::Vec3 position{}; float intensity{1}; };
 struct ReplayEvent { double time_seconds{}; std::uint64_t tick{}; std::string event; std::string surface;
     world::Vec3 position{}; world::Vec3 listener_position{}; float intensity{1}; };
 
@@ -75,7 +75,7 @@ public:
     world::Result<void> emit(std::string_view event, std::string_view surface, world::Vec3 position,
         std::uint64_t tick, float intensity = 1);
     world::Result<void> update_player(double dt, std::uint64_t tick, world::Vec3 position,
-        world::Vec3 velocity, bool grounded, Movement movement, std::string_view surface);
+        world::Vec3 velocity, bool grounded, Movement movement, std::string_view surface, double landing_speed = 0);
     world::Result<void> update_zones(double dt, world::Vec3 listener);
     void update_listener(const world::CameraPose& pose, AcousticTrace trace = {});
     void update_listener_position(world::Vec3 position);
@@ -86,7 +86,6 @@ private:
     std::uint64_t random_{};
     std::uint64_t serial_{};
     double step_distance_{};
-    bool was_grounded_{};
     Movement previous_movement_{Movement::idle};
     std::string previous_surface_;
     std::array<double, 6> zone_gain_{};

@@ -19,6 +19,7 @@ struct SceneRequest {
     std::uint32_t frames{120};
     std::optional<double> fov_degrees;
     bool smoke{};
+    bool smoke_interactions{};
     bool descent{};
     bool physics_camera{};
     bool head_bob{};

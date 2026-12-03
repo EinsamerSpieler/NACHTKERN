@@ -11,12 +11,16 @@ enum class EventType { hover, blocked, activated, locked, door_opened, door_clos
     switch_changed, item_picked, item_dropped, trigger_enter, trigger_stay, trigger_exit };
 struct Event { std::uint64_t tick; std::string entity; EventType type; bool state{}; std::string name; };
 using EventSink = std::function<void(const Event&)>;
+enum class Outcome { none, accepted, rejected };
 struct ResultState {
     std::optional<std::string> target;
     std::string prompt;
     bool locked{};
     bool changed{};
+    Outcome outcome{Outcome::none};
+    std::string feedback;
 };
+struct ActionResult { bool accepted{}; std::string feedback; };
 class System final {
 public:
     System(world::Scene&, physics::PhysicsWorld&, EventSink);
@@ -24,8 +28,8 @@ public:
     world::Result<ResultState> interact(const world::CameraPose&, double range);
     world::Result<ResultState> update(double tick_seconds, std::uint64_t tick,
         const std::optional<world::CameraPose>& camera = std::nullopt);
-    world::Result<void> pickup(const world::CameraPose&, double range);
-    world::Result<void> drop();
+    world::Result<ActionResult> pickup(const world::CameraPose&, double range);
+    world::Result<ActionResult> drop();
     [[nodiscard]] std::optional<std::string> held() const { return held_; }
     [[nodiscard]] const std::set<std::string>& overlaps() const { return overlaps_; }
 private:

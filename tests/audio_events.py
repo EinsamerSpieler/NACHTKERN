@@ -27,8 +27,29 @@ with tempfile.TemporaryDirectory(prefix="nk-audio-events-") as temporary:
     require({z["name"] for z in audio["zones"]} == {"ventilation-bay", "machine-bay"}, "ambient zones missing")
     require({e["acoustic_material"]["surface"] for e in scene["entities"] if "acoustic_material" in e} >= {"concrete", "metal"},
             "surface assignments missing")
-    movement = subprocess.run([movement_test, scene_path], capture_output=True, text=True)
+    movement_wav = root / "jolt-footsteps.wav"
+    movement = subprocess.run([movement_test, scene_path, movement_wav], capture_output=True, text=True)
     require(movement.returncode == 0, f"movement-driven step test failed: {movement.stderr} {movement.stdout}")
+    require(movement_wav.exists() and movement_wav.stat().st_size > 44, "Jolt movement replay did not write captured mixer PCM")
+    movement_trace = Path(str(movement_wav) + ".events.csv")
+    require(movement_trace.exists(), "Jolt physical-state event trace missing")
+    movement_events = movement_trace.read_text().splitlines()
+    require(any(",footstep.concrete.walk,concrete," in line for line in movement_events), "grounded walk event absent")
+    require(any(",footstep.concrete.sprint,concrete," in line for line in movement_events), "grounded sprint event absent")
+    require(any(",footstep.concrete.crouch,concrete," in line for line in movement_events), "grounded crouch event absent")
+    require(any(",footstep.metal.walk,metal," in line for line in movement_events), "stair surface event absent")
+    require(sum(",land.concrete,concrete," in line for line in movement_events) == 2,
+        "jump and high fall must each produce one material-specific landing")
+    movement_raw = movement_wav.read_bytes()
+    require(movement_raw[:4] == b"RIFF" and movement_raw[8:12] == b"WAVE", "Jolt audio proof is not WAV")
+    movement_data = next((movement_raw[o+8:o+8+struct.unpack_from("<I", movement_raw, o+4)[0]]
+        for o in range(12, len(movement_raw)-8) if movement_raw[o:o+4] == b"data"), b"")
+    require(len(movement_data) > 1024 and len(movement_data) % 8 == 0, "captured stereo mixer PCM is empty or malformed")
+    movement_pcm = array.array("f", movement_data)
+    if sys.byteorder == "big": movement_pcm.byteswap()
+    require(all(math.isfinite(x) and abs(x) <= 1 for x in movement_pcm), "invalid Jolt mixer samples or clipping")
+    require(max(map(abs, movement_pcm)) > 0.02 and sum(x*x for x in movement_pcm)/len(movement_pcm) > 1e-7,
+        "Jolt footsteps and landings produced no audible mixer signal")
     malformed = json.loads(json.dumps(scene))
     malformed["audio"]["events"][0]["variants"][0]["asset"] = "../outside.wav"
     malformed_path = root / "invalid-event-scene.json"
