@@ -745,6 +745,12 @@ Result<std::string> read_file(const fs::path& file, std::size_t limit) try {
     return std::unexpected(error.what());
 }
 
+Result<Scene> clone_scene(const Scene& scene) try {
+    return decode(encode(scene), scene.root);
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
 Result<Scene> load_scene(const fs::path& file) try {
     auto bytes = read_file(file, max_document);
     if (!bytes) return std::unexpected(bytes.error());

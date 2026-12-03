@@ -401,3 +401,25 @@ The KDE compositor screenshots are `artifacts/v050/editor-{idle,tech-demo}.png`.
 Scene v1 visual material parameters remain authored in glTF. The inspector labels that boundary. The browser reports file and imported model metadata. Layout persistence uses native splitters. Personal editor acceptance and verification on other platforms remain pending.
 
 The generic `core` ignore rule also hid two existing public core headers. The nested ignore exception and the existing headers are now tracked, so source exports include those build inputs. Next is NK-023. Integrate the existing runtime with an isolated scene snapshot and verify repeated Play/Stop in the editor.
+
+## NK-023 Play mode and v0.5.0 candidate — 2026-12-03
+
+F5 starts the existing runtime on a validated scene clone. It uses the editor's SDL window and Filament session. Escape stops the runtime, returns input to ImGui, and rebinds the editor document. Physics, interactions and audio are scoped to one Play session. The source scene, selection, command history and dirty state stay intact. See [ADR-009](docs/adr/009-editor-play-lifecycle.md).
+
+The first editor Play probe failed to pick up the case while the standalone runtime probe passed. The Play transition now resets ImGui input state and discards queued editor mouse motion before handing the window to the runtime. Subsequent Debug, Release, sanitizer and Vulkan-validation probes passed. Repeated native Play/Stop verified physics mutation of the runtime copy, mouse release, PulseAudio callbacks, unchanged saved bytes and preservation of unsaved edits, selection and undo history. The longer cycle exercised carry/drop, safe occupied-hands rejection, walking and sprint jumps and grounded audio. The existing deterministic industrial replay independently verified gate opening and collision, the work light relay, room and exit triggers, and sound events on the same gameplay systems.
+
+The final GPU Debug, Release and ASan/UBSan CTest suites each passed **28/28**. LeakSanitizer remained enabled with the documented process-local RADV retention. The native editor and CLI saved byte-identical scenes for the verified transform. Vulkan Core and synchronization validation reported no errors or warnings across **14 instances per mode** in Debug and Release. The PBR and lighting regressions passed 14 and 13 image comparisons. The demo asset check validated the 29 glTF modules. Evidence is under `artifacts/v050/nk023-gpu-*`, `nk023-vulkan-*`, `nk023-{pbr,lighting,tech-demo-assets}.log`, and the corresponding build test outputs. See `artifacts/v050/REPRODUCE.md` for commands.
+
+The v0.4.0 renderer also failed compilation when optional physics or audio modules were disabled. The baseline and corrected compiler results are in `artifacts/v050/nk023-v040-graphics-optional.log` and `nk023-graphics-optional-check.log`. The freshly configured editor build without physics or audio passed **19/19** tests (`nk023-editor-minimal-test.log)). The core-only editing and version subset passed **4/4**. Release linkage resolved SDL from the verified project-local **3.4.20** package (`final-host-inventory.log`).
+
+### Final editor resource samples
+
+| Scenario | Median process RSS | Estimated device-local Vulkan heap usage | Process CPU, one logical core |
+|---|---:|---:|---:|
+| Empty editor | 84.5 MiB | 106.5 MiB | 9.6% |
+| Loaded Tech Demo editor viewport | 420.8 MiB | 804.3 MiB | 9.6% |
+| Active Tech Demo Play interaction probe | 458.4 MiB | 812.8 MiB | 29.2% |
+
+The two editor windows were sampled at 1440 × 900 during seconds 2.0–3.9 at a 60 FPS cap. The Play probe sampled 11.9 seconds and waits for GPU completion each presented frame. It presented 1,442 frames and received 2,265 PulseAudio callbacks with zero ring underrun frames. VRAM values are point-in-time RADV estimates, not peak values or guarantees. See `artifacts/v050/editor-{idle,tech-demo,play}-measure.json`. Final Wayland screenshots are `artifacts/v050/editor-idle.png` and `artifacts/v050/editor-tech-demo.png`. The banner candidate is `docs/branding/nachtkern-editor-v0.5.0-candidate.svg`. The candidate docs and lossless capture hashes are in `RELEASE_NOTES_v0.5.0.md` and `artifacts/v050/editor-captures-sha256.txt`.
+
+The technical gate is complete on the recorded Linux x86-64 KDE Wayland / RADV / PipeWire host. Owner editor acceptance and explicit release approval remain pending. The engine's reported version remains 0.4.0. The accepted footstep and landing acoustic-quality limitation remains scheduled for v0.8.0. Historical releases and DESCENT records are preserved.

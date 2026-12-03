@@ -8,6 +8,19 @@
 
 NACHTKERN is a C++23 game engine for realistic 3D games and automated content development. Version 0.4.0 adds a playable underground industrial plant with modular PBR assets, interactive switches and doors, physics-driven object handling, ambient sound and a reproducible gameplay replay to the existing Vulkan renderer, spatial audio, EnTT scenes, glTF/GLB assets and Jolt Physics.
 
+## Native editor candidate
+
+The `editor/v0.5.0` development branch adds the optional NACHTKERN Editor. The public engine version remains **0.4.0**. Build and launch the editor on a native Linux x86-64 Wayland session after preparing the graphics, physics and audio dependencies.
+
+```sh
+bash tools/fetch-editor.sh
+cmake --preset linux-gpu-release -DNK_EDITOR=ON -DNK_PHYSICS=ON -DNK_AUDIO=ON -DNK_STEAM_AUDIO=ON
+cmake --build --preset linux-gpu-release
+bash tools/run-editor.sh --tech-demo
+```
+
+The editor and CLI share [scene editing commands](docs/SCENE_EDITING.md). Press F5 to play an isolated scene snapshot and Escape to return to editing. See the [editor guide](docs/EDITOR.md), [candidate release notes](RELEASE_NOTES_v0.5.0.md), and [verification record](PROGRESS.md).
+
 ## Core build
 
 Requires CMake 3.25+, Ninja, and a C++23 compiler with `std::expected`. The core and scene tools use pinned EnTT and nlohmann/json headers. They require no graphics libraries.

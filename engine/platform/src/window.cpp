@@ -77,6 +77,13 @@ bool Window::capture_mouse() {
     return false;
 }
 
+void Window::release_mouse() {
+    SDL_SetWindowRelativeMouseMode(window_, false);
+    movement_.fill(false);
+    mouse_x_ = mouse_y_ = 0;
+    jump_ = interact_ = drop_ = flashlight_toggle_ = false;
+}
+
 FirstPersonInput Window::first_person_input() const {
     return {static_cast<double>(movement_[0]) - movement_[1],
         static_cast<double>(movement_[2]) - movement_[3], mouse_x_, mouse_y_, flashlight_toggle_, jump_,
@@ -182,6 +189,15 @@ bool Window::request_close() const {
     if (SDL_PushEvent(&event)) return true;
     std::fprintf(stderr, "SDL close request failed: %s\n", SDL_GetError());
     return false;
+}
+
+bool Window::request_escape() const {
+    SDL_Event event{};
+    event.type = SDL_EVENT_KEY_DOWN;
+    event.key.windowID = SDL_GetWindowID(window_);
+    event.key.scancode = SDL_SCANCODE_ESCAPE;
+    event.key.key = SDLK_ESCAPE;
+    return SDL_PushEvent(&event);
 }
 
 }

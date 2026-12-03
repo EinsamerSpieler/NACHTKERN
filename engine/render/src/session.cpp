@@ -42,6 +42,8 @@
 #include <filament/Viewport.h>
 #include <utils/EntityManager.h>
 
+#include <SDL3/SDL_events.h>
+#include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_vulkan.h>
 #include <png.h>
 #include <unistd.h>
@@ -156,7 +158,7 @@ public:
     void update_lights(const world::World& world, const world::CameraPose& pose, double seconds, bool flashlight);
     nlohmann::json lighting_info() const;
     void set_camera(const world::Camera& settings, const world::CameraPose& pose);
-    world::Result<void> set_interaction_prompt(SDL_Window* window, std::string_view prompt);
+    world::Result<void> set_interaction_prompt(SDL_Window* window, std::string_view prompt, bool editor_play);
     [[nodiscard]] bool set_output(SDL_Window* window, Extent extent);
     [[nodiscard]] bool draw(filament::backend::PixelBufferDescriptor* readback = nullptr, filament::View* interface = nullptr);
     [[nodiscard]] bool wait();
@@ -484,10 +486,14 @@ double light_power(const world::SceneLight& light, double seconds) {
     return light.intensity * (0.625 + 0.375 * std::cos(2 * std::numbers::pi * light.pulse_hz * seconds));
 }
 
-world::Result<void> RenderSession::set_interaction_prompt(SDL_Window* window, std::string_view prompt) {
+world::Result<void> RenderSession::set_interaction_prompt(SDL_Window* window, std::string_view prompt, bool editor_play) {
     if (prompt.size() > 96) return std::unexpected("interaction prompt is too long");
     std::string title = prompt.empty() ? std::string("NACHTKERN — Workshop | E interact · G drop · Esc quit") :
         std::string("NACHTKERN — ") + std::string(prompt) + " [E]";
+    if (editor_play) {
+        title = "NACHTKERN Editor · Playing · Esc to Stop";
+        if (!prompt.empty()) title += " | " + std::string(prompt);
+    }
     if (title == interaction_title_) return {};
     if (!SDL_SetWindowTitle(window, title.c_str())) return std::unexpected(SDL_GetError());
     interaction_title_ = std::move(title);
@@ -888,12 +894,19 @@ std::string EditorSurface::device_report() const {
     return device.dump();
 }
 
-world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& request) try {
+static world::Result<std::string> run_scene_impl(world::Scene& source, const SceneRequest& request,
+    platform::Window* editor_window = nullptr, RenderSession* editor_session = nullptr) try {
     using nlohmann::json;
     const bool interactive = request.action == SceneAction::play;
     const bool capture = request.action == SceneAction::render;
     const bool benchmark = request.action == SceneAction::benchmark;
     const bool inspect = request.action == SceneAction::inspect;
+#if !defined(NK_PHYSICS) || !defined(NK_AUDIO)
+    if (request.smoke_interactions) return std::unexpected("interaction smoke requires NK_PHYSICS and NK_AUDIO");
+#else
+    if (request.smoke_interactions && !request.physics_camera)
+        return std::unexpected("interaction smoke requires the physics controller");
+#endif
 
     world::Camera settings;
     world::CameraPose pose{};
@@ -917,15 +930,25 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
         return std::unexpected("benchmark frame count outside supported bounds");
     }
 
-    platform::Window window;
-    if (interactive && (!window.open("NACHTKERN — World & Assets") || !window.capture_mouse())) {
+    platform::Window owned_window;
+    auto& window = editor_window ? *editor_window : owned_window;
+    if (interactive && ((!editor_window && !window.open("NACHTKERN — World & Assets")) || !window.capture_mouse())) {
         return std::unexpected("could not initialize the native camera window");
+    }
+    if (editor_window) {
+        SDL_PumpEvents();
+        SDL_FlushEvent(SDL_EVENT_MOUSE_MOTION);
     }
     std::vector<std::uint8_t> pixels;
     bool released = false;
     if (capture) pixels.resize(static_cast<std::size_t>(requested.width) * requested.height * 4);
-    RenderSession session{interactive};
-    if (!session.open(false, request.descent)) return std::unexpected("could not initialize Filament");
+    std::optional<RenderSession> owned_session;
+    if (!editor_session) {
+        owned_session.emplace(interactive);
+        if (!owned_session->open(false, request.descent)) return std::unexpected("could not initialize Filament");
+    }
+    auto& session = editor_session ? *editor_session : *owned_session;
+    const auto presented_at_start = session.presented_frames();
     if (!(request.light_time >= 0 && request.light_time <= 86400))
         return std::unexpected("light time outside supported range");
     const bool has_flashlight = source.rendering && source.rendering->flashlight;
@@ -998,7 +1021,9 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
 #ifdef NK_AUDIO
         std::unique_ptr<audio::Mixer> audio_mixer;
         std::unique_ptr<audio::EventSystem> audio_events;
+#ifdef NK_PHYSICS
         std::optional<world::Vec3> previous_audio_feet;
+#endif
         audio::AcousticTrace acoustic_trace;
         auto next_audio_update = std::chrono::steady_clock::time_point{};
         if (source.audio) {
@@ -1032,23 +1057,24 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
         }
 #endif
 #ifdef NK_PHYSICS
+        interaction::EventSink on_interaction;
+#ifdef NK_AUDIO
         std::vector<interaction::Event> interaction_events;
         std::map<std::string, std::uint64_t, std::less<>> interaction_audio_cooldown;
-        std::unique_ptr<interaction::System> interactions;
-        if (simulation) interactions = std::make_unique<interaction::System>(source, *simulation,
-            [&](const interaction::Event& event) {
-                interaction_events.push_back(event);
-#ifdef NK_AUDIO
-                if (audio_events && !event.name.empty() && source.audio &&
-                    std::ranges::any_of(source.audio->events, [&](const auto& configured) { return configured.name == event.name; })) {
-                    const auto entity = source.world.find(event.entity);
-                    const auto matrix = source.world.world_matrix(event.entity);
-                    const auto surface = entity && entity->acoustic_material ? entity->acoustic_material->surface : std::string("concrete");
-                    if (matrix) (void)audio_events->emit(event.name, surface,
-                        {(*matrix)[12],(*matrix)[13],(*matrix)[14]}, event.tick);
-                }
+        on_interaction = [&](const interaction::Event& event) {
+            interaction_events.push_back(event);
+            if (audio_events && !event.name.empty() && source.audio &&
+                std::ranges::any_of(source.audio->events, [&](const auto& configured) { return configured.name == event.name; })) {
+                const auto entity = source.world.find(event.entity);
+                const auto matrix = source.world.world_matrix(event.entity);
+                const auto surface = entity && entity->acoustic_material ? entity->acoustic_material->surface : std::string("concrete");
+                if (matrix) (void)audio_events->emit(event.name, surface,
+                    {(*matrix)[12],(*matrix)[13],(*matrix)[14]}, event.tick);
+            }
+        };
 #endif
-            });
+        std::unique_ptr<interaction::System> interactions;
+        if (simulation) interactions = std::make_unique<interaction::System>(source, *simulation, std::move(on_interaction));
 #endif
         auto last_frame = std::chrono::steady_clock::now();
         const auto deadline = last_frame + (request.smoke_interactions ? 20s : 8s);
@@ -1058,18 +1084,18 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
         bool probe_applied = false;
         bool probe_moved = false, probe_turned = false;
         bool flashlight = request.flashlight;
-        bool held_item = false;
+        bool flashlight_probe = !has_flashlight;
+#ifdef NK_PHYSICS
         std::uint64_t interaction_tick{};
-#ifdef NK_AUDIO
+        std::string action_feedback;
+        auto action_feedback_expiry = std::chrono::steady_clock::time_point{};
+#endif
+#if defined(NK_PHYSICS) && defined(NK_AUDIO)
         std::uint64_t audio_physics_tick{};
         std::map<std::string, std::uint64_t, std::less<>> collision_audio_cooldown;
-#endif
-        bool flashlight_probe = !has_flashlight;
         bool interaction_probe_requested = false;
         unsigned interaction_probe_stage = 0;
         interaction::Outcome last_interaction_outcome = interaction::Outcome::none;
-        std::string action_feedback;
-        auto action_feedback_expiry = std::chrono::steady_clock::time_point{};
         bool interaction_probe_rejected = false;
         bool jump_probe_saw_airborne = false;
         bool jump_probe_was_airborne = false;
@@ -1079,10 +1105,12 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
         std::size_t jump_phase_footstep_baseline = 0;
         std::uint64_t jump_walk_start_tick{};
         std::size_t jump_probe_presteps{};
+#endif
         const auto start = last_frame;
+        const auto stop_probe = [&] { return editor_window ? window.request_escape() : window.request_close(); };
         while (window.poll()) {
             const auto now = std::chrono::steady_clock::now();
-#ifdef NK_PHYSICS
+#if defined(NK_PHYSICS) && defined(NK_AUDIO)
             unsigned physics_ticks_this_frame{};
 #endif
             if (request.smoke && now >= deadline) return std::unexpected("reference window timed out");
@@ -1103,8 +1131,8 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 }
                 auto frame = simulation->advance(seconds);
                 if (!frame) return std::unexpected(frame.error());
-                physics_ticks_this_frame = frame->ticks;
 #ifdef NK_AUDIO
+                physics_ticks_this_frame = frame->ticks;
                 audio_physics_tick += frame->ticks;
                 if (audio_events) {
                     auto collisions = simulation->drain_collision_events();
@@ -1143,19 +1171,22 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
             }
 #ifdef NK_PHYSICS
             if (interactions && request.physics_camera) {
+#ifdef NK_AUDIO
                 const auto old_event_count = interaction_events.size();
+#endif
                 auto focus = interactions->focus(pose, request.interaction_range.value_or(2.5));
                 if (!focus) return std::unexpected(focus.error());
                 const std::string contextual_prompt = focus->target ?
                     focus->prompt + (focus->locked ? " (locked)" : "") : std::string{};
                 const auto title_prompt = now < action_feedback_expiry ? action_feedback : contextual_prompt;
-                auto focused_title = session.set_interaction_prompt(window.native_window(), title_prompt);
+                auto focused_title = session.set_interaction_prompt(window.native_window(), title_prompt, editor_window != nullptr);
                 if (!focused_title) return std::unexpected(focused_title.error());
                 if (input.interact) {
                     auto result = interactions->interact(pose, request.interaction_range.value_or(2.5));
                     if (!result) return std::unexpected(result.error());
+#ifdef NK_AUDIO
                     last_interaction_outcome = result->outcome;
-                    held_item = interactions->held().has_value();
+#endif
                     if (result->outcome == interaction::Outcome::rejected) {
                         action_feedback = result->feedback;
                         action_feedback_expiry = now + 1500ms;
@@ -1164,7 +1195,9 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 if (input.drop) {
                     auto result = interactions->drop();
                     if (!result) return std::unexpected(result.error());
+#ifdef NK_AUDIO
                     last_interaction_outcome = result->accepted ? interaction::Outcome::accepted : interaction::Outcome::rejected;
+#endif
                     if (!result->accepted) {
                         action_feedback = result->feedback;
                         action_feedback_expiry = now + 1500ms;
@@ -1172,7 +1205,7 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 }
                 auto result = interactions->update(1.0/60, ++interaction_tick, pose);
                 if (!result) return std::unexpected(result.error());
-                held_item = interactions->held().has_value();
+#ifdef NK_AUDIO
                 if (audio_events) for (std::size_t event_index = old_event_count; event_index < interaction_events.size(); ++event_index) {
                     const auto& event = interaction_events[event_index];
                     if (event.type == interaction::EventType::blocked) {
@@ -1189,9 +1222,10 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                             event.tick, event.type == interaction::EventType::blocked ? 0.45F : 1.0F);
                     }
                 }
+#endif
             }
 #endif
-#ifdef NK_AUDIO
+#if defined(NK_PHYSICS) && defined(NK_AUDIO)
             if (audio_events && request.physics_camera && simulation && physics_ticks_this_frame > 0) {
                 const auto character = simulation->character_state();
                 if (character) {
@@ -1236,6 +1270,8 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                     (void)audio_events->update_zones(seconds, pose.eye);
                 }
             }
+#endif
+#ifdef NK_AUDIO
             if (audio_mixer && now >= next_audio_update) {
                 audio_mixer->update_acoustics(source, pose, acoustic_trace);
                 next_audio_update = now + 50ms;
@@ -1262,8 +1298,10 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 continue;
             }
             if (request.smoke) {
-                if (!session.wait() || session.presented_frames() == 0) return std::unexpected("reference frame was not presented");
+                if (!session.wait() || session.presented_frames() == presented_at_start)
+                    return std::unexpected("reference frame was not presented");
                 confirmed_present = true;
+#if defined(NK_PHYSICS) && defined(NK_AUDIO)
                 if (request.smoke_interactions) {
                     if (interaction_probe_stage == 0) {
                         if (!window.request_interaction_probe(true)) return std::unexpected("could not enqueue first pickup probe");
@@ -1271,7 +1309,10 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                         interaction_probe_stage = 1;
                     } else if (input.interact || input.drop) {
                         const bool should_hold = interaction_probe_stage == 1 || interaction_probe_stage == 2 || interaction_probe_stage == 4;
-                        if (held_item != should_hold) return std::unexpected("native interaction probe held-item state mismatch");
+                        if (interactions->held().has_value() != should_hold)
+                            return std::unexpected("native interaction probe held-item state mismatch at step " +
+                                std::to_string(interaction_probe_stage) + " (expected " +
+                                (should_hold ? "held" : "empty") + ", feedback: " + action_feedback + ")");
                         if (interaction_probe_stage == 2) {
                             if (last_interaction_outcome != interaction::Outcome::rejected || !action_feedback.starts_with("Hands occupied"))
                                 return std::unexpected("second native pickup was not rejected safely");
@@ -1283,16 +1324,13 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                             if (!window.request_interaction_probe(next_is_interact)) return std::unexpected("could not enqueue next interaction probe");
                         }
                     } else if (interaction_probe_stage == 6) {
-#ifdef NK_AUDIO
                         if (!audio_events) return std::unexpected("native jump probe requires an available audio device");
                         jump_phase_footstep_baseline = audio_events->records().size();
-#endif
                         if (!window.request_forward_probe()) return std::unexpected("could not enqueue native pre-jump walk");
                         jump_walk_start_tick = audio_physics_tick;
                         interaction_probe_stage = 10;
                     } else if (interaction_probe_stage == 10) {
                         const auto walked_ticks = audio_physics_tick - jump_walk_start_tick;
-#ifdef NK_AUDIO
                         if (!audio_events) return std::unexpected("native audio diagnostics require the scene audio system");
                         const auto& records = audio_events->records();
                         const auto steps = std::count_if(records.begin() + static_cast<std::ptrdiff_t>(jump_phase_footstep_baseline),
@@ -1302,9 +1340,6 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                         if (walked_ticks >= 45 && steps > 0) {
                             jump_phase_land_baseline = records.size();
                             jump_probe_presteps = static_cast<std::size_t>(steps);
-#else
-                        if (walked_ticks >= 45) {
-#endif
                             if (!window.request_jump_probe()) return std::unexpected("could not enqueue native jump probe");
                             interaction_probe_stage = 7;
                         }
@@ -1313,67 +1348,66 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                         if (!character) return std::unexpected(character.error());
                         if (jump_probe_landings >= 3 && jump_probe_airborne_frames >= 30 && character->grounded) {
                             if (interaction_probe_stage == 7) {
-#ifdef NK_AUDIO
                                 const auto& records = audio_events->records();
                                 const auto landings = std::count_if(records.begin() + static_cast<std::ptrdiff_t>(jump_phase_land_baseline),
                                     records.end(), [](const auto& event) { return event.event.starts_with("land."); });
                                 if (landings != 3) return std::unexpected("native walking jump probe did not emit exactly three landing events");
-#endif
                                 if (!window.request_jump_release() || !window.request_jump_probe(true))
                                     return std::unexpected("could not start native sprint-jump probe");
-#ifdef NK_AUDIO
                                 jump_phase_land_baseline = records.size();
-#endif
                                 jump_probe_landings = 0;
                                 jump_probe_airborne_frames = 0;
                                 jump_probe_was_airborne = false;
                                 interaction_probe_stage = 8;
                             } else {
-#ifdef NK_AUDIO
                                 const auto& records = audio_events->records();
                                 const auto landings = std::count_if(records.begin() + static_cast<std::ptrdiff_t>(jump_phase_land_baseline),
                                     records.end(), [](const auto& event) { return event.event.starts_with("land."); });
                                 if (landings != 3) return std::unexpected("native sprint-jump probe did not emit exactly three landing events");
-#endif
                                 if (!window.request_jump_release(true)) return std::unexpected("could not release native sprint-jump probe");
                                 interaction_probe_stage = 9;
                             }
                         }
-                    } else if (interaction_probe_stage == 9 && !window.request_close()) {
+                    } else if (interaction_probe_stage == 9 && !stop_probe()) {
                         return std::unexpected("could not close interaction smoke window");
                     }
-                } else if (!probe_requested) {
+                } else
+#endif
+                if (!probe_requested) {
                     if (!window.request_input_probe(has_flashlight)) return std::unexpected("could not enqueue SDL input probe");
                     probe_requested = true;
-                } else if (probe_applied && flashlight_probe && !window.request_close()) {
+                } else if (probe_applied && flashlight_probe && !stop_probe()) {
                     return std::unexpected("could not close smoke window");
                 }
             }
         }
+#if defined(NK_PHYSICS) && defined(NK_AUDIO)
         if (request.smoke && request.smoke_interactions &&
             (!confirmed_present || !interaction_probe_requested || interaction_probe_stage != 9 || !interaction_probe_rejected ||
                 !jump_probe_saw_airborne || jump_probe_airborne_frames < 30 || jump_probe_landings != 3))
             return std::unexpected("native interaction and airborne-audio smoke incomplete");
+#endif
         if (request.smoke && !request.smoke_interactions && (!confirmed_present || !probe_applied || !flashlight_probe))
             return std::unexpected("reference presentation or input probe incomplete");
         if (request.smoke) {
             if (!request.smoke_interactions) report["input_probe"] = probe_applied;
+#if defined(NK_PHYSICS) && defined(NK_AUDIO)
             if (request.smoke_interactions) {
                 report["interaction_probe"] = true;
                 report["interaction_probe_actions"] = 5;
                 report["second_pickup_rejected"] = interaction_probe_rejected;
-                report["final_hands_empty"] = !held_item;
+                report["final_hands_empty"] = !interactions->held();
                 report["jump_airborne_audio_checked"] = jump_probe_saw_airborne;
                 report["airborne_frames_checked"] = jump_probe_airborne_frames;
                 report["landing_transitions_checked"] = jump_probe_landings;
-#ifdef NK_AUDIO
                 report["pre_jump_footstep_events"] = jump_probe_presteps;
-#endif
             }
+#endif
             if (has_flashlight && !request.smoke_interactions) report["flashlight_probe"] = flashlight_probe;
         }
         report["rendering"] = session.lighting_info();
         report["window"] = "wayland";
+        if (editor_window) report["vram"] = session.memory_budget();
 #ifdef NK_AUDIO
         if (audio_mixer) {
             const auto actual = audio_mixer->quality();
@@ -1385,7 +1419,7 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
         }
 #endif
         if (request.physics_camera) report["controller"] = "physics";
-        report["presented_frames"] = session.presented_frames();
+        report["presented_frames"] = session.presented_frames() - presented_at_start;
         return report.dump();
     }
 
@@ -1481,6 +1515,55 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
         report["p95_ms"] = rank(95);
         report["p99_ms"] = rank(99);
     }
+    return report.dump();
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
+world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& request) {
+    return run_scene_impl(source, request);
+}
+
+world::Result<std::string> EditorSurface::play(platform::Window& window, const world::Scene& source,
+    std::string_view camera_id, std::string_view editor_debug_view, PlayProbe probe) try {
+    if (window.native_window() != state_->window || !state_->target)
+        return std::unexpected("Play requires an active editor viewport");
+    const auto physics = std::ranges::any_of(source.world.ids(), [&](const auto& id) {
+        return source.world.find(id)->physics.has_value();
+    });
+#ifndef NK_PHYSICS
+    if (physics) return std::unexpected("Rebuild with NK_PHYSICS=ON to play physics scenes");
+#endif
+#ifndef NK_AUDIO
+    if (source.audio) return std::unexpected("Rebuild with NK_AUDIO=ON to play audio scenes");
+#endif
+    auto runtime = world::clone_scene(source);
+    if (!runtime) return std::unexpected(runtime.error());
+    SceneRequest request;
+    request.action = SceneAction::play;
+    request.camera = camera_id;
+    request.physics_camera = physics;
+    request.smoke = probe != PlayProbe::none;
+    request.smoke_interactions = probe == PlayProbe::interaction;
+    if (!wait()) return std::unexpected("Could not retire the edit frame");
+
+    auto& session = state_->session;
+    session.clear_scene();
+    session.view().setRenderTarget(nullptr);
+    SDL_SetWindowTitle(state_->window, "NACHTKERN Editor · Playing · Esc to Stop");
+    const auto result = run_scene_impl(*runtime, request, &window, &session);
+    window.release_mouse();
+    const auto restored = load(source, editor_debug_view);
+    session.view().setRenderTarget(state_->target);
+    session.view().setViewport({0, 0, state_->viewport.width, state_->viewport.height});
+    if (!restored) return std::unexpected("Could not restore edit viewport: " + restored.error());
+    if (!result || probe == PlayProbe::none) return result;
+    auto report = nlohmann::json::parse(*result);
+    const auto original = world::serialize_scene(source);
+    const auto mutated = world::serialize_scene(*runtime);
+    if (!original || !mutated) return std::unexpected("Could not verify Play snapshot isolation");
+    report["runtime_scene_changed"] = *original != *mutated;
+    report["mouse_released"] = !SDL_GetWindowRelativeMouseMode(state_->window);
     return report.dump();
 } catch (const std::exception& error) {
     return std::unexpected(error.what());

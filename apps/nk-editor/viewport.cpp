@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <numbers>
 
 namespace nk::editor {
@@ -277,8 +278,11 @@ bool Editor::smoke(unsigned frame) {
         auto value = entity->transform;
         value.position[0] += 0.25;
         if (!transform(value) || scene().world.find(selected_)->transform != value) return false;
+        const char* output = std::getenv("NK_EDITOR_SMOKE_OUTPUT");
+        if (output && !save(output)) return false;
         history(false);
-        if (scene().world.find(selected_)->transform != entity->transform || edit_->dirty()) return false;
+        if (scene().world.find(selected_)->transform != entity->transform || edit_->dirty() != (output != nullptr))
+            return false;
         log("Native pick, transform and undo verified for " + selected_);
     }
     return true;

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 #include "editor.hpp"
 
+#include <nk/platform/window.hpp>
+
 #include <misc/cpp/imgui_stdlib.h>
 
 #include <algorithm>
@@ -326,6 +328,70 @@ void Editor::file_dialogs() {
     }
 }
 
+bool Editor::take_play_request() { return std::exchange(play_requested_, false); }
+
+bool Editor::play(platform::Window& window, render::PlayProbe probe) {
+    std::string camera;
+    const auto selected = scene().world.find(selected_);
+    if (selected && selected->camera) camera = selected_;
+    else {
+        for (const auto& id : scene().world.ids()) {
+            const auto entity = scene().world.find(id);
+            if (entity->camera && entity->camera->projection == world::Camera::Projection::perspective) {
+                camera = id;
+                break;
+            }
+        }
+    }
+    if (camera.empty()) { log("Add a perspective camera before starting Play"); return false; }
+    captured_ = false;
+    drag_.reset();
+    window.release_mouse();
+    ImGui::GetIO().ClearInputKeys();
+    ImGui::GetIO().ClearInputMouse();
+    log("Play started from camera " + camera);
+    const auto report = surface_.play(window, scene(), camera, debug_view_, probe);
+    ImGui::GetIO().ClearInputKeys();
+    ImGui::GetIO().ClearInputMouse();
+    SDL_SetWindowTitle(window_, (std::string("NACHTKERN Editor · ") +
+        (path_.empty() ? "Untitled" : path_.filename().string()) + (edit_->dirty() ? " *" : "")).c_str());
+    if (!report) { log(report.error()); return false; }
+    auto evidence = json::parse(*report);
+    if (probe == render::PlayProbe::none) {
+        log("Play stopped · " + std::to_string(evidence.value("presented_frames", 0)) + " presented frames");
+        if (evidence.contains("audio")) log("Runtime audio · " + evidence.at("audio").dump());
+        return true;
+    }
+    evidence.erase("assets");
+    evidence.erase("rendering");
+    log("Play stopped · " + evidence.dump());
+    const auto& audio = evidence.at("audio");
+    return evidence.value("runtime_scene_changed", false) && evidence.value("mouse_released", false) &&
+        evidence.value("presented_frames", 0) > 0 && audio.value("status", "") == "playing" &&
+        audio.value("callbacks", 0) > 0 && (probe != render::PlayProbe::interaction ||
+            (evidence.value("second_pickup_rejected", false) && evidence.value("final_hands_empty", false) &&
+             evidence.value("landing_transitions_checked", 0) == 3));
+}
+
+bool Editor::play_smoke(platform::Window& window, unsigned cycle) {
+    if (cycle == 0) {
+        select(scene().world.ids().front());
+        if (!field("name", "Unsaved Play smoke edit", false)) return false;
+    }
+    const auto before = world::serialize_scene(scene());
+    const auto selection = selected_;
+    if (!before || !edit_->dirty() || !edit_->can_undo()) return false;
+    const auto probe = cycle == 0 ? render::PlayProbe::interaction : render::PlayProbe::movement;
+    if (!play(window, probe)) return false;
+    const auto after = world::serialize_scene(scene());
+    if (before != after || selection != selected_ || !edit_->dirty() || !edit_->can_undo()) return false;
+    history(false);
+    if (edit_->dirty() || !edit_->can_redo()) return false;
+    if (cycle == 0) history(true);
+    log("Play isolation verified for cycle " + std::to_string(cycle + 1));
+    return true;
+}
+
 void Editor::menu() {
     if (ImGui::BeginMenu("File")) {
         if (ImGui::MenuItem("New Scene", "Ctrl+N")) request(FileAction::new_scene);
@@ -363,6 +429,7 @@ void Editor::menu() {
         ImGui::SliderInt("FPS limit", &fps_limit_, 20, 120);
         ImGui::EndMenu();
     }
+    if (ImGui::MenuItem("Play", "F5")) play_requested_ = true;
 }
 
 void Editor::hierarchy() {
@@ -599,6 +666,7 @@ void Editor::frame(float seconds) {
         if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_D)) duplicate();
         if (ImGui::Shortcut(ImGuiKey_Delete)) erase();
         if (ImGui::Shortcut(ImGuiKey_F)) focus();
+        if (ImGui::Shortcut(ImGuiKey_F5)) play_requested_ = true;
     }
     ImGui::SetNextWindowPos({0,0});
     ImGui::SetNextWindowSize(io.DisplaySize);

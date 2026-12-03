@@ -30,3 +30,9 @@ If the host supplies a different SDL version, set `SDL3_DIR` to an exact 3.4.20 
 Scene v1 stores visual material properties in glTF assets. Use the Inspector to change the model reference. Collider and light guides are projected overlays. Mesh guides sample large collider meshes, and scale gestures along world axes act on the nearest local scale components because the scene format uses TRS. The browser lists file sizes and types. The model importer reports mesh, material and texture counts in the Console. Asset-bearing scenes save beside their assets as described in [Scene editing](SCENE_EDITING.md).
 
 Run `ctest --preset linux-gpu-release -R '^editor_native$' --output-on-failure` for the native presentation, resize, picking, transform, undo and repeated teardown check.
+
+## Play and Stop
+
+Select **Play** or press F5. Play starts from the selected scene camera, or the first perspective camera when a camera is unselected. The runtime takes over the editor window. Use W/A/S/D and mouse look, Space to jump, Shift to sprint, Ctrl to crouch, E to interact, G to drop, and F for the flashlight when the scene defines one. Press Escape to stop and return to the editor. Edits made before Play and their undo history are available when you return.
+
+Play uses the scene's optional runtime modules. Build with physics, audio and Steam Audio for the full v0.4.0 Tech Demo. Run `ctest --preset linux-gpu-release -R '^editor_play_isolation$|^industrial_demo_replay$' --output-on-failure` for repeated native Play/Stop and the full gameplay-route replay.

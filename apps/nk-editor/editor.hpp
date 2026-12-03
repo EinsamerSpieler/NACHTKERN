@@ -27,6 +27,9 @@ public:
 
     // Native smoke drives the same selection and transform entry points as the UI.
     [[nodiscard]] bool smoke(unsigned frame);
+    [[nodiscard]] bool take_play_request();
+    [[nodiscard]] bool play(platform::Window& window, render::PlayProbe probe = render::PlayProbe::none);
+    [[nodiscard]] bool play_smoke(platform::Window& window, unsigned cycle);
 
 private:
     enum class FileAction { none, new_scene, open, save_as, quit };
@@ -81,7 +84,7 @@ private:
     std::string path_text_, debug_view_{"lit"};
     std::string pending_path_, status_;
     FileAction pending_{}, dialog_{};
-    bool confirm_{}, running_{true};
+    bool confirm_{}, running_{true}, play_requested_{};
     bool loaded_{}, captured_{}, local_{}, grid_{true}, snap_{}, debug_shapes_{true};
     float left_{252}, right_{326}, bottom_{194}, spacing_{1}, snap_step_{0.25f};
     float mouse_x_{}, mouse_y_{};

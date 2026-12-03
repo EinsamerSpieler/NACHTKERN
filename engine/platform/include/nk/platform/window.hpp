@@ -34,6 +34,7 @@ public:
     [[nodiscard]] bool open(const char* title = "NACHTKERN — Debug Triangle");
     [[nodiscard]] bool poll();
     [[nodiscard]] bool capture_mouse();
+    void release_mouse();
     [[nodiscard]] FirstPersonInput first_person_input() const;
     [[nodiscard]] bool request_input_probe(bool flashlight = false) const;
     [[nodiscard]] bool request_interaction_probe(bool interact) const;
@@ -44,6 +45,7 @@ public:
     [[nodiscard]] bool pixel_extent(Extent& extent) const;
     [[nodiscard]] bool resize(int width, int height) const;
     [[nodiscard]] bool request_close() const;
+    [[nodiscard]] bool request_escape() const;
 
     [[nodiscard]] SDL_Window* native_window() const { return window_; }
 

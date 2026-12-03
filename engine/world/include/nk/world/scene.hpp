@@ -90,6 +90,7 @@ struct Scene {
 
 [[nodiscard]] bool safe_relative_path(std::string_view path) noexcept;
 [[nodiscard]] Result<std::filesystem::path> resolve_asset(const std::filesystem::path& root, std::string_view path);
+[[nodiscard]] Result<Scene> clone_scene(const Scene& scene);
 [[nodiscard]] Result<Scene> load_scene(const std::filesystem::path& file);
 [[nodiscard]] Result<void> validate_scene_assets(const Scene& scene);
 [[nodiscard]] Result<std::string> serialize_scene(const Scene& scene);

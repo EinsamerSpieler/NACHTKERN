@@ -95,3 +95,5 @@ The standalone example generates reusable glTF geometry, scene v1 and its local 
 `nk_world` owns the command groups and canonical before and after snapshots. The editor and CLI submit the same commands and use the same scene v1 validation rules. Stable UUIDs identify selections and reparenting targets across rebuilds. See [Scene editing](SCENE_EDITING.md).
 
 The optional editor owns its SDL window, ImGui context, panels and selection. Its viewport uses Filament scene attachments, native picking and the existing model import path. A Filament view renders into a sampled attachment, which the UI displays in the same Vulkan swapchain. The renderer tracks imported node ownership to resolve a hit to an engine UUID. See [ADR-008](adr/008-editor-composition.md).
+
+During Play, the interactive runtime uses an in-memory scene clone and borrows the editor's native window and Filament session. The edit scene is rebound on Stop after runtime-owned physics and audio resources have been released. See [ADR-009](adr/009-editor-play-lifecycle.md).

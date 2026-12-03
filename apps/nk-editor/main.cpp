@@ -89,7 +89,7 @@ void style(SDL_Window* window) {
     }
 }
 
-int run(const std::filesystem::path& path, bool smoke, bool measure) {
+int run(const std::filesystem::path& path, bool smoke, bool measure, bool play_smoke) {
     nk::platform::Window window;
     if (!window.open("NACHTKERN Editor") || !window.resize(1440,900)) return 1;
     auto* native = window.native_window();
@@ -123,7 +123,7 @@ int run(const std::filesystem::path& path, bool smoke, bool measure) {
     std::filesystem::path layout;
     if (const char* configured = std::getenv("NK_EDITOR_LAYOUT")) {
         layout = configured;
-        if (!smoke) editor.load_layout(layout);
+        if (!smoke && !play_smoke) editor.load_layout(layout);
     }
     std::cout << "SDL " << SDL_GetVersion() << " video=" << SDL_GetCurrentVideoDriver()
         << " ImGui " << ImGui::GetVersion() << '\n';
@@ -143,7 +143,12 @@ int run(const std::filesystem::path& path, bool smoke, bool measure) {
         editor.append_engine_logs(logs.take());
         gui.render(io.DeltaTime, [&](auto*, auto*) { editor.frame(io.DeltaTime); });
         if (surface.texture() && !surface.present(*overlay)) return 1;
+        if (editor.take_play_request()) (void)editor.play(window);
         ++frames;
+        if (play_smoke && (frames == 5 || frames == 10)) {
+            if (!editor.play_smoke(window, frames == 5 ? 0U : 1U)) return 1;
+        }
+        if (play_smoke && frames == 16) break;
         if (smoke && (!editor.smoke(frames) || frames == 40)) {
             if (frames != 40) return 1;
             break;
@@ -151,7 +156,7 @@ int run(const std::filesystem::path& path, bool smoke, bool measure) {
         if (measure && frames == 240) break;
     }
     if (!surface.wait()) return 1;
-    if (!smoke && !layout.empty()) editor.save_layout(layout);
+    if (!smoke && !play_smoke && !layout.empty()) editor.save_layout(layout);
     std::cout << "presented_frames=" << surface.presented_frames() << " gpu=" << surface.device_report() << '\n';
     return surface.presented_frames() > 0 ? 0 : 1;
 }
@@ -160,22 +165,24 @@ int run(const std::filesystem::path& path, bool smoke, bool measure) {
 int main(int argc, char** argv) try {
     std::cout << std::unitbuf;
     if (argc == 2 && std::string_view(argv[1]) == "--help") {
-        std::cout << "Usage: nk-editor [scene.json] [--smoke | --measure]\n";
+        std::cout << "Usage: nk-editor [scene.json] [--smoke | --play-smoke | --measure]\n";
         return 0;
     }
     std::filesystem::path path;
     bool smoke = false;
     bool measure = false;
+    bool play_smoke = false;
     for (int i = 1; i < argc; ++i) {
         const std::string_view option = argv[i];
         if (option == "--smoke") smoke = true;
         else if (option == "--measure") measure = true;
+        else if (option == "--play-smoke") play_smoke = true;
         else if (!path.empty() || option.starts_with('-')) return 2;
         else path = argv[i];
     }
-    if (smoke && (path.empty() || measure)) return 2;
+    if ((smoke || play_smoke) && (path.empty() || measure || (smoke && play_smoke))) return 2;
     for (unsigned cycle = 0, cycles = smoke ? 3 : 1; cycle < cycles; ++cycle)
-        if (const auto result = run(path, smoke, measure); result != 0) return result;
+        if (const auto result = run(path, smoke, measure, play_smoke); result != 0) return result;
     return 0;
 } catch (const std::exception& error) {
     std::cerr << "nk-editor: " << error.what() << '\n';

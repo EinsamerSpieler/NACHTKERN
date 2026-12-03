@@ -50,7 +50,7 @@ include(CTest)
 if(BUILD_TESTING AND NK_EDITOR)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(NAME editor_native COMMAND "${CMAKE_COMMAND}"
-    "-DEDITOR=$<TARGET_FILE:nk-editor>" "-DPYTHON=${Python3_EXECUTABLE}"
+    "-DEDITOR=$<TARGET_FILE:nk-editor>" "-DNK=$<TARGET_FILE:nk>" "-DPYTHON=${Python3_EXECUTABLE}"
     "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}" "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/editor-fixture"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/editor.cmake")
   set_tests_properties(editor_native PROPERTIES TIMEOUT 80 LABELS gpu RESOURCE_LOCK nk_gpu)
@@ -114,4 +114,12 @@ endif()
 option(NK_AUDIO "Build the miniaudio audio module" OFF)
 if(NK_AUDIO)
   include(cmake/Audio.cmake)
+endif()
+
+if(BUILD_TESTING AND NK_EDITOR AND NK_PHYSICS AND NK_AUDIO AND NK_STEAM_AUDIO)
+  add_test(NAME editor_play_isolation COMMAND "${CMAKE_COMMAND}"
+    "-DEDITOR=$<TARGET_FILE:nk-editor>" "-DPYTHON=${Python3_EXECUTABLE}"
+    "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}" "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/editor-play-fixture"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/editor_play.cmake")
+  set_tests_properties(editor_play_isolation PROPERTIES TIMEOUT 90 LABELS gpu RESOURCE_LOCK nk_gpu)
 endif()
