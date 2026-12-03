@@ -1,0 +1,32 @@
+# NACHTKERN Editor
+
+Build on Linux x86-64 in a native Wayland session. Prepare the graphics dependencies described in the README and extract the pinned editor sources.
+
+```sh
+bash tools/fetch-editor.sh
+cmake --preset linux-gpu-release -DNK_EDITOR=ON -DNK_PHYSICS=ON -DNK_AUDIO=ON -DNK_STEAM_AUDIO=ON
+cmake --build --preset linux-gpu-release
+bash tools/run-editor.sh --tech-demo
+```
+
+If the host supplies a different SDL version, set `SDL3_DIR` to an exact 3.4.20 package as described in [Dependencies](DEPENDENCIES.md). Run `bash tools/run-editor.sh` for an empty scene or supply a scene file path. The launcher stores panel widths and the bottom panel height in `artifacts/editor/layout.txt`. Set `NK_EDITOR_FONT` to a local TrueType font path to override the default.
+
+| Action | Control |
+|---|---|
+| Look and fly | Hold right mouse button, move the mouse and press W/A/S/D |
+| Select | Click a rendered object or a hierarchy row |
+| Focus the selection | F or **Focus** |
+| Transform | Choose **Move**, **Rotate**, or **Scale**, then drag a colored axis. Use **Local** for entity-oriented axes. |
+| Set grid and snapping | **View** menu. Translation uses the displayed step, rotation uses 15°, and scale uses a factor of 0.1. |
+| Reparent | Drag a hierarchy row to another entity or **Scene Root** |
+| Edit components | Select an entity, edit the Inspector, and choose **Apply Changes** |
+| Edit scene lighting and mixing | Choose **Scene Root**, edit the settings, and choose **Apply Settings** |
+| Place a model | Double-click a glTF/GLB file or drag it to the viewport |
+| Open a scene | Ctrl+O, or double-click its JSON file in the Asset Browser |
+| Create a scene, save and save a copy | Ctrl+N, Ctrl+S and Ctrl+Shift+S |
+| Undo and redo | Ctrl+Z and Ctrl+Y |
+| Duplicate and delete | Ctrl+D and Delete |
+
+Scene v1 stores visual material properties in glTF assets. Use the Inspector to change the model reference. Collider and light guides are projected overlays. Mesh guides sample large collider meshes, and scale gestures along world axes act on the nearest local scale components because the scene format uses TRS. The browser lists file sizes and types. The model importer reports mesh, material and texture counts in the Console. Asset-bearing scenes save beside their assets as described in [Scene editing](SCENE_EDITING.md).
+
+Run `ctest --preset linux-gpu-release -R '^editor_native$' --output-on-failure` for the native presentation, resize, picking, transform, undo and repeated teardown check.

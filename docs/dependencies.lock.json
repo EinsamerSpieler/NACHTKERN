@@ -61,6 +61,11 @@
         "third_party/spirv-tools/LICENSE"
       ]
     },
+    "dear_imgui": {
+      "version": "1.92.5",
+      "origin": "third_party/imgui in the pinned Filament source archive",
+      "license": "MIT"
+    },
     "sdl3": {
       "version": "3.4.20",
       "origin": "CachyOS sdl3 3.4.20-1.1",

@@ -41,6 +41,7 @@ __pycache__/
 core
 core.*
 !/engine/core/
+!/engine/core/include/nk/core/
 
 # Generated Vulkan and Filament data
 *.spv

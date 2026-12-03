@@ -277,6 +277,17 @@ Result<Source> preflight(const fs::path& path, bool base_color_only) {
 
 }
 
+Result<AssetInfo> inspect(const fs::path& root, std::string_view path) try {
+    const auto resolved = world::resolve_asset(root, path);
+    if (!resolved) return std::unexpected(resolved.error());
+    auto source = preflight(*resolved, false);
+    if (!source) return std::unexpected(std::string(path) + ": " + source.error());
+    source->info.path = path;
+    return std::move(source->info);
+} catch (const std::exception& error) {
+    return std::unexpected(error.what());
+}
+
 AssetManager::AssetManager(filament::Engine& engine, filament::Scene& scene)
     : engine_(engine), scene_(scene),
       materials_(createUbershaderProvider(&engine, UBERARCHIVE_DEFAULT_DATA, UBERARCHIVE_DEFAULT_SIZE)),
@@ -313,7 +324,12 @@ world::Result<void> AssetManager::update_transforms(const world::World& world) {
     return {};
 }
 
-Result<std::vector<AssetInfo>> AssetManager::populate(const world::Scene& source, bool base_color_only, bool track_transforms) try {
+std::string_view AssetManager::owner(utils::Entity entity) const {
+    const auto found = pick_owners_.find(entity);
+    return found == pick_owners_.end() ? std::string_view{} : found->second;
+}
+
+Result<std::vector<AssetInfo>> AssetManager::populate(const world::Scene& source, bool base_color_only, bool track_transforms, bool track_picking) try {
     if (!loader_ || populated_) return std::unexpected("asset manager cannot populate this scene");
     populated_ = true;
     struct Placement {
@@ -332,7 +348,7 @@ Result<std::vector<AssetInfo>> AssetManager::populate(const world::Scene& source
         auto& placement = plan[*file];
         if (placement.label.empty()) placement.label = *entity->asset;
         placement.matrices.push_back(*matrix);
-        if (track_transforms) placement.ids.push_back(id);
+        if (track_transforms || track_picking) placement.ids.push_back(id);
     }
 
     if (!plan.empty()) {
@@ -390,6 +406,11 @@ Result<std::vector<AssetInfo>> AssetManager::populate(const world::Scene& source
                     matrix[col][row] = placement.matrices[i][col * 4 + row];
             transforms.setTransform(root, matrix);
             if (track_transforms) roots_.emplace(placement.ids[i], instances[i]->getRoot());
+            if (track_picking) {
+                const auto* nodes = instances[i]->getEntities();
+                for (std::size_t node = 0; node < instances[i]->getEntityCount(); ++node)
+                    pick_owners_.emplace(nodes[node], placement.ids[i]);
+            }
         }
         asset->releaseSourceData();
         auto& stored = assets_.emplace(path, std::move(asset)).first->second;

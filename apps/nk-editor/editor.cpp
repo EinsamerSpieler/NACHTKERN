@@ -1,0 +1,656 @@
+// SPDX-License-Identifier: MPL-2.0
+#include "editor.hpp"
+
+#include <misc/cpp/imgui_stdlib.h>
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <random>
+#include <ranges>
+
+namespace nk::editor {
+namespace {
+namespace fs = std::filesystem;
+using nlohmann::json;
+using world::Result;
+
+std::string uuid() {
+    std::random_device random;
+    std::uniform_int_distribution<unsigned> octet(0, 255);
+    std::array<unsigned, 16> bytes{};
+    for (auto& value : bytes) value = octet(random);
+    bytes[6] = (bytes[6] & 15U) | 64U;
+    bytes[8] = (bytes[8] & 63U) | 128U;
+    std::array<char, 37> text{};
+    std::snprintf(text.data(), text.size(),
+        "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
+        bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+        bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]);
+    return text.data();
+}
+
+bool matches(std::string_view name, std::string_view query) {
+    return std::ranges::search(name, query, [](unsigned char a, unsigned char b) {
+        return std::tolower(a) == std::tolower(b);
+    }).begin() != name.end() || query.empty();
+}
+
+json command(std::string_view id, std::string_view field, json value) {
+    return {{"op","set"}, {"id",id}, {"field",field}, {"value",std::move(value)}};
+}
+
+const std::map<std::string, json, std::less<>> components{
+    {"acoustic_material", {{"surface","concrete"}, {"absorption",{0.12,0.2,0.3}}, {"transmission",{0.16,0.06,0.02}}}},
+    {"asset", ""},
+    {"audio_listener", json::object()},
+    {"audio_source", {{"asset",""}, {"bus","sfx"}, {"volume",1.0}, {"pitch",1.0}, {"priority",128},
+                      {"spatial",true}, {"stream",false}, {"loop",false}, {"autoplay",true}, {"directivity",0.0}}},
+    {"camera", {{"projection","perspective"}, {"fov_degrees",60.0}, {"ortho_height",8.0}, {"near",0.05}, {"far",100.0}}},
+    {"interactable", {{"kind","generic"}, {"prompt","Interact"}, {"enabled",true}, {"locked",false}, {"travel",1.2}, {"lift",1.0}}},
+    {"physics", {{"shape","box"}, {"motion","static"}, {"dimensions",{0.5,0.5,0.5}}, {"mass",1.0}, {"friction",0.2},
+                 {"restitution",0.0}, {"damping",0.05}, {"layer",0}, {"mask",255}, {"sensor",false}, {"continuous",false}, {"sleep",true}}},
+    {"trigger", {{"events",json::array()}}}
+};
+
+std::string label(std::string key) {
+    std::ranges::replace(key, '_', ' ');
+    if (!key.empty()) key[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(key[0])));
+    return key;
+}
+
+void property(const char* title, json& value) {
+    if (value.is_boolean()) {
+        auto check = value.get<bool>();
+        if (ImGui::Checkbox(title, &check)) value = check;
+    } else if (value.is_string()) {
+        auto& text = value.get_ref<std::string&>();
+        ImGui::InputText(title, &text);
+    } else if (value.is_number_float()) {
+        auto number = value.get<double>();
+        if (ImGui::InputDouble(title, &number, 0, 0, "%.5g")) value = number;
+    } else if (value.is_number_unsigned()) {
+        auto number = value.get<std::uint64_t>();
+        if (ImGui::InputScalar(title, ImGuiDataType_U64, &number)) value = number;
+    } else if (value.is_number_integer()) {
+        auto number = value.get<std::int64_t>();
+        if (ImGui::InputScalar(title, ImGuiDataType_S64, &number)) value = number;
+    } else if (value.is_array() && value.size() >= 2 && value.size() <= 4 &&
+               std::ranges::all_of(value, [](const json& item) { return item.is_number_float(); })) {
+        std::array<double, 4> numbers{};
+        for (std::size_t i = 0; i < value.size(); ++i) numbers[i] = value[i].get<double>();
+        if (ImGui::InputScalarN(title, ImGuiDataType_Double, numbers.data(), static_cast<int>(value.size()), nullptr, nullptr, "%.5g"))
+            for (std::size_t i = 0; i < value.size(); ++i) value[i] = numbers[i];
+    } else if (value.is_object() || value.is_array()) {
+        if (!ImGui::TreeNode(title)) return;
+        if (value.is_object()) {
+            for (auto& [key, item] : value.items()) {
+                if (key == "gains" && item.is_array() && item.size() == world::audio_bus_names.size()) {
+                    if (ImGui::TreeNode("Bus Gains")) {
+                        for (std::size_t bus = 0; bus < item.size(); ++bus)
+                            property(label(std::string(world::audio_bus_names[bus])).c_str(), item[bus]);
+                        ImGui::TreePop();
+                    }
+                } else property(label(key).c_str(), item);
+            }
+        } else if (value.size() < 512) {
+            for (std::size_t i = 0; i < value.size(); ++i)
+                property(std::to_string(i + 1).c_str(), value[i]);
+        } else {
+            ImGui::TextDisabled("%zu values. Use a scene command to replace this array.", value.size());
+        }
+        ImGui::TreePop();
+    }
+}
+
+void resize_panel(const char* id, float width, float height, float& value, float min, float max, bool reverse, bool horizontal) {
+    ImGui::InvisibleButton(id, {width, height});
+    if (ImGui::IsItemActive()) {
+        const auto delta = ImGui::GetIO().MouseDelta;
+        value = std::clamp(value + (horizontal ? delta.x : delta.y) * (reverse ? -1.0f : 1.0f), min, max);
+    }
+    if (ImGui::IsItemHovered() || ImGui::IsItemActive())
+        ImGui::SetMouseCursor(horizontal ? ImGuiMouseCursor_ResizeEW : ImGuiMouseCursor_ResizeNS);
+}
+}
+
+Editor::Editor(SDL_Window* window, render::EditorSurface& surface) : window_(window), surface_(surface) {}
+
+void Editor::log(std::string message) {
+    if (logs_.size() == 128) logs_.erase(logs_.begin());
+    std::cerr << "nk-editor: " << message << '\n';
+    status_ = message;
+    logs_.push_back(std::move(message));
+}
+
+void Editor::append_engine_logs(std::vector<std::string> messages) {
+    for (auto& message : messages) {
+        if (logs_.size() == 128) logs_.erase(logs_.begin());
+        logs_.push_back(std::move(message));
+    }
+}
+
+bool Editor::open(const fs::path& path) {
+    if (path.empty()) return replace(world::Scene{world::World{}, fs::current_path()}, {});
+    auto loaded = world::load_scene(path);
+    if (!loaded) { log(loaded.error()); return false; }
+    return replace(std::move(*loaded), fs::canonical(path));
+}
+
+bool Editor::replace(world::Scene source, fs::path path) {
+    auto candidate = world::SceneEdit::begin(std::move(source));
+    if (!candidate) { log(candidate.error()); return false; }
+    const auto viewport = surface_.load(candidate->scene(), debug_view_);
+    if (!viewport) {
+        log(viewport.error());
+        if (edit_) refresh();
+        return false;
+    }
+    edit_ = std::move(*candidate);
+    path_ = std::move(path);
+    selected_.clear();
+    world::CameraPose pose{{0, 1.65, 4}, {0, 0, -1}, {0, 1, 0}};
+    camera_settings_ = {};
+    for (const auto& id : scene().world.ids()) {
+        const auto item = scene().world.find(id);
+        if (!item->camera || item->camera->projection != world::Camera::Projection::perspective) continue;
+        const auto matrix = scene().world.world_matrix(id);
+        if (matrix) {
+            pose = world::camera_pose(*matrix);
+            camera_settings_ = *item->camera;
+            break;
+        }
+    }
+    camera_ = world::FirstPerson(pose);
+    scan_assets();
+    refresh(false);
+    loaded_ = true;
+    log(path_.empty() ? "New scene" : "Opened " + path_.string());
+    return true;
+}
+
+void Editor::refresh(bool reload) {
+    const auto bytes = world::serialize_scene(scene());
+    if (!bytes) { log(bytes.error()); return; }
+    document_ = json::parse(*bytes);
+    if (!selected_.empty() && !scene().world.find(selected_)) selected_.clear();
+    select(selected_);
+    if (reload) {
+        const auto result = surface_.load(scene(), debug_view_);
+        loaded_ = static_cast<bool>(result);
+        if (!result) log(result.error());
+        else log("Filament loaded " + std::to_string(surface_.unique_assets()) + " model sources");
+    }
+    SDL_SetWindowTitle(window_, (std::string("NACHTKERN Editor · ") +
+        (path_.empty() ? "Untitled" : path_.filename().string()) + (edit_->dirty() ? " *" : "")).c_str());
+}
+
+void Editor::select(std::string id) {
+    selected_ = std::move(id);
+    draft_ = json::object();
+    for (const auto& item : document_.at("entities"))
+        if (item.at("id") == selected_) { draft_ = item; break; }
+    scene_draft_ = document_;
+    scene_draft_.erase("entities");
+    scene_draft_.erase("schema_version");
+}
+
+bool Editor::apply(json group, bool reload) {
+    const auto result = edit_->apply(group);
+    if (!result) { log(result.error()); return false; }
+    if (!reload && loaded_) {
+        const auto updated = surface_.update(scene());
+        if (!updated) { log(updated.error()); reload = true; }
+    }
+    refresh(reload);
+    return true;
+}
+
+bool Editor::field(std::string_view key, json value, bool reload) {
+    if (selected_.empty()) return false;
+    return apply(json::array({command(selected_, key, std::move(value))}), reload);
+}
+
+void Editor::history(bool redo) {
+    const auto result = redo ? edit_->redo() : edit_->undo();
+    if (!result) log(result.error());
+    else refresh();
+}
+
+void Editor::add_entity(std::optional<std::string> asset) {
+    auto id = uuid();
+    json entity{{"id",id}, {"name", asset ? fs::path(*asset).stem().string() : "Entity"}};
+    if (asset) {
+        const auto info = surface_.inspect_model(scene().root, *asset);
+        if (!info) { log(info.error()); return; }
+        log(*info);
+        entity["asset"] = *asset;
+        auto position = camera_.pose().eye;
+        const auto forward = camera_.pose().forward;
+        for (std::size_t axis = 0; axis < 3; ++axis) position[axis] += 3 * forward[axis];
+        entity["transform"] = {{"position",position}, {"rotation",{0,0,0,1}}, {"scale",{1,1,1}}};
+    } else if (!selected_.empty()) entity["parent"] = selected_;
+    if (apply(json::array({{{"op","create"}, {"entity",entity}}}))) select(std::move(id));
+}
+
+void Editor::duplicate() {
+    if (selected_.empty()) return;
+    json ids = json::object();
+    const auto new_id = uuid();
+    ids[selected_] = new_id;
+    bool added;
+    do {
+        added = false;
+        for (const auto& entity : document_.at("entities")) {
+            const auto id = entity.at("id").get<std::string>();
+            if (!ids.contains(id) && entity.contains("parent") && ids.contains(entity.at("parent").get<std::string>())) {
+                ids[id] = uuid();
+                added = true;
+            }
+        }
+    } while (added);
+    if (apply(json::array({{{"op","duplicate"}, {"id",selected_}, {"ids",ids}}}))) select(new_id);
+}
+
+void Editor::erase() {
+    if (!selected_.empty()) (void)apply(json::array({{{"op","erase"}, {"id",selected_}}}));
+}
+
+bool Editor::save(fs::path path) {
+    const auto result = edit_->save(path);
+    if (!result) { log(result.error()); return false; }
+    path_ = fs::absolute(path);
+    refresh(false);
+    log("Saved " + path_.string());
+    return true;
+}
+
+void Editor::request(FileAction action, fs::path path) {
+    if (dialog_ != FileAction::none || confirm_) return;
+    if (edit_->dirty() && action != FileAction::save_as) {
+        pending_ = action;
+        pending_path_ = path.string();
+        confirm_ = true;
+        return;
+    }
+    if (action == FileAction::quit) { running_ = false; return; }
+    if (action == FileAction::new_scene) {
+        (void)replace(world::Scene{world::World{}, scene().root}, {});
+        return;
+    }
+    if (action == FileAction::open && !path.empty()) { (void)open(path); return; }
+    dialog_ = action;
+    path_text_ = path_.empty() ? (scene().root / "scene.json").string() : path_.string();
+}
+
+void Editor::file_dialogs() {
+    if (confirm_) ImGui::OpenPopup("Unsaved Scene");
+    if (ImGui::BeginPopupModal("Unsaved Scene", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::TextUnformatted("Save changes before leaving this scene?");
+        if (!path_.empty() && ImGui::Button("Save and Continue") && save(path_)) {
+            const auto action = std::exchange(pending_, FileAction::none);
+            confirm_ = false;
+            ImGui::CloseCurrentPopup();
+            request(action, pending_path_);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Discard")) {
+            const auto action = std::exchange(pending_, FileAction::none);
+            confirm_ = false;
+            ImGui::CloseCurrentPopup();
+            if (action == FileAction::quit) running_ = false;
+            else if (action == FileAction::new_scene)
+                (void)replace(world::Scene{world::World{}, scene().root}, {});
+            else if (!pending_path_.empty()) (void)open(pending_path_);
+            else { dialog_ = FileAction::open; path_text_ = path_.string(); }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel")) { confirm_ = false; ImGui::CloseCurrentPopup(); }
+        ImGui::EndPopup();
+    }
+    if (dialog_ != FileAction::none) ImGui::OpenPopup("Scene File");
+    if (ImGui::BeginPopupModal("Scene File", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::SetNextItemWidth(540);
+        const auto enter = ImGui::InputText("Path", &path_text_, ImGuiInputTextFlags_EnterReturnsTrue);
+        if ((ImGui::Button(dialog_ == FileAction::open ? "Open" : "Save As") || enter) && !path_text_.empty()) {
+            const auto result = dialog_ == FileAction::open ? open(path_text_) : save(path_text_);
+            if (result) { dialog_ = FileAction::none; ImGui::CloseCurrentPopup(); }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel")) { dialog_ = FileAction::none; ImGui::CloseCurrentPopup(); }
+        ImGui::TextWrapped("%s", status_.c_str());
+        ImGui::EndPopup();
+    }
+}
+
+void Editor::menu() {
+    if (ImGui::BeginMenu("File")) {
+        if (ImGui::MenuItem("New Scene", "Ctrl+N")) request(FileAction::new_scene);
+        if (ImGui::MenuItem("Open Scene", "Ctrl+O")) request(FileAction::open);
+        if (ImGui::MenuItem("Save", "Ctrl+S")) {
+            if (path_.empty()) request(FileAction::save_as);
+            else (void)save(path_);
+        }
+        if (ImGui::MenuItem("Save As", "Ctrl+Shift+S")) request(FileAction::save_as);
+        ImGui::Separator();
+        if (ImGui::MenuItem("Quit")) request(FileAction::quit);
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu("Edit")) {
+        if (ImGui::MenuItem("Undo", "Ctrl+Z", false, edit_->can_undo())) history(false);
+        if (ImGui::MenuItem("Redo", "Ctrl+Y", false, edit_->can_redo())) history(true);
+        ImGui::Separator();
+        if (ImGui::MenuItem("Create Entity")) add_entity();
+        if (ImGui::MenuItem("Duplicate", "Ctrl+D", false, !selected_.empty())) duplicate();
+        if (ImGui::MenuItem("Delete", "Delete", false, !selected_.empty())) erase();
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu("View")) {
+        for (const auto* mode : {"lit", "base-color", "direct"})
+            if (ImGui::MenuItem(mode, nullptr, debug_view_ == mode)) { debug_view_ = mode; refresh(); }
+        ImGui::Separator();
+        ImGui::MenuItem("Grid", nullptr, &grid_);
+        ImGui::MenuItem("Light and Collider Guides", nullptr, &debug_shapes_);
+        ImGui::MenuItem("Snapping", nullptr, &snap_);
+        ImGui::SetNextItemWidth(80);
+        ImGui::DragFloat("Grid spacing", &spacing_, 0.1f, 0.1f, 20.0f, "%.2f m", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SetNextItemWidth(80);
+        ImGui::DragFloat("Translation step", &snap_step_, 0.05f, 0.01f, 20.0f, "%.2f m", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SetNextItemWidth(80);
+        ImGui::SliderInt("FPS limit", &fps_limit_, 20, 120);
+        ImGui::EndMenu();
+    }
+}
+
+void Editor::hierarchy() {
+    ImGui::SeparatorText("Scene Hierarchy");
+    ImGui::SetNextItemWidth(-1);
+    ImGui::InputTextWithHint("##find-entity", "Search entities", &hierarchy_filter_);
+    if (ImGui::Selectable("Scene Root", selected_.empty())) select({});
+    std::optional<json> reparent;
+    const auto drop = [&](json parent) {
+        if (!ImGui::BeginDragDropTarget()) return;
+        if (const auto* payload = ImGui::AcceptDragDropPayload("NK_ENTITY");
+            payload && payload->DataSize == 37)
+            reparent = command(static_cast<const char*>(payload->Data), "parent", std::move(parent));
+        ImGui::EndDragDropTarget();
+    };
+    drop(nullptr);
+    std::map<std::string, std::vector<const json*>, std::less<>> children;
+    for (const auto& item : document_.at("entities")) {
+        if (hierarchy_filter_.empty()) children[item.value("parent", std::string{})].push_back(&item);
+        else if (matches(item.at("name").get_ref<const std::string&>(), hierarchy_filter_) ||
+                 matches(item.at("id").get_ref<const std::string&>(), hierarchy_filter_)) children[""].push_back(&item);
+    }
+    const auto node = [&](const auto& visit, const json& item) -> void {
+        const auto& id = item.at("id").get_ref<const std::string&>();
+        const auto& name = item.at("name").get_ref<const std::string&>();
+        const auto branch = children.find(id);
+        const bool leaf = branch == children.end();
+        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_OpenOnArrow |
+            ImGuiTreeNodeFlags_OpenOnDoubleClick;
+        if (selected_ == id) flags |= ImGuiTreeNodeFlags_Selected;
+        if (leaf) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
+        const bool opened = ImGui::TreeNodeEx(id.c_str(), flags, "%s", name.c_str());
+        if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) select(id);
+        if (ImGui::BeginDragDropSource()) {
+            ImGui::SetDragDropPayload("NK_ENTITY", id.c_str(), id.size() + 1);
+            ImGui::TextUnformatted(name.c_str());
+            ImGui::EndDragDropSource();
+        }
+        drop(id);
+        if (opened && !leaf) {
+            for (const auto* child : branch->second) visit(visit, *child);
+            ImGui::TreePop();
+        }
+    };
+    for (const auto* root : children[""]) node(node, *root);
+    if (reparent) (void)apply(json::array({*reparent}), false);
+}
+
+void Editor::inspector() {
+    ImGui::SeparatorText("Inspector");
+    ImGui::PushItemWidth(-105);
+    if (!selected_.empty() && !draft_.empty()) {
+        ImGui::TextDisabled("%s", selected_.c_str());
+        property("Name", draft_.at("name"));
+        if (ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen))
+            for (auto& [key, value] : draft_.at("transform").items()) property(label(key).c_str(), value);
+        if (ImGui::BeginCombo("Add Component", "")) {
+            for (const auto& [key, value] : components)
+                if (!draft_.contains(key) && ImGui::Selectable(label(key).c_str())) draft_[key] = value;
+            ImGui::EndCombo();
+        }
+        for (const auto& [key, unused] : components) {
+            if (!draft_.contains(key) || !ImGui::CollapsingHeader(label(key).c_str())) continue;
+            ImGui::PushID(key.c_str());
+            auto& data = draft_[key];
+            if (key == "asset") {
+                property("Model path", data);
+                ImGui::TextDisabled("Visual materials are authored in glTF.");
+            } else {
+                if (key == "camera" && !data.contains("exposure") && ImGui::SmallButton("Add Exposure"))
+                    data["exposure"] = {{"aperture",8.0},{"shutter_seconds",0.008},{"iso",100.0}};
+                if (key == "interactable" && data.at("kind") == "switch" && !data.contains("target"))
+                    data["target"] = "";
+                if (key == "interactable" && data.at("kind") != "switch") data.erase("target");
+                if (key == "trigger" && data.at("events").size() < 3 && ImGui::SmallButton("Add Event"))
+                    data.at("events").push_back("");
+                if (key == "trigger" && !data.at("events").empty() && ImGui::SmallButton("Remove Last Event"))
+                    data.at("events").erase(data.at("events").size() - 1);
+                for (auto& [name, value] : data.items()) property(label(name).c_str(), value);
+            }
+            if (ImGui::SmallButton("Remove Component")) draft_.erase(key);
+            ImGui::PopID();
+        }
+        if (ImGui::Button("Apply Changes")) {
+            auto group = json::array();
+            const auto source = std::ranges::find_if(document_.at("entities"), [&](const auto& item) { return item.at("id") == selected_; });
+            bool reload = false;
+            for (const auto& [key, value] : draft_.items())
+                if (key != "id" && (!source->contains(key) || source->at(key) != value)) {
+                    group.push_back(command(selected_, key, value));
+                    reload |= key == "asset";
+                }
+            for (const auto& [key, value] : source->items())
+                if (!draft_.contains(key)) { group.push_back(command(selected_, key, nullptr)); reload |= key == "asset"; }
+            if (reload && draft_.contains("asset")) {
+                const auto asset = surface_.inspect_model(scene().root, draft_.at("asset").get<std::string>());
+                if (!asset) { log(asset.error()); group.clear(); }
+                else log(*asset);
+            }
+            if (!group.empty()) (void)apply(std::move(group), reload);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Reset")) select(selected_);
+    } else {
+        for (auto& [key, value] : scene_draft_.items()) property(label(key).c_str(), value);
+        if (!scene_draft_.contains("audio") && ImGui::Button("Add Audio Settings"))
+            scene_draft_["audio"] = {{"max_voices",32}, {"quality","stereo"}, {"gains",{1.0,1.0,1.0,1.0,1.0,1.0}}};
+        if (!scene_draft_.contains("rendering") && ImGui::Button("Add Rendering Settings"))
+            scene_draft_["rendering"] = json::object();
+        if (scene_draft_.contains("rendering")) {
+            auto& settings = scene_draft_["rendering"];
+            if (ImGui::Button("Add Point Light")) {
+                if (!settings.contains("lights")) settings["lights"] = json::array();
+                settings["lights"].push_back({{"name","Point Light"},{"type","point"},{"position",{0.0,2.0,0.0}},
+                    {"color",{1.0,1.0,1.0}},{"intensity",1500.0},{"range",12.0},{"shadows",false}});
+            }
+            if (settings.contains("lights") && !settings["lights"].empty()) {
+                ImGui::SameLine();
+                if (ImGui::Button("Remove Last Light")) settings["lights"].erase(settings["lights"].size()-1);
+            }
+        }
+        if (ImGui::Button("Apply Settings")) {
+            auto group = json::array();
+            for (const auto& [key, value] : scene_draft_.items())
+                if (!document_.contains(key) || document_.at(key) != value)
+                    group.push_back({{"op","settings"},{"field",key},{"value",value}});
+            if (!group.empty()) (void)apply(std::move(group));
+        }
+    }
+    ImGui::PopItemWidth();
+}
+
+void Editor::scan_assets() {
+    files_.clear();
+    std::error_code error;
+    fs::recursive_directory_iterator cursor(scene().root, fs::directory_options::skip_permission_denied, error), end;
+    std::size_t visited = 0;
+    for (; cursor != end && !error && visited < 4096; cursor.increment(error), ++visited) {
+        if (cursor->path().filename().string().starts_with('.') || cursor.depth() > 5) {
+            cursor.disable_recursion_pending();
+            continue;
+        }
+        if (!cursor->is_regular_file(error) || cursor->is_symlink(error)) continue;
+        const auto ext = cursor->path().extension().string();
+        std::string kind;
+        if (ext == ".gltf" || ext == ".glb") kind = "Model";
+        else if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".ktx") kind = "Texture";
+        else if (ext == ".wav" || ext == ".flac" || ext == ".mp3") kind = "Audio";
+        else if (ext == ".json") kind = "JSON";
+        else continue;
+        const auto path = cursor->path().lexically_relative(scene().root).generic_string();
+        const auto bytes = cursor->file_size(error);
+        if (!error) files_.push_back({path, std::move(kind), bytes});
+    }
+    std::ranges::sort(files_, {}, &Asset::path);
+    if (error) log(error.message());
+    if (visited == 4096) log("Asset Browser reached its 4096-entry scan limit");
+}
+
+void Editor::asset_browser() {
+    ImGui::SetNextItemWidth(220);
+    ImGui::InputTextWithHint("##find-asset", "Search project files", &asset_filter_);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(112);
+    if (ImGui::BeginCombo("##asset-type", asset_kind_.empty() ? "All types" : asset_kind_.c_str())) {
+        if (ImGui::Selectable("All types")) asset_kind_.clear();
+        for (const auto* type : {"Model","Texture","Audio","JSON"}) if (ImGui::Selectable(type)) asset_kind_ = type;
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Refresh Files")) scan_assets();
+    if (!ImGui::BeginTable("Files", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY)) return;
+    ImGui::TableSetupColumn("Project path");
+    ImGui::TableSetupColumn("Type",ImGuiTableColumnFlags_WidthFixed,75);
+    ImGui::TableSetupColumn("Size",ImGuiTableColumnFlags_WidthFixed,90);
+    ImGui::TableHeadersRow();
+    std::optional<Asset> activated;
+    for (const auto& file : files_) {
+        if ((!asset_kind_.empty() && file.kind != asset_kind_) || !matches(file.path, asset_filter_)) continue;
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        if (ImGui::Selectable(file.path.c_str(), false, ImGuiSelectableFlags_AllowDoubleClick) &&
+            ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) activated = file;
+        if (file.kind == "Model" && ImGui::BeginDragDropSource()) {
+            ImGui::SetDragDropPayload("NK_MODEL", file.path.c_str(), file.path.size() + 1);
+            ImGui::TextUnformatted(file.path.c_str());
+            ImGui::EndDragDropSource();
+        }
+        ImGui::TableNextColumn();
+        ImGui::TextUnformatted(file.kind.c_str());
+        ImGui::TableNextColumn();
+        ImGui::Text("%ju KiB", (file.bytes + 1023) / 1024);
+    }
+    ImGui::EndTable();
+    if (activated) {
+        if (activated->kind == "Model") add_entity(activated->path);
+        if (activated->kind == "JSON") request(FileAction::open, scene().root / activated->path);
+    }
+}
+
+void Editor::console() {
+    if (ImGui::Button("Clear")) logs_.clear();
+    ImGui::SameLine();
+    if (ImGui::Button("GPU Report")) log(surface_.device_report());
+    ImGui::Separator();
+    for (const auto& entry : logs_) ImGui::TextWrapped("%s", entry.c_str());
+}
+
+void Editor::event(const SDL_Event& event) {
+    if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) request(FileAction::quit);
+    if (event.type == SDL_EVENT_MOUSE_MOTION && captured_) {
+        mouse_x_ += event.motion.xrel;
+        mouse_y_ += event.motion.yrel;
+    }
+    if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST && captured_) {
+        SDL_SetWindowRelativeMouseMode(window_, false);
+        captured_ = false;
+    }
+}
+
+void Editor::frame(float seconds) {
+    const auto& io = ImGui::GetIO();
+    if (const auto hit = surface_.take_pick(); hit && !captured_) select(*hit);
+    if (!io.WantTextInput && !captured_ && dialog_ == FileAction::none && !confirm_) {
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_N)) request(FileAction::new_scene);
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_O)) request(FileAction::open);
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S)) request(FileAction::save_as);
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S)) {
+            if (path_.empty()) request(FileAction::save_as);
+            else (void)save(path_);
+        }
+        if (edit_->can_undo() && ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z)) history(false);
+        if (edit_->can_redo() && ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Y)) history(true);
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_D)) duplicate();
+        if (ImGui::Shortcut(ImGuiKey_Delete)) erase();
+        if (ImGui::Shortcut(ImGuiKey_F)) focus();
+    }
+    ImGui::SetNextWindowPos({0,0});
+    ImGui::SetNextWindowSize(io.DisplaySize);
+    ImGui::Begin("NACHTKERN", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus |
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_MenuBar);
+    if (ImGui::BeginMenuBar()) { menu(); ImGui::EndMenuBar(); }
+    const auto available = ImGui::GetContentRegionAvail();
+    const float top = std::max(100.0f, available.y - bottom_ - 36.0f);
+    const float left = std::min(left_, available.x * 0.3f);
+    const float right = std::min(right_, available.x * 0.35f);
+    const float center = std::max(100.0f, available.x - left - right - 28.0f);
+    if (ImGui::BeginChild("Hierarchy", {left, top}, ImGuiChildFlags_Borders)) hierarchy();
+    ImGui::EndChild();
+    ImGui::SameLine(0,4);
+    resize_panel("Hierarchy splitter", 6, top, left_, 160, 440, false, true);
+    ImGui::SameLine(0,4);
+    if (ImGui::BeginChild("Viewport", {center, top}, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar)) viewport(seconds);
+    ImGui::EndChild();
+    ImGui::SameLine(0,4);
+    resize_panel("Inspector splitter", 6, top, right_, 200, 520, true, true);
+    ImGui::SameLine(0,4);
+    if (ImGui::BeginChild("Inspector", {right, top}, ImGuiChildFlags_Borders)) inspector();
+    ImGui::EndChild();
+    resize_panel("Bottom splitter", available.x, 6, bottom_, 105, std::max(105.0f, available.y - 185), true, false);
+    if (ImGui::BeginChild("Project", {0,bottom_}, ImGuiChildFlags_Borders) && ImGui::BeginTabBar("Project Tabs")) {
+        if (ImGui::BeginTabItem("Asset Browser")) { asset_browser(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Console")) { console(); ImGui::EndTabItem(); }
+        ImGui::EndTabBar();
+    }
+    ImGui::EndChild();
+    ImGui::TextDisabled("%zu entities   |   %zu model sources   |   %.1f FPS", document_.at("entities").size(),
+        surface_.unique_assets(), static_cast<double>(io.Framerate));
+    if (edit_->dirty()) { ImGui::SameLine(); ImGui::TextUnformatted("·   Unsaved changes"); }
+    file_dialogs();
+    ImGui::End();
+    SDL_Delay(static_cast<Uint32>(1000 / fps_limit_));
+}
+
+void Editor::load_layout(const fs::path& path) {
+    std::ifstream input(path);
+    float left{}, right{}, bottom{};
+    if (input >> left >> right >> bottom) {
+        left_ = std::clamp(left,160.0f,440.0f);
+        right_ = std::clamp(right,200.0f,520.0f);
+        bottom_ = std::clamp(bottom,105.0f,500.0f);
+    }
+}
+
+void Editor::save_layout(const fs::path& path) const {
+    std::ofstream output(path);
+    if (output) output << left_ << ' ' << right_ << ' ' << bottom_ << '\n';
+}
+
+}

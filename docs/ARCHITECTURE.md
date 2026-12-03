@@ -89,3 +89,9 @@ The optional miniaudio module owns the device, decoders, mixer buses and fixed P
 ## Industrial plant evidence path
 
 The standalone example generates reusable glTF geometry, scene v1 and its local audio resources without a renderer dependency in the generator. The optional interaction `lift` field sets the vertical clearance in metres while `travel` remains the duration in seconds. Movement and interaction ray queries ignore trigger sensors. The headless industrial replay drives the existing controller and interaction system at 60 Hz with recorded input segments, and renders audio through the normal offline mixer. It records player positions, target states, interaction events, selected audio variants and PCM energy. Separate Filament offscreen commands measure the same scene from three fixed camera stops.
+
+## Scene authoring and editor composition
+
+`nk_world` owns the command groups and canonical before and after snapshots. The editor and CLI submit the same commands and use the same scene v1 validation rules. Stable UUIDs identify selections and reparenting targets across rebuilds. See [Scene editing](SCENE_EDITING.md).
+
+The optional editor owns its SDL window, ImGui context, panels and selection. Its viewport uses Filament scene attachments, native picking and the existing model import path. A Filament view renders into a sampled attachment, which the UI displays in the same Vulkan swapchain. The renderer tracks imported node ownership to resolve a hit to an engine UUID. See [ADR-008](adr/008-editor-composition.md).

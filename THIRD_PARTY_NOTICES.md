@@ -22,3 +22,7 @@ The Filament `matc --license` output covers licenses reported by that tool; it i
 Catch2 and Dear ImGui are roadmap candidates only; they are not current build inputs. Jolt is an optional current build input when `NK_PHYSICS=ON`. Current reference geometry, textures, and scene data are generated in-repository; see [`examples/reference/PROVENANCE.md`](examples/reference/PROVENANCE.md).
 
 Jolt Physics v5.4.0 is an optional dependency distributed under the MIT license. See [the upstream notice](LICENSES/JoltPhysics.txt) and [the pinned source](docs/dependencies.lock.json).
+
+The optional native editor builds Dear ImGui 1.92.5 (MIT) from the pinned Filament archive. The filagui helper and UI blit material use Apache-2.0 under the existing Filament license. The editor can load a local system font at runtime.
+
+[Dear ImGui MIT license](LICENSES/third-party/dear-imgui-MIT.txt)

@@ -6,6 +6,7 @@
 #endif
 #endif
 #include <nk/render/triangle.hpp>
+#include <nk/render/editor_surface.hpp>
 #include <nk/render/scene_render.hpp>
 #include <nk/world/camera.hpp>
 #ifdef NK_PHYSICS
@@ -32,6 +33,7 @@
 #include <filament/Skybox.h>
 #include <filament/Material.h>
 #include <filament/RenderableManager.h>
+#include <filament/RenderTarget.h>
 #include <filament/Renderer.h>
 #include <filament/Scene.h>
 #include <filament/SwapChain.h>
@@ -145,14 +147,18 @@ public:
     ~RenderSession();
 
     [[nodiscard]] bool open(bool debug_triangle = true, bool descent = false);
-    [[nodiscard]] world::Result<std::vector<asset::AssetInfo>> attach(const world::Scene& scene, const SceneRequest& request, bool track = false);
+    [[nodiscard]] world::Result<std::vector<asset::AssetInfo>> attach(const world::Scene& scene, const SceneRequest& request, bool track = false, bool picking = false);
+    void clear_scene();
+    filament::Engine& engine() { return *engine_; }
+    filament::View& view() { return *view_; }
+    std::string_view owner(utils::Entity entity) const { return assets_ ? assets_->owner(entity) : std::string_view{}; }
     world::Result<void> update_transforms(const world::World& world) { return assets_->update_transforms(world); }
     void update_lights(const world::World& world, const world::CameraPose& pose, double seconds, bool flashlight);
     nlohmann::json lighting_info() const;
     void set_camera(const world::Camera& settings, const world::CameraPose& pose);
     world::Result<void> set_interaction_prompt(SDL_Window* window, std::string_view prompt);
     [[nodiscard]] bool set_output(SDL_Window* window, Extent extent);
-    [[nodiscard]] bool draw(filament::backend::PixelBufferDescriptor* readback = nullptr);
+    [[nodiscard]] bool draw(filament::backend::PixelBufferDescriptor* readback = nullptr, filament::View* interface = nullptr);
     [[nodiscard]] bool wait();
     [[nodiscard]] unsigned presented_frames() const { return platform_.presented_frames(); }
     [[nodiscard]] nlohmann::json device_info() const { return device_; }
@@ -197,23 +203,32 @@ private:
     nlohmann::json device_;
 };
 
-RenderSession::~RenderSession() {
-    if (!engine_) return;
-    if (view_) engine_->destroy(view_);
+void RenderSession::clear_scene() {
     assets_.reset();
-    if (scene_) {
-        scene_->setIndirectLight(nullptr);
-        scene_->setSkybox(nullptr);
-        engine_->destroy(scene_);
-    }
-    if (ambient_) engine_->destroy(ambient_);
-    if (sky_) engine_->destroy(sky_);
-    if (reflections_) engine_->destroy(reflections_);
-    if (grading_) engine_->destroy(grading_);
+    scene_->setIndirectLight(nullptr);
+    scene_->setSkybox(nullptr);
+    view_->setColorGrading(nullptr);
+    if (ambient_) engine_->destroy(std::exchange(ambient_, nullptr));
+    if (sky_) engine_->destroy(std::exchange(sky_, nullptr));
+    if (reflections_) engine_->destroy(std::exchange(reflections_, nullptr));
+    if (grading_) engine_->destroy(std::exchange(grading_, nullptr));
     for (const auto& light : lights_) {
+        scene_->remove(light.entity);
         engine_->destroy(light.entity);
         utils::EntityManager::get().destroy(light.entity);
     }
+    lights_.clear();
+    view_->setAmbientOcclusionOptions({});
+    view_->setBloomOptions({});
+    view_->setAntiAliasing(filament::View::AntiAliasing::FXAA);
+    view_->setMultiSampleAntiAliasingOptions({});
+}
+
+RenderSession::~RenderSession() {
+    if (!engine_) return;
+    if (scene_ && view_) clear_scene();
+    if (view_) engine_->destroy(view_);
+    if (scene_) engine_->destroy(scene_);
     if (mesh_entity_) {
         engine_->destroy(mesh_entity_);
         utils::EntityManager::get().destroy(mesh_entity_);
@@ -375,12 +390,12 @@ world::Result<void> RenderSession::load_environment(const world::Scene& source) 
     return {};
 }
 
-world::Result<std::vector<asset::AssetInfo>> RenderSession::attach(const world::Scene& source, const SceneRequest& request, bool track) {
+world::Result<std::vector<asset::AssetInfo>> RenderSession::attach(const world::Scene& source, const SceneRequest& request, bool track, bool picking) {
     render_settings_ = source.rendering.value_or(world::RenderingSettings{});
     if (request.debug_view) render_settings_.debug_view = *request.debug_view;
     const auto& settings = render_settings_;
     assets_ = std::make_unique<asset::AssetManager>(*engine_, *scene_);
-    auto loaded = assets_->populate(source, settings.debug_view == "base-color", track);
+    auto loaded = assets_->populate(source, settings.debug_view == "base-color", track, picking);
     if (!loaded) return loaded;
 
     if (settings.environment) {
@@ -543,7 +558,8 @@ void RenderSession::set_camera(const world::Camera& settings, const world::Camer
     const auto [x, y, z] = pose.eye;
     camera_->lookAt({x, y, z}, {x + pose.forward[0], y + pose.forward[1], z + pose.forward[2]},
         {pose.up[0], pose.up[1], pose.up[2]});
-    const double aspect = static_cast<double>(extent_.width) / extent_.height;
+    const auto viewport = view_->getViewport();
+    const double aspect = static_cast<double>(viewport.width) / viewport.height;
     if (settings.projection == world::Camera::Projection::perspective) {
         camera_->setProjection(settings.fov_degrees, aspect, settings.near_plane, settings.far_plane);
     } else {
@@ -619,9 +635,10 @@ bool RenderSession::set_output(SDL_Window* window, Extent extent) {
     return true;
 }
 
-bool RenderSession::draw(filament::backend::PixelBufferDescriptor* readback) {
+bool RenderSession::draw(filament::backend::PixelBufferDescriptor* readback, filament::View* interface) {
     if (!renderer_->beginFrame(swapchain_)) return false;
     renderer_->render(view_);
+    if (interface) renderer_->render(interface);
     if (readback) {
         renderer_->readPixels(0, 0, extent_.width, extent_.height, std::move(*readback));
     }
@@ -744,6 +761,131 @@ bool capture_triangle(const char* path, std::uint32_t width, std::uint32_t heigh
     return true;
 } catch (const std::exception& error) {
     return report_error(error.what());
+}
+
+struct EditorSurface::State {
+    RenderSession session{true};
+    SDL_Window* window{};
+    Extent output{};
+    Extent viewport{};
+    filament::RenderTarget* target{};
+    filament::Texture* color{};
+    std::optional<std::string> hit;
+    std::size_t assets{};
+
+    void release_target() {
+        session.view().setRenderTarget(nullptr);
+        if (target) session.engine().destroy(std::exchange(target, nullptr));
+        if (color) session.engine().destroy(std::exchange(color, nullptr));
+    }
+    void picked(const filament::View::PickingQueryResult& result) {
+        hit = session.owner(result.renderable);
+    }
+};
+
+EditorSurface::EditorSurface() : state_(std::make_unique<State>()) {}
+EditorSurface::~EditorSurface() {
+    if (state_->target) {
+        (void)wait();
+        state_->release_target();
+    }
+}
+
+world::Result<void> EditorSurface::open(SDL_Window* window) {
+    if (!window || !state_->session.open(false)) return std::unexpected("could not initialize editor Vulkan surface");
+    state_->window = window;
+    return {};
+}
+
+world::Result<void> EditorSurface::load(const world::Scene& scene, std::string_view debug_view) {
+    auto& session = state_->session;
+    if (!session.wait()) return std::unexpected("scene upload did not complete");
+    session.clear_scene();
+    state_->hit.reset();
+    state_->assets = 0;
+    SceneRequest request;
+    request.debug_view = debug_view;
+    const auto assets = session.attach(scene, request, true, true);
+    if (!assets) return std::unexpected(assets.error());
+    state_->assets = assets->size();
+    return {};
+}
+
+world::Result<std::string> EditorSurface::inspect_model(const std::filesystem::path& root, std::string_view path) const {
+    const auto asset = nk::asset::inspect(root, path);
+    if (!asset) return std::unexpected(asset.error());
+    return asset->path + " · " + std::to_string(asset->meshes) + " meshes · " +
+        std::to_string(asset->materials) + " materials · " + std::to_string(asset->textures) + " textures";
+}
+
+world::Result<void> EditorSurface::update(const world::Scene& scene) {
+    return state_->session.update_transforms(scene.world);
+}
+
+bool EditorSurface::resize(std::uint32_t width, std::uint32_t height) {
+    auto& state = *state_;
+    const Extent extent{width, height};
+    if (state.viewport == extent) return state.target != nullptr;
+    if (width == 0 || height == 0 || width > max_capture_size || height > max_capture_size || !wait()) return false;
+    auto& engine = state.session.engine();
+    auto* color = filament::Texture::Builder().width(width).height(height).levels(1)
+        .format(filament::Texture::InternalFormat::SRGB8_A8)
+        .usage(filament::Texture::Usage::COLOR_ATTACHMENT | filament::Texture::Usage::SAMPLEABLE)
+        .build(engine);
+    if (!color) return false;
+    auto* target = filament::RenderTarget::Builder()
+        .texture(filament::RenderTarget::AttachmentPoint::COLOR, color).build(engine);
+    if (!target) {
+        engine.destroy(color);
+        return false;
+    }
+    state.release_target();
+    state.target = target;
+    state.color = color;
+    state.viewport = extent;
+    state.session.view().setRenderTarget(target);
+    state.session.view().setViewport({0, 0, width, height});
+    return true;
+}
+
+void EditorSurface::camera(const world::Camera& settings, const world::CameraPose& pose) {
+    state_->session.set_camera(settings, pose);
+}
+
+void EditorSurface::pick(std::uint32_t x, std::uint32_t y) {
+    if (x < state_->viewport.width && y < state_->viewport.height)
+        state_->session.view().pick(x, state_->viewport.height - 1 - y,
+            [state = state_.get()](const filament::View::PickingQueryResult& result) { state->picked(result); });
+}
+
+std::optional<std::string> EditorSurface::take_pick() {
+    return std::exchange(state_->hit, std::nullopt);
+}
+
+bool EditorSurface::present(filament::View& interface) {
+    auto& state = *state_;
+    int width{}, height{};
+    if (!SDL_GetWindowSizeInPixels(state.window, &width, &height) || width <= 0 || height <= 0) return false;
+    const Extent extent{static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)};
+    if (extent != state.output) {
+        if (!state.session.set_output(state.window, extent)) return false;
+        state.output = extent;
+        state.session.view().setViewport({0, 0, state.viewport.width, state.viewport.height});
+        interface.setViewport({0, 0, extent.width, extent.height});
+    }
+    (void)state.session.draw(nullptr, &interface);
+    return true;
+}
+
+bool EditorSurface::wait() { return state_->session.wait(); }
+filament::Engine& EditorSurface::engine() { return state_->session.engine(); }
+filament::Texture* EditorSurface::texture() const { return state_->color; }
+unsigned EditorSurface::presented_frames() const { return state_->session.presented_frames(); }
+std::size_t EditorSurface::unique_assets() const { return state_->assets; }
+std::string EditorSurface::device_report() const {
+    auto device = state_->session.device_info();
+    device["vram"] = state_->session.memory_budget();
+    return device.dump();
 }
 
 world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& request) try {

@@ -44,3 +44,11 @@ NK-014 uses CharacterVirtual from the same pinned Jolt build. It adds no depende
 Optional miniaudio 0.11.23 uses the MIT No Attribution option from [the upstream license](../LICENSES/third-party/miniaudio.txt). The source archive and extracted header are verified against the [dependency lock](dependencies.lock.json). FFmpeg is used only when available to encode synthetic FLAC/MP3 fixtures.
 
 Steam Audio 4.8.1 uses Valve’s Apache-2.0 [license](../LICENSES/third-party/SteamAudio-Apache-2.0.txt). The fetch script verifies the official SDK archive against the published SHA-256. CMake verifies both headers and the Linux x86-64 library. The SDK binaries stay in the local dependency directory. The audio example uses only repository-generated sounds and the existing workshop assets.
+
+## Optional editor
+
+`bash tools/fetch-editor.sh` verifies the same pinned Filament source archive against its SHA-256 and extracts filagui plus Dear ImGui 1.92.5. The editor uses the MIT-licensed ImGui core and SDL3 platform backend. Filagui and its UI material use the Filament Apache-2.0 license. CMake builds a copy of the helper with its settings path delegated to the editor. The helper package and ImGui compile only with `NK_EDITOR=ON`.
+
+On the reference CachyOS host the installed SDL3 package is 3.4.22. The signed `sdl3-3.4.20-1.1-x86_64_v3.pkg.tar.zst` cache package was verified against the CachyOS keyring and extracted project-locally. With that exact package available, configure graphics with `-DSDL3_DIR="$PWD/.deps/sdl3-3.4.20/usr/lib/cmake/SDL3"`. CMake retains its exact 3.4.20 requirement. The reference package SHA-256 is `0348a1d26d10b8e1c00fc62d29361ce0e914889cb85093bc76c739654b14033a`.
+
+[Dear ImGui license](../LICENSES/third-party/dear-imgui-MIT.txt) · [Filament license](../LICENSES/third-party/filament-Apache-2.0.txt)

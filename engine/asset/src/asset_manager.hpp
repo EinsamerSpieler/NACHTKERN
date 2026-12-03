@@ -30,6 +30,8 @@ struct AssetInfo {
     std::size_t textures{};
 };
 
+[[nodiscard]] world::Result<AssetInfo> inspect(const std::filesystem::path& root, std::string_view path);
+
 class AssetManager final {
 public:
     AssetManager(filament::Engine& engine, filament::Scene& scene);
@@ -37,7 +39,8 @@ public:
     AssetManager(const AssetManager&) = delete;
     AssetManager& operator=(const AssetManager&) = delete;
 
-    [[nodiscard]] world::Result<std::vector<AssetInfo>> populate(const world::Scene& source, bool base_color_only = false, bool track_transforms = false);
+    [[nodiscard]] world::Result<std::vector<AssetInfo>> populate(const world::Scene& source, bool base_color_only = false, bool track_transforms = false, bool track_picking = false);
+    [[nodiscard]] std::string_view owner(utils::Entity entity) const;
     world::Result<void> update_transforms(const world::World& world);
 
 private:
@@ -53,6 +56,7 @@ private:
     filament::Texture* neutral_sampler_{};
     bool populated_{};
     std::map<std::string, utils::Entity> roots_;
+    std::map<utils::Entity, std::string> pick_owners_;
     std::map<std::filesystem::path, std::unique_ptr<filament::gltfio::FilamentAsset, DestroyAsset>> assets_;
 };
 
