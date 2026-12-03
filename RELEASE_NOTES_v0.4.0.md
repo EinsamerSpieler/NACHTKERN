@@ -1,12 +1,21 @@
-# NACHTKERN Engine v0.4.0 — Playable Tech Demo (Candidate)
+# NACHTKERN Engine v0.4.0 — Playable Tech Demo
 
-NACHTKERN is an early-development, pre-alpha C++23 game engine under MPL-2.0. This release candidate introduces a standalone playable underground industrial plant.
+NACHTKERN is an Early Development / Pre-Alpha C++23 game engine distributed under MPL-2.0. Version 0.4.0 adds a playable underground industrial plant to the Vulkan renderer, physics, interaction and spatial audio foundations.
 
-- A 24 m service corridor connects a control room, lift gate, machine room, stores and an egress zone. Use the interlock, enter the service wing, switch on its work light, and carry or drop an equipment case.
-- Original modular glTF assets use textured concrete, weathered steel, rust and paint. Filament renders the scene on Vulkan with IBL, emissive lighting, bloom, shadows and the player flashlight.
-- The machine and ventilation sources use the Steam Audio room profile on supported builds, with Jolt geometry for occlusion, ambient zone transitions and seeded material-specific sounds.
-- The fixed-input replay exercises navigation and interaction through the engine. A separate DESCENT report measures the plant at fixed camera stops.
+## Highlights
 
-Run `bash tools/run-tech-demo.sh` after building the Linux GPU Release preset with Jolt, miniaudio and Steam Audio enabled. See [the demo guide](examples/tech-demo/README.md) for controls, asset provenance and evidence commands.
+- Explore a 24 m industrial service corridor linking a control room, lift gate, machine room, stores and an egress zone.
+- Operate the interlock, gate and work-light switch; pick up and drop the equipment case.
+- Original modular glTF assets use CC0 concrete, floor, steel and rust PBR maps. Filament renders Vulkan output with image-based lighting, emissive lighting, bloom, shadows and the player flashlight.
+- Spatial machine and ventilation ambience, room transitions and material-specific gameplay audio events use the existing miniaudio and Steam Audio integration.
+- A deterministic fixed-input replay exercises navigation and interaction. A separate plant rendering report contains 36 completed repeats across three native resolutions, four quality presets and three camera stops. This is not a rerun or replacement of historical DESCENT scaling results.
 
-Verification is limited to the recorded CachyOS x86-64, KDE Wayland, AMD Radeon RX 9070 GRE with RADV and PipeWire through PulseAudio. The scene uses synthetic demonstration sound and has no volumetric fog. The offscreen benchmark excludes presentation, physics and audio from frame samples. Owner visual, gameplay and audio acceptance is still required before release promotion.
+## Known issue
+
+The owner accepted the current footsteps and landing sounds for this release with a known quality limitation: they do not yet meet the desired acoustic quality. Further refinement is deferred to v0.8.0. The issue is not claimed to be fixed in v0.4.0.
+
+## Verification and platform scope
+
+Release verification was performed on CachyOS x86-64 with KDE Wayland, an AMD Radeon RX 9070 GRE using RADV/Mesa 26.3.1-arch3.5, and PipeWire through PulseAudio. Vulkan captures are SDR sRGB. HDR display output, Windows, XWayland rendering, other GPUs, audio devices and backends, and packaged game deployment are unverified. RADV reports a known 128-byte CPU topology allocation on driver unload in LeakSanitizer; the project documents a per-process RADV-resident sanitizer procedure that keeps LeakSanitizer enabled.
+
+No compiled binaries are attached to this pre-release. Build and launch instructions, controls, asset provenance, replay and evidence are in [the demo guide](examples/tech-demo/README.md) and [the v0.4.0 evidence index](docs/evidence/v040/README.md). Historical releases and DESCENT benchmark data remain preserved.

@@ -4,9 +4,9 @@
 
 # NACHTKERN Engine
 
-**Version 0.3.0 — Spatial Audio** · **Early Development / Pre-Alpha**
+**Version 0.4.0 — Playable Tech Demo** · **Early Development / Pre-Alpha**
 
-NACHTKERN is a C++23 game engine for realistic 3D games and automated content development. Version 0.3.0 adds optional miniaudio playback, Steam Audio spatial processing, deterministic material-dependent footsteps and collision sounds, ambient zones, persistent audio buses and replayable audio events to the PBR/Vulkan renderer, EnTT scenes, glTF/GLB assets, Jolt Physics and interaction systems.
+NACHTKERN is a C++23 game engine for realistic 3D games and automated content development. Version 0.4.0 adds a playable underground industrial plant with modular PBR assets, interactive switches and doors, physics-driven object handling, ambient sound and a reproducible gameplay replay to the existing Vulkan renderer, spatial audio, EnTT scenes, glTF/GLB assets and Jolt Physics.
 
 ## Core build
 
@@ -99,6 +99,14 @@ bash tools/run-interaction.sh
 
 Look at the switch or secured door and press E. The title bar shows the focused prompt and lock state. G drops a carried dynamic object. The service lever toggles its controlled light; doors check collision overlap during their kinematic motion. Triggers emit ordered Enter/Stay/Exit events. Run `build/gpu-debug/nk-interaction replay examples/pbr/workshop-physics.json examples/pbr/workshop-interaction-replay.csv 2.5` for a headless fixed-pose replay. Carried bodies check destination overlap but follow the camera by position updates rather than a Jolt constraint, so their momentum is not simulated and abrupt movement may tunnel.
 
+### v0.4.0 industrial plant captures
+
+These are actual Vulkan framebuffer readbacks from the recorded RX 9070 GRE host. The owner accepted the playable demo with one audio-quality limitation: footstep and landing sounds remain below the desired acoustic quality; refinement is scheduled for v0.8.0.
+
+| Corridor | Machine room |
+|---|---|
+| [![Industrial plant corridor](docs/evidence/v040/corridor-1920x1080.png)](docs/evidence/v040/corridor-1920x1080.png) | [![Industrial machine room](docs/evidence/v040/machine-1920x1080.png)](docs/evidence/v040/machine-1920x1080.png) |
+
 Actual Vulkan captures from the CachyOS/RADV test host:
 
 ![Workshop interaction scene at 1920 × 1080](docs/evidence/v020/workshop-interaction-1920x1080.png)
@@ -121,9 +129,9 @@ Representative real Vulkan framebuffer captures from the 0.2.0 DESCENT matrix:
 
 ## Project status
 
-NACHTKERN remains **Early Development / Pre-Alpha**. Version 0.3.0 passed its documented engineering and owner headphone acceptance gates on the recorded Linux x86-64 KDE Wayland host (Radeon RX 9070 GRE / Mesa RADV 26.3.1; PipeWire through PulseAudio). Windows, XWayland rendering, other GPUs/audio devices and backends, game packaging, and HDR display output remain unverified or unsupported. The known RADV LeakSanitizer driver-unload allocation and process-scoped validation procedure are documented in [PROGRESS.md](PROGRESS.md). Historical v0.0.2, v0.1.0 and v0.2.0 releases and benchmark records remain preserved. Read the [v0.3.0 release notes](RELEASE_NOTES_v0.3.0.md). The source is licensed under MPL-2.0; see [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+NACHTKERN remains **Early Development / Pre-Alpha**. Version 0.4.0 was verified on the recorded Linux x86-64 KDE Wayland host (Radeon RX 9070 GRE / Mesa RADV 26.3.1; PipeWire through PulseAudio), with the owner accepting the current footsteps and landing sounds as a known quality limitation. Further acoustic refinement is deferred to v0.8.0; this release does not claim that issue is resolved. Windows, XWayland rendering, other GPUs/audio devices and backends, game packaging, and HDR display output remain unverified or unsupported. The known RADV LeakSanitizer driver-unload allocation and process-scoped validation procedure are documented in [PROGRESS.md](PROGRESS.md). Historical releases and DESCENT benchmark records remain preserved. Read the [v0.4.0 release notes](RELEASE_NOTES_v0.4.0.md). The source is licensed under MPL-2.0; see [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
-### Spatial audio development (NK-016–018)
+### Spatial audio (NK-016–018)
 
 Version 0.3.0 adds optional miniaudio playback and Steam Audio HRTF/occlusion, plus seeded audio events for material footsteps, landings, doors, switches and custom triggers. The generated industrial workshop has spatial ventilation and machine ambience, two bus-faded zones and synthetic test sounds. These samples verify the event and mixer path; they are not production recordings. Build with the documented `NK_AUDIO`, `NK_STEAM_AUDIO` and `NK_PHYSICS` options, then run:
 
@@ -138,9 +146,9 @@ build/gpu-release/nk-audio physics-demo artifacts/audio-workshop/workshop-audio.
 
 The replay writes an event/selected-variant CSV beside the real engine-generated stereo WAV. `physics-demo` steps a dynamic test body into the workshop floor and records its Jolt contact and resulting impact sample. Run `nk-audio set-bus SCENE ambience 0.35` to persist a bus gain. The verified audio device path is PipeWire through PulseAudio on the recorded CachyOS host. Other backends/devices remain unverified. See [Audio](docs/AUDIO.md) and [PROGRESS.md](PROGRESS.md) for measured results and limits.
 
-## Playable Tech Demo candidate
+## Playable Tech Demo
 
-The 0.4.0 development branch contains a standalone underground industrial plant with a 24 m service corridor, a control room, a machine room, stores and an exit. The current CLI version remains 0.3.0 while the owner reviews the candidate. Start the scene with `bash tools/run-tech-demo.sh` after building the Linux GPU Release preset with physics and spatial audio enabled. See the [demo guide](examples/tech-demo/README.md) for controls, replay and capture commands. [Vulkan screenshots and the separate DESCENT report](docs/evidence/v040/README.md) document the local candidate.
+The standalone underground industrial plant has a 24 m service corridor, a control room, machine room, stores and an exit. Start the scene with `bash tools/run-tech-demo.sh` after building the Linux GPU Release preset with physics and spatial audio enabled. See the [demo guide](examples/tech-demo/README.md) for controls, replay and capture commands. Actual Vulkan framebuffer captures and the separate, scene-specific benchmark report are documented in [v0.4.0 evidence](docs/evidence/v040/README.md). Historical DESCENT scaling results are preserved unchanged.
 
 ## Physics development (NK-013)
 

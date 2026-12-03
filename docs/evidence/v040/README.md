@@ -1,6 +1,6 @@
 # Industrial Plant evidence
 
-This is the separate NK-020 local candidate benchmark. `results.json` contains 36 completed repeats at native 1920 × 1080, 2560 × 1440 and 3840 × 2160, four quality presets and three fixed camera stops per repeat. The two PNGs are actual Filament Vulkan framebuffer captures. The release host was CachyOS x86-64, Ryzen 7 5800X and Radeon RX 9070 GRE with RADV Mesa 26.3.1-arch3.5.
+This is the separate NK-020 industrial-plant rendering benchmark. `results.json` contains 36 completed repeats at native 1920 × 1080, 2560 × 1440 and 3840 × 2160, four quality presets and three fixed camera stops per repeat. The two PNGs are actual Filament Vulkan framebuffer captures. The release host was CachyOS x86-64, Ryzen 7 5800X and Radeon RX 9070 GRE with RADV Mesa 26.3.1-arch3.5.
 
 [Standalone SVG performance report](performance.svg) · [Data CSV](results.csv) · [Reproduction and protocol](../../../examples/tech-demo/README.md)
 

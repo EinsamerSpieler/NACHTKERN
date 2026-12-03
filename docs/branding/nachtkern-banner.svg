@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1680" height="900" viewBox="0 0 1680 900" role="img" aria-labelledby="title desc">
-  <title id="title">NACHTKERN Engine v0.3.0 — Spatial Audio</title>
-  <desc id="desc">NACHTKERN black, white and red banner. Version 0.3.0, Early Development / Pre-Alpha.</desc>
+  <title id="title">NACHTKERN Engine v0.4.0 — Playable Tech Demo</title>
+  <desc id="desc">NACHTKERN black, white and red banner. Version 0.4.0, Early Development / Pre-Alpha.</desc>
   <defs>
     <linearGradient id="frame" x2="0" y2="1"><stop stop-color="#666"/><stop offset=".5" stop-color="#252525"/><stop offset="1" stop-color="#5b5b5b"/></linearGradient>
   </defs>
@@ -14,7 +14,7 @@
   <text x="840" y="445" fill="#f5f5f5" text-anchor="middle" font-family="Arial,sans-serif" font-size="43" font-weight="700" letter-spacing="15">NACHTKERN</text>
   <text x="840" y="504" fill="#d5d5d6" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" letter-spacing="3">OPEN SOURCE GAME ENGINE</text>
   <path d="M106 564H1574" stroke="#929294" stroke-width="2"/>
-  <text x="840" y="660" fill="#fafafa" text-anchor="middle" font-family="Arial,sans-serif" font-size="44" font-weight="700">v0.3.0 — Spatial Audio</text>
+  <text x="840" y="660" fill="#fafafa" text-anchor="middle" font-family="Arial,sans-serif" font-size="44" font-weight="700">v0.4.0 — Playable Tech Demo</text>
   <rect x="727" y="704" width="226" height="54" rx="13" fill="#4a252c" stroke="#d84a5c" stroke-width="2"/>
   <text x="840" y="740" fill="#fff" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="700">PRE-ALPHA</text>
   <text x="840" y="806" fill="#c9c9cb" text-anchor="middle" font-family="Arial,sans-serif" font-size="25">Early Development</text>
