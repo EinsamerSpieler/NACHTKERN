@@ -88,3 +88,8 @@ option(NK_PHYSICS "Build the Jolt physics module" OFF)
 if(NK_PHYSICS)
   include(cmake/Physics.cmake)
 endif()
+
+option(NK_AUDIO "Build the miniaudio audio module" OFF)
+if(NK_AUDIO)
+  include(cmake/Audio.cmake)
+endif()

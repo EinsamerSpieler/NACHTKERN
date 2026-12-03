@@ -6,6 +6,14 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {"const": 1},
+    "audio": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "max_voices": {"type": "integer", "minimum": 1, "maximum": 256},
+        "gains": {"type": "array", "minItems": 6, "maxItems": 6,
+          "items": {"type": "number", "minimum": 0, "maximum": 4}}
+      }
+    },
     "gravity": {"$ref": "#/$defs/physicsVector"},
     "rendering": {
       "type": "object", "additionalProperties": false,
@@ -105,6 +113,19 @@
         "name": {"type": "string", "maxLength": 256},
         "parent": {"$ref": "#/$defs/uuid"},
         "physics": {"$ref": "#/$defs/physics"},
+        "audio_listener": {"type": "object", "additionalProperties": false},
+        "audio_source": {
+          "type": "object", "required": ["asset"], "additionalProperties": false,
+          "properties": {
+            "asset": {"type": "string", "minLength": 1, "maxLength": 1024},
+            "bus": {"enum": ["master", "music", "sfx", "ambience", "voice", "ui"]},
+            "volume": {"type": "number", "minimum": 0, "maximum": 4},
+            "pitch": {"type": "number", "minimum": 0.25, "maximum": 4},
+            "priority": {"type": "integer", "minimum": 0, "maximum": 255},
+            "spatial": {"type": "boolean"}, "stream": {"type": "boolean"},
+            "loop": {"type": "boolean"}, "autoplay": {"type": "boolean"}
+          }
+        },
         "interactable": {"$ref": "#/$defs/interactable"},
         "trigger": {"type": "object", "required": ["events"], "additionalProperties": false,
           "properties": {"events": {"type": "array", "maxItems": 3,

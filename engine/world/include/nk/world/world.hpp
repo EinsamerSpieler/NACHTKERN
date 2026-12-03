@@ -75,6 +75,26 @@ struct TriggerComponent {
     std::vector<std::string> events;
 };
 
+enum class AudioBus : unsigned { master, music, sfx, ambience, voice, ui, count };
+
+inline constexpr std::array<std::string_view, 6> audio_bus_names{
+    "master", "music", "sfx", "ambience", "voice", "ui"
+};
+
+struct AudioSourceComponent {
+    std::string asset;
+    AudioBus bus{AudioBus::sfx};
+    double volume{1};
+    double pitch{1};
+    unsigned priority{128};
+    bool spatial{true};
+    bool stream{};
+    bool loop{};
+    bool autoplay{true};
+};
+
+struct AudioListenerComponent {};
+
 struct Entity {
     std::string id;
     std::string name;
@@ -85,6 +105,8 @@ struct Entity {
     std::optional<PhysicsComponent> physics{};
     std::optional<InteractableComponent> interactable{};
     std::optional<TriggerComponent> trigger{};
+    std::optional<AudioSourceComponent> audio_source{};
+    std::optional<AudioListenerComponent> audio_listener{};
 };
 
 [[nodiscard]] bool valid_uuid(std::string_view id) noexcept;

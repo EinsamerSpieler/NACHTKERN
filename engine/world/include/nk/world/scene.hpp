@@ -45,11 +45,17 @@ struct RenderingSettings {
     std::optional<SceneLight> flashlight;
 };
 
+struct AudioSettings {
+    unsigned max_voices{32};
+    std::array<double, 6> gains{1, 1, 1, 1, 1, 1};
+};
+
 struct Scene {
     World world;
     std::filesystem::path root;
     std::optional<RenderingSettings> rendering{};
     std::optional<Vec3> gravity{};
+    std::optional<AudioSettings> audio{};
 };
 
 [[nodiscard]] bool safe_relative_path(std::string_view path) noexcept;

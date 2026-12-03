@@ -2,6 +2,13 @@
   "schema_version": 1,
   "milestone": "0.0.2",
   "dependencies": {
+    "miniaudio": {
+      "version": "0.11.23",
+      "url": "https://codeload.github.com/mackron/miniaudio/tar.gz/refs/tags/0.11.23",
+      "sha256": "1062155cc5882b55c48cb37f57a4dc783669e83ae0838535c62b206eeb1587a6",
+      "header_sha256": "7e4f3f13c8fe66df2080ac3dd12a89193e3c2463cb7f067c798abd7331cd8ee6",
+      "license": "MIT-0"
+    },
     "jolt": {
       "version": "v5.4.0",
       "commit": "036ea7b1d717b3e713ac9d8cbd47118fb9cd5d60",

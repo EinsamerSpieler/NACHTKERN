@@ -10,7 +10,7 @@ The engine uses MPL-2.0. `LICENSE` contains the unmodified Mozilla license text,
 | EnTT | https://github.com/skypjack/entt | MIT | 0.0.2, fetched by checksum |
 | nlohmann/json | https://github.com/nlohmann/json | MIT | 0.0.2, fetched by checksum |
 | Jolt | https://github.com/jrouwe/JoltPhysics | MIT | NK-013, optional and fetched by checksum |
-| miniaudio | https://github.com/mackron/miniaudio | MIT-0 or public domain | 0.3 |
+| miniaudio | https://github.com/mackron/miniaudio | MIT-0 or public domain | NK-016, optional and fetched by checksum |
 | Steam Audio | https://github.com/ValveSoftware/steam-audio | Apache-2.0 | 0.3 |
 | Dear ImGui | https://github.com/ocornut/imgui | MIT | 0.5 |
 
@@ -38,3 +38,7 @@ The runtime and material compiler come from the same upstream release. `tools/fe
 Jolt Physics v5.4.0 (MIT) is built from the checksum-verified source listed in the [dependency lock](dependencies.lock.json). Run `bash tools/fetch-jolt.sh` before configuring with `-DNK_PHYSICS=ON`. The module has no Vulkan or SDL dependency. Graphics configurations compile Jolt against the same libc++ headers as the renderer.
 
 NK-014 uses CharacterVirtual from the same pinned Jolt build. It adds no dependency.
+
+## Audio foundation
+
+Optional miniaudio 0.11.23 uses the MIT No Attribution option from [the upstream license](../LICENSES/third-party/miniaudio.txt). The source archive and extracted header are verified against the [dependency lock](dependencies.lock.json). FFmpeg is used only when available to encode synthetic FLAC/MP3 fixtures.
