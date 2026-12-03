@@ -23,9 +23,11 @@ The editor and CLI share [scene editing commands](docs/SCENE_EDITING.md). Press 
 
 | Empty editor | Loaded Tech Demo |
 |---|---|
-| ![NACHTKERN Editor with an empty scene](docs/evidence/editor-visual-refresh/editor-empty-2560x1440.png) | ![NACHTKERN Editor showing the Tech Demo](docs/evidence/editor-visual-refresh/editor-tech-demo-2560x1440.png) |
+| ![NACHTKERN Editor with an empty scene](docs/evidence/editor-font-refresh/empty-100-2560x1440.png) | ![NACHTKERN Editor showing the Tech Demo](docs/evidence/editor-font-refresh/tech-demo-100-2560x1384.png) |
 
-These are actual native Wayland screenshots at 2560 × 1440 and 1× display scale. The earlier v0.5.0 acceptance captures remain available in [their original evidence set](docs/evidence/v050/README.md); capture and runtime geometry are recorded in the [visual refresh evidence](docs/evidence/editor-visual-refresh/README.md).
+These are actual native Wayland captures from the current Release editor after the font/DPI hotfix, at 1× display density. The empty window capture is 2560 × 1440; the maximized Tech Demo window occupies a 2560 × 1384 KDE work area (SDL client/framebuffer 2560 × 1356). Neither image is resized. Capture provenance, font atlas dimensions and five UI scale captures are recorded in the [font/DPI evidence](docs/evidence/editor-font-refresh/README.md). The earlier owner-acceptance screenshots remain in [their original evidence set](docs/evidence/v050/README.md).
+
+The editor uses the bundled Inter font at 17 px by default and the NACHTKERN OLED palette (`#000000` background, `#090909` panels, restrained `#B00019` accents). Under **Edit → Preferences → Appearance**, users can select 100%, 125%, 150%, 175% or 200% UI scale and set the font size. The OS DPI scale follows SDL's framebuffer metrics; changing between monitors with different OS DPI factors has not been verified. See the [editor guide](docs/EDITOR.md) for limitations and preference storage.
 
 ## Core build
 

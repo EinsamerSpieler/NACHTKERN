@@ -6,6 +6,8 @@ The editor uses the NACHTKERN OLED palette: `#000000` base, `#090909` panels, `#
 
 Open **Edit → Preferences → Appearance** to select UI Scale (100%, 125%, 150%, 175% or 200%) and Font Size (14–32 px). Changes apply immediately; **Reset to Defaults** restores 100% and 17 px. Preferences are saved to SDL's local `NACHTKERN/Editor/appearance.json` preference directory. Each application recomputes style metrics from the selected values, so repeated changes do not compound scaling. The menu bar and SDL window icon use the original NACHTKERN logo. Toolbar icon artwork follows Feather motifs (MIT; see [third-party notices](../THIRD_PARTY_NOTICES.md)). See [font scale captures and runtime pixel measurements](evidence/editor-font-refresh/README.md) and [the visual-refresh captures](evidence/editor-visual-refresh/README.md).
 
+All five UI-scale captures were made at 1× OS/framebuffer DPI on one native Wayland display. Different DPI values are applied from SDL framebuffer metrics, but monitor-to-monitor DPI switching and non-1× OS scale have not been visually verified. Live mouse interaction with Preferences was unavailable in the final capture session; the settings persistence/validation path is covered by the automated `editor_appearance` test.
+
 ```sh
 bash tools/fetch-editor.sh
 cmake --preset linux-gpu-release -DNK_EDITOR=ON -DNK_PHYSICS=ON -DNK_AUDIO=ON -DNK_STEAM_AUDIO=ON

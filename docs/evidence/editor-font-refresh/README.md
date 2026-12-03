@@ -11,7 +11,8 @@ These are real KDE Spectacle active-window screenshots of `bash tools/run-editor
 | State | Capture |
 |---|---|
 | Before, 13 px Noto Sans baseline | [before-empty-2560x1440.png](before-empty-2560x1440.png) |
-| After, UI 100% | [empty-100-2560x1440.png](empty-100-2560x1440.png) |
+| After, UI 100%, empty scene | [empty-100-2560x1440.png](empty-100-2560x1440.png) |
+| After, UI 100%, Tech Demo | [tech-demo-100-2560x1384.png](tech-demo-100-2560x1384.png) |
 | After, UI 125% | [empty-125-2560x1440.png](empty-125-2560x1440.png) |
 | After, UI 150% | [empty-150-2560x1440.png](empty-150-2560x1440.png) |
 | After, UI 175% | [empty-175-2560x1440.png](empty-175-2560x1440.png) |
@@ -19,7 +20,7 @@ These are real KDE Spectacle active-window screenshots of `bash tools/run-editor
 
 ## Recorded dimensions
 
-Host: CachyOS, KDE Plasma native Wayland, AMD Radeon RX 9070 GRE with RADV Mesa 26.3.1-arch3.5. SDL3 reports a 2560 × 1412 client size after maximization; the compositor screenshot is 2560 × 1440 including the 28 px native title decoration. SDL framebuffer, ImGui display surface and Vulkan swapchain are all 2560 × 1412. SDL window DPI is 1.0 and `DisplayFramebufferScale` is 1 × 1. The viewport render target is independently sized to its available panel area.
+Host: CachyOS, KDE Plasma native Wayland, AMD Radeon RX 9070 GRE with RADV Mesa 26.3.1-arch3.5. Across the scale captures, the display mode was 2560 × 1440, SDL framebuffer, ImGui surface and Vulkan swapchain were 2560 × 1412 including the 28 px native title decoration. The later Tech Demo capture used a 2560 × 1384 maximized KDE work area (SDL client/framebuffer and ImGui surface 2560 × 1356); it was captured after the hotfix from `bash tools/run-editor.sh --tech-demo`, and the startup log reports 93 entities, 29 models, atlas 512 × 128 and 944 presented frames. Every window capture is cropped to actual opaque app-window bounds only; it is not resized. SDL window DPI is 1.0 and `DisplayFramebufferScale` is 1 × 1. The viewport render target is independently sized to its available panel area.
 
 | UI scale | Effective font size at 17 px base | Font atlas | Viewport target on capture startup |
 |---:|---:|---:|---:|

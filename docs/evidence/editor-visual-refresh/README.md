@@ -1,5 +1,7 @@
 # Editor visual refresh evidence
 
+These captures document the first OLED-theme/layout pass. They predate the later Inter 17 px font/DPI hotfix; use [the current post-font-hotfix captures and measurements](../editor-font-refresh/README.md) for the v0.5.0 cumulative release.
+
 Both images are actual KDE Spectacle active-window captures of the native NACHTKERN Editor launched by `bash tools/run-editor.sh` on native Wayland. The captures were cropped to the maximized application window, preserving its title bar and all 2560 × 1440 pixels; no editor content was synthesized or resized.
 
 | State | Screenshot | Runtime evidence |
