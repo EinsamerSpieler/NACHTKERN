@@ -7,12 +7,14 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
 #include <map>
 #include <random>
 #include <ranges>
+#include <array>
 
 namespace nk::editor {
 namespace {
@@ -22,10 +24,12 @@ using world::Result;
 
 enum class Icon { move, rotate, scale, focus, add, save, undo, redo, play };
 
-void draw_icon(ImDrawList* draw, ImVec2 center, Icon icon, ImU32 tint) {
-    const auto at = [center](float x, float y) { return ImVec2{center.x + x - 8, center.y + y - 8}; };
+void draw_icon(ImDrawList* draw, ImVec2 center, Icon icon, ImU32 tint, float scale) {
+    const auto at = [center, scale](float x, float y) {
+        return ImVec2{center.x + (x - 8) * scale, center.y + (y - 8) * scale};
+    };
     const auto line = [&](float x1, float y1, float x2, float y2) {
-        draw->AddLine(at(x1,y1), at(x2,y2), tint, 1.35f);
+        draw->AddLine(at(x1,y1), at(x2,y2), tint, 1.35f * scale);
     };
     const auto triangle = [&](ImVec2 a, ImVec2 b, ImVec2 c) { draw->AddTriangleFilled(a,b,c,tint); };
     switch (icon) {
@@ -35,8 +39,8 @@ void draw_icon(ImDrawList* draw, ImVec2 center, Icon icon, ImU32 tint) {
         triangle(at(8,15),at(6,12),at(10,12)); triangle(at(1,8),at(4,6),at(4,10));
         break;
     case Icon::rotate:
-        draw->PathArcTo(center, 5.3f, -2.35f, 1.45f, 18);
-        draw->PathStroke(tint, ImDrawFlags_None, 1.35f);
+        draw->PathArcTo(center, 5.3f * scale, -2.35f, 1.45f, 18);
+        draw->PathStroke(tint, ImDrawFlags_None, 1.35f * scale);
         triangle(at(3,2),at(7,2),at(5,5));
         break;
     case Icon::scale:
@@ -46,13 +50,13 @@ void draw_icon(ImDrawList* draw, ImVec2 center, Icon icon, ImU32 tint) {
     case Icon::focus:
         line(2,6,2,2); line(2,2,6,2); line(10,2,14,2); line(14,2,14,6);
         line(14,10,14,14); line(14,14,10,14); line(6,14,2,14); line(2,14,2,10);
-        draw->AddCircle(center, 2.2f, tint, 12, 1.2f);
+        draw->AddCircle(center, 2.2f * scale, tint, 12, 1.2f * scale);
         break;
     case Icon::add:
         line(8,3,8,13); line(3,8,13,8);
         break;
     case Icon::save:
-        draw->AddRect(at(3,2),at(13,14),tint,1.0f,ImDrawFlags_None,1.25f);
+        draw->AddRect(at(3,2),at(13,14),tint,1.0f * scale,ImDrawFlags_None,1.25f * scale);
         line(5,2,5,6); line(10,2,10,5); line(5,9,11,9); line(5,11,11,11);
         break;
     case Icon::undo:
@@ -68,17 +72,19 @@ void draw_icon(ImDrawList* draw, ImVec2 center, Icon icon, ImU32 tint) {
 }
 
 bool icon_button(const char* label, Icon icon, bool selected = false, float width = 76) {
+    const float scale = ImGui::GetStyle().FontScaleMain;
     ImGui::PushID(label);
     if (selected) ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_Header));
     const auto position = ImGui::GetCursorScreenPos();
-    constexpr ImVec2 size{76,28};
-    const bool clicked = ImGui::Button("##button", {width, size.y});
+    const ImVec2 size{width * scale, 34.0f * scale};
+    const bool clicked = ImGui::Button("##button", size);
     auto* draw = ImGui::GetWindowDrawList();
     const auto tint = ImGui::GetColorU32(ImGuiCol_Text);
-    draw_icon(draw, {position.x + 14, position.y + size.y * 0.5f}, icon, tint);
-    draw->AddText({position.x + 27, position.y + (size.y-ImGui::GetFontSize())*0.5f}, tint, label);
+    draw_icon(draw, {position.x + 14.0f * scale, position.y + size.y * 0.5f}, icon, tint, scale);
+    draw->AddText({position.x + 27.0f * scale, position.y + (size.y-ImGui::GetFontSize())*0.5f}, tint, label);
     if (selected)
-        draw->AddRectFilled({position.x, position.y + size.y - 2}, {position.x + width, position.y + size.y},
+        draw->AddRectFilled({position.x, position.y + size.y - 2.0f * scale},
+            {position.x + width * scale, position.y + size.y},
             ImGui::GetColorU32(ImGuiCol_SliderGrab));
     if (selected) ImGui::PopStyleColor();
     ImGui::PopID();
@@ -174,11 +180,13 @@ void property(const char* title, json& value) {
 }
 
 void resize_panel(const char* id, float width, float height, float& value, float min, float max, bool reverse, bool horizontal) {
+    const float scale = ImGui::GetStyle().FontScaleMain;
     const auto position = ImGui::GetCursorScreenPos();
     ImGui::InvisibleButton(id, {width, height});
     if (ImGui::IsItemActive()) {
         const auto delta = ImGui::GetIO().MouseDelta;
-        value = std::clamp(value + (horizontal ? delta.x : delta.y) * (reverse ? -1.0f : 1.0f), min, max);
+        value = std::clamp(value + (horizontal ? delta.x : delta.y) / scale *
+            (reverse ? -1.0f : 1.0f), min, max);
     }
     const bool active = ImGui::IsItemActive();
     const bool hovered = ImGui::IsItemHovered();
@@ -196,8 +204,10 @@ void resize_panel(const char* id, float width, float height, float& value, float
 }
 }
 
-Editor::Editor(SDL_Window* window, render::EditorSurface& surface, ImTextureID brand_image)
-    : window_(window), surface_(surface), brand_image_(brand_image) {}
+Editor::Editor(SDL_Window* window, render::EditorSurface& surface, ImTextureID brand_image,
+    AppearanceSettings appearance, fs::path preferences_path)
+    : window_(window), surface_(surface), brand_image_(brand_image), appearance_(appearance),
+      preferences_path_(std::move(preferences_path)) {}
 
 void Editor::log(std::string message) {
     if (logs_.size() == 128) logs_.erase(logs_.begin());
@@ -413,7 +423,7 @@ void Editor::file_dialogs() {
     }
     if (dialog_ != FileAction::none) ImGui::OpenPopup("Scene File");
     if (ImGui::BeginPopupModal("Scene File", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::SetNextItemWidth(540);
+        ImGui::SetNextItemWidth(540.0f * ImGui::GetStyle().FontScaleMain);
         const auto enter = ImGui::InputText("Path", &path_text_, ImGuiInputTextFlags_EnterReturnsTrue);
         if ((ImGui::Button(dialog_ == FileAction::open ? "Open" : "Save As") || enter) && !path_text_.empty()) {
             const auto result = dialog_ == FileAction::open ? open(path_text_) : save(path_text_);
@@ -517,6 +527,10 @@ void Editor::menu() {
         if (ImGui::MenuItem("Create Entity")) add_entity();
         if (ImGui::MenuItem("Duplicate", "Ctrl+D", false, !selected_.empty())) duplicate();
         if (ImGui::MenuItem("Delete", "Delete", false, !selected_.empty())) erase();
+        if (ImGui::BeginMenu("Preferences")) {
+            if (ImGui::MenuItem("Appearance...")) preferences_open_ = true;
+            ImGui::EndMenu();
+        }
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("View")) {
@@ -526,41 +540,92 @@ void Editor::menu() {
         ImGui::MenuItem("Grid", nullptr, &grid_);
         ImGui::MenuItem("Light and Collider Guides", nullptr, &debug_shapes_);
         ImGui::MenuItem("Snapping", nullptr, &snap_);
-        ImGui::SetNextItemWidth(80);
+        const float scale = ImGui::GetStyle().FontScaleMain;
+        ImGui::SetNextItemWidth(80.0f * scale);
         ImGui::DragFloat("Grid spacing", &spacing_, 0.1f, 0.1f, 20.0f, "%.2f m", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SetNextItemWidth(80);
+        ImGui::SetNextItemWidth(80.0f * scale);
         ImGui::DragFloat("Translation step", &snap_step_, 0.05f, 0.01f, 20.0f, "%.2f m", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SetNextItemWidth(80);
+        ImGui::SetNextItemWidth(80.0f * scale);
         ImGui::SliderInt("FPS limit", &fps_limit_, 20, 120);
         ImGui::EndMenu();
     }
     if (ImGui::MenuItem("Play", "F5")) play_requested_ = true;
 }
 
+void Editor::apply_appearance(AppearanceSettings settings) {
+    settings.revision = appearance_.revision + 1;
+    appearance_ = settings;
+    appearance_changed_ = true;
+    std::string error;
+    if (!save_appearance(preferences_path_, appearance_, &error))
+        log("Could not save Appearance preferences: " + error);
+}
+
+void Editor::preferences() {
+    if (!preferences_open_) return;
+    const float ui_scale = static_cast<float>(appearance_.ui_scale_percent) / 100.0f;
+    ImGui::SetNextWindowSize({420.0f * ui_scale, 250.0f * ui_scale}, ImGuiCond_Always);
+    if (!ImGui::Begin("Preferences", &preferences_open_, ImGuiWindowFlags_NoCollapse)) {
+        ImGui::End();
+        return;
+    }
+    if (ImGui::BeginTabBar("Preferences tabs")) {
+        if (ImGui::BeginTabItem("Appearance")) {
+            ImGui::TextUnformatted("Interface");
+            ImGui::SetNextItemWidth(190.0f * ui_scale);
+            int scale_index = (appearance_.ui_scale_percent / 25) - 4;
+            constexpr const char* scales[]{"100%", "125%", "150%", "175%", "200%"};
+            if (ImGui::Combo("UI Scale", &scale_index, scales, IM_ARRAYSIZE(scales))) {
+                auto next = appearance_;
+                next.ui_scale_percent = (scale_index + 4) * 25;
+                apply_appearance(next);
+            }
+            ImGui::SetNextItemWidth(190.0f * ui_scale);
+            int font_size = static_cast<int>(std::lround(appearance_.font_size_px));
+            if (ImGui::SliderInt("Font Size", &font_size, 14, 32, "%d px")) {
+                auto next = appearance_;
+                next.font_size_px = static_cast<float>(font_size);
+                apply_appearance(next);
+            }
+            ImGui::TextDisabled("Changes apply immediately and are stored locally.");
+            if (ImGui::Button("Reset to Defaults")) apply_appearance({});
+            ImGui::EndTabItem();
+        }
+        ImGui::EndTabBar();
+    }
+    ImGui::End();
+}
+
 void Editor::panel_header(std::string_view title, std::string_view detail) {
     const auto position = ImGui::GetCursorScreenPos();
     const float width = ImGui::GetContentRegionAvail().x;
-    constexpr float height = 25.0f;
+    const float scale = ImGui::GetStyle().FontScaleMain;
+    const float height = 31.0f * scale;
     auto* draw = ImGui::GetWindowDrawList();
     draw->AddRectFilled(position, {position.x + width, position.y + height},
         ImGui::GetColorU32(ImGuiCol_PopupBg));
     draw->AddLine({position.x, position.y + height - 1}, {position.x + width, position.y + height - 1},
         ImGui::GetColorU32(ImGuiCol_Border));
-    ImGui::SetCursorScreenPos({position.x + 10, position.y + (height - ImGui::GetFontSize()) * 0.5f});
+    ImGui::PushFont(nullptr, 18.0f);
+    ImGui::SetCursorScreenPos({position.x + 10.0f * scale, position.y + (height - ImGui::GetFontSize()) * 0.5f});
     ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_Text), "%.*s",
         static_cast<int>(title.size()), title.data());
+    ImGui::PopFont();
     if (!detail.empty()) {
+        ImGui::PushFont(nullptr, 14.0f);
         const float detail_width = ImGui::CalcTextSize(detail.data(), detail.data() + detail.size()).x;
-        ImGui::SetCursorScreenPos({position.x + width - detail_width - 10,
+        ImGui::SetCursorScreenPos({position.x + width - detail_width - 10.0f * scale,
             position.y + (height - ImGui::GetFontSize()) * 0.5f});
         ImGui::TextDisabled("%.*s", static_cast<int>(detail.size()), detail.data());
+        ImGui::PopFont();
     }
     ImGui::SetCursorScreenPos({position.x, position.y});
     ImGui::Dummy({width, height});
 }
 
 void Editor::toolbar() {
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 10);
+    const float scale = ImGui::GetStyle().FontScaleMain;
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 10.0f * scale);
     if (icon_button("New", Icon::add)) request(FileAction::new_scene);
     ImGui::SameLine();
     if (icon_button("Open", Icon::focus)) request(FileAction::open);
@@ -580,7 +645,7 @@ void Editor::toolbar() {
     if (icon_button("Redo", Icon::redo)) history(true);
     ImGui::EndDisabled();
 
-    ImGui::SameLine(0, 12);
+    ImGui::SameLine(0, 12.0f * scale);
     ImGui::TextDisabled("|");
     ImGui::SameLine();
     if (icon_button("Move", Icon::move, tool_ == Tool::move)) tool_ = Tool::move;
@@ -588,7 +653,7 @@ void Editor::toolbar() {
     if (icon_button("Rotate", Icon::rotate, tool_ == Tool::rotate)) tool_ = Tool::rotate;
     ImGui::SameLine();
     if (icon_button("Scale", Icon::scale, tool_ == Tool::scale)) tool_ = Tool::scale;
-    ImGui::SameLine(0, 12);
+    ImGui::SameLine(0, 12.0f * scale);
     ImGui::Checkbox("Local", &local_);
     ImGui::SameLine();
     ImGui::Checkbox("Grid", &grid_);
@@ -598,17 +663,18 @@ void Editor::toolbar() {
     ImGui::BeginDisabled(selected_.empty());
     if (icon_button("Focus", Icon::focus)) focus();
     ImGui::EndDisabled();
-    ImGui::SameLine(ImGui::GetWindowWidth() - 96);
-    if (icon_button("Play", Icon::play, false, 82)) play_requested_ = true;
-    const auto y = ImGui::GetCursorScreenPos().y + 3;
-    ImGui::GetWindowDrawList()->AddLine({10,y},{ImGui::GetWindowWidth()-10,y},
+    ImGui::SameLine(ImGui::GetWindowWidth() - 96.0f * scale);
+    if (icon_button("Play", Icon::play, false, 82.0f)) play_requested_ = true;
+    const auto y = ImGui::GetCursorScreenPos().y + 3.0f * scale;
+    ImGui::GetWindowDrawList()->AddLine({10.0f * scale,y},{ImGui::GetWindowWidth()-10.0f * scale,y},
         ImGui::GetColorU32(ImGuiCol_Border));
 }
 
 void Editor::hierarchy() {
+    const float scale = ImGui::GetStyle().FontScaleMain;
     panel_header("HIERARCHY", std::to_string(document_.at("entities").size()));
-    ImGui::SetCursorPosX(9);
-    ImGui::SetNextItemWidth(-10);
+    ImGui::SetCursorPosX(9.0f * scale);
+    ImGui::SetNextItemWidth(-10.0f * scale);
     ImGui::InputTextWithHint("##find-entity", "Search entities", &hierarchy_filter_);
     if (ImGui::Selectable("Scene Root", selected_.empty())) select({});
     std::optional<json> reparent;
@@ -653,10 +719,11 @@ void Editor::hierarchy() {
 }
 
 void Editor::inspector() {
+    const float scale = ImGui::GetStyle().FontScaleMain;
     std::string heading = "SCENE ROOT";
     if (!selected_.empty() && !draft_.empty()) heading = draft_.value("name", std::string("INSPECTOR"));
     panel_header("INSPECTOR", heading);
-    ImGui::SetCursorPosX(10);
+    ImGui::SetCursorPosX(10.0f * scale);
     ImGui::PushItemWidth(-105);
     if (!selected_.empty() && !draft_.empty()) {
         ImGui::TextDisabled("%s", selected_.c_str());
@@ -767,12 +834,13 @@ void Editor::scan_assets() {
 }
 
 void Editor::asset_browser() {
+    const float scale = ImGui::GetStyle().FontScaleMain;
     panel_header("ASSET BROWSER", std::to_string(files_.size()) + " FILES");
-    ImGui::SetCursorPosX(9);
-    ImGui::SetNextItemWidth(std::min(260.0f, ImGui::GetContentRegionAvail().x * 0.36f));
+    ImGui::SetCursorPosX(9.0f * scale);
+    ImGui::SetNextItemWidth(std::min(260.0f * scale, ImGui::GetContentRegionAvail().x * 0.36f));
     ImGui::InputTextWithHint("##find-asset", "Search project files", &asset_filter_);
     ImGui::SameLine();
-    ImGui::SetNextItemWidth(112);
+    ImGui::SetNextItemWidth(112.0f * scale);
     if (ImGui::BeginCombo("##asset-type", asset_kind_.empty() ? "All types" : asset_kind_.c_str())) {
         if (ImGui::Selectable("All types")) asset_kind_.clear();
         for (const auto* type : {"Model","Texture","Audio","JSON"}) if (ImGui::Selectable(type)) asset_kind_ = type;
@@ -782,8 +850,8 @@ void Editor::asset_browser() {
     if (ImGui::Button("Refresh")) scan_assets();
     if (!ImGui::BeginTable("Files", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY)) return;
     ImGui::TableSetupColumn("Project path");
-    ImGui::TableSetupColumn("Type",ImGuiTableColumnFlags_WidthFixed,75);
-    ImGui::TableSetupColumn("Size",ImGuiTableColumnFlags_WidthFixed,90);
+    ImGui::TableSetupColumn("Type",ImGuiTableColumnFlags_WidthFixed,75.0f * scale);
+    ImGui::TableSetupColumn("Size",ImGuiTableColumnFlags_WidthFixed,90.0f * scale);
     ImGui::TableHeadersRow();
     std::optional<Asset> activated;
     for (const auto& file : files_) {
@@ -810,8 +878,9 @@ void Editor::asset_browser() {
 }
 
 void Editor::console() {
+    const float scale = ImGui::GetStyle().FontScaleMain;
     panel_header("CONSOLE", std::to_string(logs_.size()) + " MESSAGES");
-    ImGui::SetCursorPosX(9);
+    ImGui::SetCursorPosX(9.0f * scale);
     if (ImGui::Button("Clear")) logs_.clear();
     ImGui::SameLine();
     if (ImGui::Button("GPU Report")) log(surface_.device_report());
@@ -836,6 +905,7 @@ void Editor::event(const SDL_Event& event) {
 
 void Editor::frame(float seconds) {
     const auto& io = ImGui::GetIO();
+    const float scale = ImGui::GetStyle().FontScaleMain;
     if (const auto hit = surface_.take_pick(); hit && !captured_) select(*hit);
     if (!io.WantTextInput && !captured_ && dialog_ == FileAction::none && !confirm_) {
         if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_N)) request(FileAction::new_scene);
@@ -859,39 +929,40 @@ void Editor::frame(float seconds) {
         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_MenuBar);
     if (ImGui::BeginMenuBar()) {
         if (brand_image_.GetTexID() != 0) {
-            ImGui::Image(brand_image_, {24,24});
-            ImGui::SameLine(0,8);
+            ImGui::Image(brand_image_, {24.0f * scale,24.0f * scale});
+            ImGui::SameLine(0,8.0f * scale);
         }
         ImGui::TextUnformatted("NACHTKERN");
-        ImGui::SameLine(0,6);
+        ImGui::SameLine(0,6.0f * scale);
         ImGui::TextDisabled("EDITOR");
-        ImGui::SameLine(0,14);
+        ImGui::SameLine(0,14.0f * scale);
         ImGui::TextDisabled("|");
-        ImGui::SameLine(0,8);
+        ImGui::SameLine(0,8.0f * scale);
         menu();
         ImGui::EndMenuBar();
     }
     toolbar();
     const auto available = ImGui::GetContentRegionAvail();
-    constexpr float status_height = 23.0f;
-    const float top = std::max(100.0f, available.y - bottom_ - status_height - 22.0f);
-    const float left = std::min(left_, std::min(400.0f, available.x * 0.28f));
-    const float right = std::min(right_, std::min(480.0f, available.x * 0.29f));
-    const float center = std::max(100.0f, available.x - left - right - 14.0f);
+    const float status_height = 28.0f * scale;
+    const float top = std::max(100.0f * scale, available.y - bottom_ * scale - status_height - 22.0f * scale);
+    const float left = std::min(left_ * scale, std::min(400.0f * scale, available.x * 0.28f));
+    const float right = std::min(right_ * scale, std::min(480.0f * scale, available.x * 0.29f));
+    const float center = std::max(100.0f * scale, available.x - left - right - 14.0f * scale);
     if (ImGui::BeginChild("Hierarchy", {left, top}, ImGuiChildFlags_None)) hierarchy();
     ImGui::EndChild();
-    ImGui::SameLine(0,2);
-    resize_panel("Hierarchy splitter", 4, top, left_, 220, 460, false, true);
-    ImGui::SameLine(0,2);
+    ImGui::SameLine(0,2.0f * scale);
+    resize_panel("Hierarchy splitter", 4.0f * scale, top, left_, 220, 460, false, true);
+    ImGui::SameLine(0,2.0f * scale);
     if (ImGui::BeginChild("Viewport", {center, top}, ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar)) viewport(seconds);
     ImGui::EndChild();
-    ImGui::SameLine(0,2);
-    resize_panel("Inspector splitter", 4, top, right_, 280, 520, true, true);
-    ImGui::SameLine(0,2);
+    ImGui::SameLine(0,2.0f * scale);
+    resize_panel("Inspector splitter", 4.0f * scale, top, right_, 280, 520, true, true);
+    ImGui::SameLine(0,2.0f * scale);
     if (ImGui::BeginChild("Inspector", {right, top}, ImGuiChildFlags_None)) inspector();
     ImGui::EndChild();
-    resize_panel("Bottom splitter", available.x, 5, bottom_, 145, std::max(145.0f, available.y - 180), true, false);
-    if (ImGui::BeginChild("Project", {0,bottom_}, ImGuiChildFlags_None)) {
+    resize_panel("Bottom splitter", available.x, 5.0f * scale, bottom_, 145,
+        std::max(145.0f, available.y / scale - 180.0f), true, false);
+    if (ImGui::BeginChild("Project", {0,bottom_ * scale}, ImGuiChildFlags_None)) {
         panel_header("PROJECT");
         if (ImGui::BeginTabBar("Project Tabs", ImGuiTabBarFlags_FittingPolicyScroll)) {
             if (ImGui::BeginTabItem("ASSET BROWSER")) { asset_browser(); ImGui::EndTabItem(); }
@@ -905,20 +976,21 @@ void Editor::frame(float seconds) {
         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     ImGui::GetWindowDrawList()->AddLine(status_position,
         {status_position.x + available.x, status_position.y}, ImGui::GetColorU32(ImGuiCol_Border));
-    ImGui::SetCursorPos({10,3});
+    ImGui::SetCursorPos({10.0f * scale,3.0f * scale});
     ImGui::TextDisabled("SCENE");
-    ImGui::SameLine(0,7);
+    ImGui::SameLine(0,7.0f * scale);
     const auto scene_name = path_.empty() ? std::string("Untitled") : path_.filename().string();
     ImGui::TextUnformatted(scene_name.c_str());
     if (edit_->dirty()) {
-        ImGui::SameLine(0,9);
+        ImGui::SameLine(0,9.0f * scale);
         ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_SliderGrab), "UNSAVED");
     }
-    ImGui::SetCursorPosX(std::max(10.0f, ImGui::GetWindowWidth() - 252.0f));
+    ImGui::SetCursorPosX(std::max(10.0f * scale, ImGui::GetWindowWidth() - 252.0f * scale));
     ImGui::TextDisabled("%zu ENTITIES  ·  %zu MODELS  ·  %.0f FPS",
         document_.at("entities").size(), surface_.unique_assets(), static_cast<double>(io.Framerate));
     ImGui::EndChild();
     file_dialogs();
+    preferences();
     ImGui::End();
     SDL_Delay(static_cast<Uint32>(1000 / fps_limit_));
 }

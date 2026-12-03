@@ -35,6 +35,28 @@ if(settings_position LESS 0)
   message(FATAL_ERROR "Unexpected filagui settings implementation in pinned source")
 endif()
 string(REPLACE "${upstream_settings}" "    io.IniFilename = nullptr;" helper_source "${helper_source}")
+set(texture_backend_anchor "    ImGuiIO& io = ImGui::GetIO();\n    io.IniFilename = nullptr;")
+string(FIND "${helper_source}" "${texture_backend_anchor}" texture_backend_position)
+if(texture_backend_position LESS 0)
+  message(FATAL_ERROR "Unexpected filagui ImGui context initialization")
+endif()
+string(REPLACE "${texture_backend_anchor}"
+  "    ImGuiIO& io = ImGui::GetIO();\n    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;\n    io.IniFilename = nullptr;"
+  helper_source "${helper_source}")
+set(atlas_create_anchor "    createAtlasTexture(engine);")
+string(FIND "${helper_source}" "${atlas_create_anchor}" atlas_create_position)
+if(atlas_create_position LESS 0)
+  message(FATAL_ERROR "Unexpected filagui static font atlas initialization")
+endif()
+string(REPLACE "${atlas_create_anchor}"
+  "    // Dear ImGui 1.92 requests native-density atlas textures through the renderer backend."
+  helper_source "${helper_source}")
+string(FIND "${helper_source}" "io.Fonts->AddFontFromFileTTF(fontPath.c_str(), 16.0f);" font_size_position)
+if(font_size_position LESS 0)
+  message(FATAL_ERROR "Unexpected filagui default font size")
+endif()
+string(REPLACE "io.Fonts->AddFontFromFileTTF(fontPath.c_str(), 16.0f);"
+  "io.Fonts->AddFontFromFileTTF(fontPath.c_str(), 17.0f);" helper_source "${helper_source}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${filagui}/src/ImGuiHelper.cpp")
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/EditorImGuiHelper.cpp" CONTENT "${helper_source}" @ONLY)
 
@@ -54,7 +76,9 @@ else()
   target_compile_options(nk_editor_imgui PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:-stdlib=libc++>")
 endif()
 
-add_executable(nk-editor apps/nk-editor/main.cpp apps/nk-editor/editor.cpp apps/nk-editor/viewport.cpp)
+add_executable(nk-editor apps/nk-editor/main.cpp apps/nk-editor/editor.cpp apps/nk-editor/viewport.cpp
+  apps/nk-editor/appearance.cpp)
 target_compile_options(nk-editor PRIVATE -fno-rtti)
 target_link_libraries(nk-editor PRIVATE nk_options nk_editor_imgui nk_render nk_platform nk_filament SDL3::SDL3)
 target_compile_definitions(nk-editor PRIVATE NK_EDITOR_LOGO_PATH="${PROJECT_SOURCE_DIR}/docs/branding/nachtkern-logo.png")
+target_compile_definitions(nk-editor PRIVATE NK_EDITOR_FONT_PATH="${PROJECT_SOURCE_DIR}/apps/nk-editor/assets/Inter-Regular.ttf")

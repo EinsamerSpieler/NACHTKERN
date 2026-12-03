@@ -221,19 +221,27 @@ void Editor::overlays(ImVec2 origin, ImVec2 size) {
 }
 
 void Editor::viewport(float seconds) {
+    const float scale = ImGui::GetStyle().FontScaleMain;
     const std::string mode = debug_view_ == "lit" ? "PERSPECTIVE  ·  LIT" :
         "PERSPECTIVE  ·  " + debug_view_;
     panel_header("VIEWPORT", mode);
-    ImGui::SetCursorPosX(10);
+    ImGui::SetCursorPosX(10.0f * scale);
     ImGui::TextDisabled("RMB + mouse to look  ·  W A S D to move");
-    ImGui::SameLine(ImGui::GetWindowWidth() - 112);
+    ImGui::SameLine(ImGui::GetWindowWidth() - 112.0f * scale);
     ImGui::TextDisabled("%.0f FPS", static_cast<double>(ImGui::GetIO().Framerate));
     if (!loaded_) { ImGui::TextWrapped("%s", status_.c_str()); return; }
     const auto size = ImGui::GetContentRegionAvail();
     const auto& io = ImGui::GetIO();
-    if (size.x <= 1 || size.y <= 1 ||
-        !surface_.resize(static_cast<unsigned>(size.x*io.DisplayFramebufferScale.x),
-                         static_cast<unsigned>(size.y*io.DisplayFramebufferScale.y))) return;
+    if (size.x <= 1 || size.y <= 1) return;
+    const auto render_width = static_cast<unsigned>(std::lround(size.x * io.DisplayFramebufferScale.x));
+    const auto render_height = static_cast<unsigned>(std::lround(size.y * io.DisplayFramebufferScale.y));
+    if (!surface_.resize(render_width, render_height)) return;
+    if (render_width != last_viewport_width_ || render_height != last_viewport_height_) {
+        last_viewport_width_ = render_width;
+        last_viewport_height_ = render_height;
+        log("Viewport render resolution " + std::to_string(render_width) + "x" +
+            std::to_string(render_height) + " pixels");
+    }
     const auto origin = ImGui::GetCursorScreenPos();
     ImGui::Image(reinterpret_cast<ImTextureID>(surface_.texture()), size);
     const bool hovered = ImGui::IsItemHovered();

@@ -12,6 +12,7 @@ NACHTKERN fetches some dependencies at build time; it does not vendor them into 
 | Jolt Physics (optional, `NK_PHYSICS=ON`) | 5.4.0, source pinned by commit and SHA-256 | MIT | `JoltPhysics.txt` |
 | cgltf, stb, meshoptimizer, Draco, Basis Universal, Abseil, Dawn, smol-v, zstd | Provided/used through Filament SDK or matching source headers | Upstream project-specific terms; see each copied notice | matching `filament-*.txt` |
 | SDL3 | 3.4.20 host package | Zlib | `SDL3-Zlib.txt` |
+| Inter Regular | v4.1, bundled for editor UI | SIL Open Font License 1.1 | `Inter-OFL-1.1.txt` |
 | libpng | 1.6.59 host package | PNG Reference Library License version 2 | `libpng-license.txt` |
 | X11 link dependency | 1.8.14 host package | X11 license | `X11-license.txt` |
 | libc++ / libc++abi | 23.1.5 host packages, build toolchain | Apache-2.0 WITH LLVM-exception | LLVM's upstream license applies; not redistributed by this source repository |
@@ -23,6 +24,6 @@ Dear ImGui 1.92.5 is also used by the optional native editor (MIT); see the pinn
 
 Jolt Physics v5.4.0 is an optional dependency distributed under the MIT license. See [the upstream notice](LICENSES/JoltPhysics.txt) and [the pinned source](docs/dependencies.lock.json).
 
-The optional native editor builds Dear ImGui 1.92.5 (MIT) from the pinned Filament archive. The filagui helper and UI blit material use Apache-2.0 under the existing Filament license. The editor can load a local system font at runtime.
+The optional native editor builds Dear ImGui 1.92.5 (MIT) from the pinned Filament archive. The filagui helper and UI blit material use Apache-2.0 under the existing Filament license. Inter Regular v4.1 is bundled for predictable editor typography; its SIL Open Font License 1.1 is included in `LICENSES/third-party/Inter-OFL-1.1.txt`.
 
 [Dear ImGui MIT license](LICENSES/third-party/dear-imgui-MIT.txt)

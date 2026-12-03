@@ -49,6 +49,12 @@ target_link_libraries(nk PRIVATE nk_json)
 include(CTest)
 if(BUILD_TESTING AND NK_EDITOR)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_executable(nk_editor_appearance_tests tests/editor_appearance.cpp apps/nk-editor/appearance.cpp)
+  target_include_directories(nk_editor_appearance_tests PRIVATE apps/nk-editor)
+  target_link_libraries(nk_editor_appearance_tests PRIVATE nk_json nk_options)
+  add_test(NAME editor_appearance COMMAND nk_editor_appearance_tests
+    "${CMAKE_CURRENT_BINARY_DIR}/editor-appearance-test")
+  set_tests_properties(editor_appearance PROPERTIES TIMEOUT 10)
   add_test(NAME editor_native COMMAND "${CMAKE_COMMAND}"
     "-DEDITOR=$<TARGET_FILE:nk-editor>" "-DNK=$<TARGET_FILE:nk>" "-DPYTHON=${Python3_EXECUTABLE}"
     "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}" "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/editor-fixture"

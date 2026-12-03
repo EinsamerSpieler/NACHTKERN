@@ -3,6 +3,7 @@
 
 #include <nk/render/editor_surface.hpp>
 #include <nk/world/scene_edit.hpp>
+#include "appearance.hpp"
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -11,12 +12,14 @@
 #include <array>
 #include <filesystem>
 #include <optional>
+#include <utility>
 
 namespace nk::editor {
 
 class Editor final {
 public:
-    Editor(SDL_Window* window, render::EditorSurface& surface, ImTextureID brand_image = 0);
+    Editor(SDL_Window* window, render::EditorSurface& surface, ImTextureID brand_image,
+        AppearanceSettings appearance, std::filesystem::path preferences_path);
     bool open(const std::filesystem::path& path);
     void event(const SDL_Event& event);
     void frame(float seconds);
@@ -24,6 +27,8 @@ public:
     void load_layout(const std::filesystem::path& path);
     void save_layout(const std::filesystem::path& path) const;
     void append_engine_logs(std::vector<std::string> messages);
+    [[nodiscard]] const AppearanceSettings& appearance() const { return appearance_; }
+    [[nodiscard]] bool consume_appearance_changed() { return std::exchange(appearance_changed_, false); }
 
     // Native smoke drives the same selection and transform entry points as the UI.
     [[nodiscard]] bool smoke(unsigned frame);
@@ -63,6 +68,8 @@ private:
     void file_dialogs();
     bool save(std::filesystem::path path);
     void menu();
+    void preferences();
+    void apply_appearance(AppearanceSettings settings);
     void toolbar();
     void panel_header(std::string_view title, std::string_view detail = {});
     void hierarchy();
@@ -79,6 +86,8 @@ private:
     SDL_Window* window_;
     render::EditorSurface& surface_;
     ImTextureRef brand_image_;
+    AppearanceSettings appearance_;
+    std::filesystem::path preferences_path_;
     std::optional<world::SceneEdit> edit_;
     nlohmann::json document_;
     nlohmann::json draft_;
@@ -91,6 +100,7 @@ private:
     std::string pending_path_, status_;
     FileAction pending_{}, dialog_{};
     bool confirm_{}, running_{true}, play_requested_{};
+    bool preferences_open_{}, appearance_changed_{};
     bool loaded_{}, captured_{}, local_{}, grid_{true}, snap_{}, debug_shapes_{true};
     float left_{320}, right_{392}, bottom_{214}, spacing_{1}, snap_step_{0.25f};
     float mouse_x_{}, mouse_y_{};
@@ -99,6 +109,7 @@ private:
     world::Camera camera_settings_{};
     world::FirstPerson camera_{{{0, 1.65, 4}, {0, 0, -1}, {0, 1, 0}}};
     std::optional<Drag> drag_;
+    unsigned last_viewport_width_{}, last_viewport_height_{};
 };
 
 }

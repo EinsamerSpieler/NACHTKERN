@@ -4,6 +4,7 @@
 #include <nk/platform/window.hpp>
 
 #include <backends/imgui_impl_sdl3.h>
+#include <imgui_internal.h>
 #include <filagui/ImGuiHelper.h>
 #include <filament/Engine.h>
 #include <filament/Texture.h>
@@ -57,9 +58,10 @@ ImVec4 color(unsigned rgb, float alpha = 1.0f) {
         static_cast<float>(rgb & 0xffU) * scale, alpha};
 }
 
-void style(SDL_Window* window) {
+void style(const nk::editor::AppearanceSettings& appearance) {
     auto& style = ImGui::GetStyle();
     ImGui::StyleColorsDark();
+    const float ui_scale = static_cast<float>(appearance.ui_scale_percent) / 100.0f;
     style.WindowRounding = 0;
     style.ChildRounding = 0;
     style.PopupRounding = 2;
@@ -78,9 +80,12 @@ void style(SDL_Window* window) {
     style.IndentSpacing = 14;
     style.ScrollbarSize = 10;
     style.GrabMinSize = 10;
-    style.FontSizeBase = 13.0f;
-    const auto scale = SDL_GetWindowDisplayScale(window);
-    style.FontScaleDpi = std::isfinite(scale) && scale > 0.0f ? scale : 1.0f;
+    style.FontSizeBase = appearance.font_size_px;
+    style.FontScaleMain = ui_scale;
+    // Framebuffer density is applied to ImGui's rasterizer separately each frame.
+    // Applying monitor scale here too would scale logical layout twice on Wayland.
+    style.FontScaleDpi = 1.0f;
+    style.ScaleAllSizes(ui_scale);
     auto& colors = style.Colors;
     colors[ImGuiCol_Text] = color(0xf0f0f0);
     colors[ImGuiCol_TextDisabled] = color(0x909090);
@@ -188,7 +193,8 @@ BrandTexture load_brand(SDL_Window* window, filament::Engine& engine) {
     return brand;
 }
 
-int run(const std::filesystem::path& path, bool smoke, bool measure, bool play_smoke) {
+int run(const std::filesystem::path& path, bool smoke, bool measure, bool play_smoke,
+    const nk::editor::AppearanceSettings& appearance, const std::filesystem::path& preferences_path) {
     nk::platform::Window window;
     if (!window.open("NACHTKERN Editor")) return 1;
     auto* native = window.native_window();
@@ -207,7 +213,7 @@ int run(const std::filesystem::path& path, bool smoke, bool measure, bool play_s
     const auto destroy_view = [&](filament::View* view) { engine.destroy(view); };
     const std::unique_ptr<filament::View, decltype(destroy_view)> overlay(engine.createView(), destroy_view);
     const char* font = std::getenv("NK_EDITOR_FONT");
-    if (!font) font = "/usr/share/fonts/noto/NotoSans-Regular.ttf";
+    if (!font) font = NK_EDITOR_FONT_PATH;
     filagui::ImGuiHelper gui(&engine, overlay.get(), utils::Path(font));
     if (!ImGui_ImplSDL3_InitForVulkan(native)) return 1;
     struct Backend {
@@ -220,9 +226,9 @@ int run(const std::filesystem::path& path, bool smoke, bool measure, bool play_s
             view.setScene(nullptr);
         }
     } backend{*overlay,native};
-    style(native);
+    style(appearance);
     nk::editor::Editor editor(native, surface,
-        static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(brand.texture)));
+        static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(brand.texture)), appearance, preferences_path);
     if (!editor.open(path)) return 1;
     std::filesystem::path layout;
     if (const char* configured = std::getenv("NK_EDITOR_LAYOUT")) {
@@ -237,11 +243,12 @@ int run(const std::filesystem::path& path, bool smoke, bool measure, bool play_s
         while (SDL_PollEvent(&event)) {
             ImGui_ImplSDL3_ProcessEvent(&event);
             editor.event(event);
-            if (event.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED) style(native);
+            if (event.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED) style(editor.appearance());
         }
         ImGui_ImplSDL3_NewFrame();
         const auto& io = ImGui::GetIO();
         if (io.DisplaySize.x <= 0 || io.DisplaySize.y <= 0) { SDL_Delay(24); continue; }
+        ImGui::SetFontRasterizerDensity(std::max(io.DisplayFramebufferScale.x, 0.01f));
         gui.setDisplaySize(static_cast<int>(io.DisplaySize.x), static_cast<int>(io.DisplaySize.y),
             io.DisplayFramebufferScale.x, io.DisplayFramebufferScale.y);
         if (frames == 0) {
@@ -257,6 +264,14 @@ int run(const std::filesystem::path& path, bool smoke, bool measure, bool play_s
         }
         editor.append_engine_logs(logs.take());
         gui.render(io.DeltaTime, [&](auto*, auto*) { editor.frame(io.DeltaTime); });
+        if (frames == 0) {
+            const auto* atlas = io.Fonts->TexData;
+            std::cout << "font_metrics size_logical=" << ImGui::GetStyle().FontSizeBase *
+                ImGui::GetStyle().FontScaleMain << "px density=" << io.DisplayFramebufferScale.x
+                << " atlas=" << (atlas ? atlas->Width : 0) << 'x' << (atlas ? atlas->Height : 0)
+                << " framebuffer=" << io.DisplaySize.x * io.DisplayFramebufferScale.x << 'x'
+                << io.DisplaySize.y * io.DisplayFramebufferScale.y << '\n';
+        }
         if (surface.texture() && !surface.present(*overlay)) return 1;
         const auto play_ui = [&](float delta) {
             int logical_width{}, logical_height{}, pixel_width{}, pixel_height{};
@@ -282,6 +297,7 @@ int run(const std::filesystem::path& path, bool smoke, bool measure, bool play_s
         };
         const auto play_event = [](const SDL_Event& event) { ImGui_ImplSDL3_ProcessEvent(&event); };
         if (editor.take_play_request()) (void)editor.play(window, *overlay, play_ui, play_event);
+        if (editor.consume_appearance_changed()) style(editor.appearance());
         ++frames;
         if (play_smoke && (frames == 5 || frames == 10)) {
             if (!editor.play_smoke(window, frames == 5 ? 0U : 1U, *overlay)) return 1;
@@ -319,8 +335,23 @@ int main(int argc, char** argv) try {
         else path = argv[i];
     }
     if ((smoke || play_smoke) && (path.empty() || measure || (smoke && play_smoke))) return 2;
+    std::filesystem::path preferences_path;
+    if (const char* override_path = std::getenv("NK_EDITOR_PREFERENCES")) {
+        preferences_path = override_path;
+    } else {
+        char* directory = SDL_GetPrefPath("NACHTKERN", "Editor");
+        if (directory) {
+            preferences_path = std::filesystem::path(directory) / "appearance.json";
+            SDL_free(directory);
+        } else {
+            preferences_path = std::filesystem::current_path() / "artifacts/editor/appearance.json";
+        }
+    }
+    std::string preferences_error;
+    const auto appearance = nk::editor::load_appearance(preferences_path, &preferences_error);
+    if (!preferences_error.empty()) std::cerr << "nk-editor: " << preferences_error << "; using defaults\n";
     for (unsigned cycle = 0, cycles = smoke ? 3 : 1; cycle < cycles; ++cycle)
-        if (const auto result = run(path, smoke, measure, play_smoke); result != 0) return result;
+        if (const auto result = run(path, smoke, measure, play_smoke, appearance, preferences_path); result != 0) return result;
     return 0;
 } catch (const std::exception& error) {
     std::cerr << "nk-editor: " << error.what() << '\n';
