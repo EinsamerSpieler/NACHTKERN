@@ -40,6 +40,7 @@ __pycache__/
 *.dSYM/
 core
 core.*
+!/engine/core/
 
 # Generated Vulkan and Filament data
 *.spv
