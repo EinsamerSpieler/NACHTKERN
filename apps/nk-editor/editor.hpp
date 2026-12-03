@@ -16,7 +16,7 @@ namespace nk::editor {
 
 class Editor final {
 public:
-    Editor(SDL_Window* window, render::EditorSurface& surface);
+    Editor(SDL_Window* window, render::EditorSurface& surface, ImTextureID brand_image = 0);
     bool open(const std::filesystem::path& path);
     void event(const SDL_Event& event);
     void frame(float seconds);
@@ -63,6 +63,8 @@ private:
     void file_dialogs();
     bool save(std::filesystem::path path);
     void menu();
+    void toolbar();
+    void panel_header(std::string_view title, std::string_view detail = {});
     void hierarchy();
     void inspector();
     void asset_browser();
@@ -76,6 +78,7 @@ private:
 
     SDL_Window* window_;
     render::EditorSurface& surface_;
+    ImTextureRef brand_image_;
     std::optional<world::SceneEdit> edit_;
     nlohmann::json document_;
     nlohmann::json draft_;
@@ -89,7 +92,7 @@ private:
     FileAction pending_{}, dialog_{};
     bool confirm_{}, running_{true}, play_requested_{};
     bool loaded_{}, captured_{}, local_{}, grid_{true}, snap_{}, debug_shapes_{true};
-    float left_{252}, right_{326}, bottom_{194}, spacing_{1}, snap_step_{0.25f};
+    float left_{320}, right_{392}, bottom_{214}, spacing_{1}, snap_step_{0.25f};
     float mouse_x_{}, mouse_y_{};
     int fps_limit_{60};
     Tool tool_{Tool::move};

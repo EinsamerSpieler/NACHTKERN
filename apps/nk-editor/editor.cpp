@@ -20,6 +20,71 @@ namespace fs = std::filesystem;
 using nlohmann::json;
 using world::Result;
 
+enum class Icon { move, rotate, scale, focus, add, save, undo, redo, play };
+
+void draw_icon(ImDrawList* draw, ImVec2 center, Icon icon, ImU32 tint) {
+    const auto at = [center](float x, float y) { return ImVec2{center.x + x - 8, center.y + y - 8}; };
+    const auto line = [&](float x1, float y1, float x2, float y2) {
+        draw->AddLine(at(x1,y1), at(x2,y2), tint, 1.35f);
+    };
+    const auto triangle = [&](ImVec2 a, ImVec2 b, ImVec2 c) { draw->AddTriangleFilled(a,b,c,tint); };
+    switch (icon) {
+    case Icon::move:
+        line(8,3,8,13); line(3,8,13,8);
+        triangle(at(8,1),at(6,4),at(10,4)); triangle(at(15,8),at(12,6),at(12,10));
+        triangle(at(8,15),at(6,12),at(10,12)); triangle(at(1,8),at(4,6),at(4,10));
+        break;
+    case Icon::rotate:
+        draw->PathArcTo(center, 5.3f, -2.35f, 1.45f, 18);
+        draw->PathStroke(tint, ImDrawFlags_None, 1.35f);
+        triangle(at(3,2),at(7,2),at(5,5));
+        break;
+    case Icon::scale:
+        line(3,7,3,3); line(3,3,7,3); line(9,3,13,3); line(13,3,13,7);
+        line(13,9,13,13); line(13,13,9,13); line(7,13,3,13); line(3,13,3,9);
+        break;
+    case Icon::focus:
+        line(2,6,2,2); line(2,2,6,2); line(10,2,14,2); line(14,2,14,6);
+        line(14,10,14,14); line(14,14,10,14); line(6,14,2,14); line(2,14,2,10);
+        draw->AddCircle(center, 2.2f, tint, 12, 1.2f);
+        break;
+    case Icon::add:
+        line(8,3,8,13); line(3,8,13,8);
+        break;
+    case Icon::save:
+        draw->AddRect(at(3,2),at(13,14),tint,1.0f,ImDrawFlags_None,1.25f);
+        line(5,2,5,6); line(10,2,10,5); line(5,9,11,9); line(5,11,11,11);
+        break;
+    case Icon::undo:
+        line(3,6,7,3); line(3,6,7,9); line(4,6,10,6); line(10,6,13,9); line(13,9,13,12);
+        break;
+    case Icon::redo:
+        line(13,6,9,3); line(13,6,9,9); line(12,6,6,6); line(6,6,3,9); line(3,9,3,12);
+        break;
+    case Icon::play:
+        triangle(at(5,3),at(13,8),at(5,13));
+        break;
+    }
+}
+
+bool icon_button(const char* label, Icon icon, bool selected = false, float width = 76) {
+    ImGui::PushID(label);
+    if (selected) ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_Header));
+    const auto position = ImGui::GetCursorScreenPos();
+    constexpr ImVec2 size{76,28};
+    const bool clicked = ImGui::Button("##button", {width, size.y});
+    auto* draw = ImGui::GetWindowDrawList();
+    const auto tint = ImGui::GetColorU32(ImGuiCol_Text);
+    draw_icon(draw, {position.x + 14, position.y + size.y * 0.5f}, icon, tint);
+    draw->AddText({position.x + 27, position.y + (size.y-ImGui::GetFontSize())*0.5f}, tint, label);
+    if (selected)
+        draw->AddRectFilled({position.x, position.y + size.y - 2}, {position.x + width, position.y + size.y},
+            ImGui::GetColorU32(ImGuiCol_SliderGrab));
+    if (selected) ImGui::PopStyleColor();
+    ImGui::PopID();
+    return clicked;
+}
+
 std::string uuid() {
     std::random_device random;
     std::uniform_int_distribution<unsigned> octet(0, 255);
@@ -109,17 +174,30 @@ void property(const char* title, json& value) {
 }
 
 void resize_panel(const char* id, float width, float height, float& value, float min, float max, bool reverse, bool horizontal) {
+    const auto position = ImGui::GetCursorScreenPos();
     ImGui::InvisibleButton(id, {width, height});
     if (ImGui::IsItemActive()) {
         const auto delta = ImGui::GetIO().MouseDelta;
         value = std::clamp(value + (horizontal ? delta.x : delta.y) * (reverse ? -1.0f : 1.0f), min, max);
     }
-    if (ImGui::IsItemHovered() || ImGui::IsItemActive())
+    const bool active = ImGui::IsItemActive();
+    const bool hovered = ImGui::IsItemHovered();
+    const auto tint = ImGui::GetColorU32(active ? ImGuiCol_SeparatorActive :
+        hovered ? ImGuiCol_SeparatorHovered : ImGuiCol_Border);
+    auto* draw = ImGui::GetWindowDrawList();
+    if (horizontal)
+        draw->AddRectFilled({position.x + width * 0.5f - (hovered || active ? 1.0f : 0.5f), position.y},
+            {position.x + width * 0.5f + (hovered || active ? 1.0f : 0.5f), position.y + height}, tint);
+    else
+        draw->AddRectFilled({position.x, position.y + height * 0.5f - (hovered || active ? 1.0f : 0.5f)},
+            {position.x + width, position.y + height * 0.5f + (hovered || active ? 1.0f : 0.5f)}, tint);
+    if (hovered || active)
         ImGui::SetMouseCursor(horizontal ? ImGuiMouseCursor_ResizeEW : ImGuiMouseCursor_ResizeNS);
 }
 }
 
-Editor::Editor(SDL_Window* window, render::EditorSurface& surface) : window_(window), surface_(surface) {}
+Editor::Editor(SDL_Window* window, render::EditorSurface& surface, ImTextureID brand_image)
+    : window_(window), surface_(surface), brand_image_(brand_image) {}
 
 void Editor::log(std::string message) {
     if (logs_.size() == 128) logs_.erase(logs_.begin());
@@ -459,9 +537,78 @@ void Editor::menu() {
     if (ImGui::MenuItem("Play", "F5")) play_requested_ = true;
 }
 
+void Editor::panel_header(std::string_view title, std::string_view detail) {
+    const auto position = ImGui::GetCursorScreenPos();
+    const float width = ImGui::GetContentRegionAvail().x;
+    constexpr float height = 25.0f;
+    auto* draw = ImGui::GetWindowDrawList();
+    draw->AddRectFilled(position, {position.x + width, position.y + height},
+        ImGui::GetColorU32(ImGuiCol_PopupBg));
+    draw->AddLine({position.x, position.y + height - 1}, {position.x + width, position.y + height - 1},
+        ImGui::GetColorU32(ImGuiCol_Border));
+    ImGui::SetCursorScreenPos({position.x + 10, position.y + (height - ImGui::GetFontSize()) * 0.5f});
+    ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_Text), "%.*s",
+        static_cast<int>(title.size()), title.data());
+    if (!detail.empty()) {
+        const float detail_width = ImGui::CalcTextSize(detail.data(), detail.data() + detail.size()).x;
+        ImGui::SetCursorScreenPos({position.x + width - detail_width - 10,
+            position.y + (height - ImGui::GetFontSize()) * 0.5f});
+        ImGui::TextDisabled("%.*s", static_cast<int>(detail.size()), detail.data());
+    }
+    ImGui::SetCursorScreenPos({position.x, position.y});
+    ImGui::Dummy({width, height});
+}
+
+void Editor::toolbar() {
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 10);
+    if (icon_button("New", Icon::add)) request(FileAction::new_scene);
+    ImGui::SameLine();
+    if (icon_button("Open", Icon::focus)) request(FileAction::open);
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!edit_ || !edit_->dirty());
+    if (icon_button("Save", Icon::save)) {
+        if (path_.empty()) request(FileAction::save_as);
+        else (void)save(path_);
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!edit_ || !edit_->can_undo());
+    if (icon_button("Undo", Icon::undo)) history(false);
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!edit_ || !edit_->can_redo());
+    if (icon_button("Redo", Icon::redo)) history(true);
+    ImGui::EndDisabled();
+
+    ImGui::SameLine(0, 12);
+    ImGui::TextDisabled("|");
+    ImGui::SameLine();
+    if (icon_button("Move", Icon::move, tool_ == Tool::move)) tool_ = Tool::move;
+    ImGui::SameLine();
+    if (icon_button("Rotate", Icon::rotate, tool_ == Tool::rotate)) tool_ = Tool::rotate;
+    ImGui::SameLine();
+    if (icon_button("Scale", Icon::scale, tool_ == Tool::scale)) tool_ = Tool::scale;
+    ImGui::SameLine(0, 12);
+    ImGui::Checkbox("Local", &local_);
+    ImGui::SameLine();
+    ImGui::Checkbox("Grid", &grid_);
+    ImGui::SameLine();
+    ImGui::Checkbox("Snap", &snap_);
+    ImGui::SameLine();
+    ImGui::BeginDisabled(selected_.empty());
+    if (icon_button("Focus", Icon::focus)) focus();
+    ImGui::EndDisabled();
+    ImGui::SameLine(ImGui::GetWindowWidth() - 96);
+    if (icon_button("Play", Icon::play, false, 82)) play_requested_ = true;
+    const auto y = ImGui::GetCursorScreenPos().y + 3;
+    ImGui::GetWindowDrawList()->AddLine({10,y},{ImGui::GetWindowWidth()-10,y},
+        ImGui::GetColorU32(ImGuiCol_Border));
+}
+
 void Editor::hierarchy() {
-    ImGui::SeparatorText("Scene Hierarchy");
-    ImGui::SetNextItemWidth(-1);
+    panel_header("HIERARCHY", std::to_string(document_.at("entities").size()));
+    ImGui::SetCursorPosX(9);
+    ImGui::SetNextItemWidth(-10);
     ImGui::InputTextWithHint("##find-entity", "Search entities", &hierarchy_filter_);
     if (ImGui::Selectable("Scene Root", selected_.empty())) select({});
     std::optional<json> reparent;
@@ -506,7 +653,10 @@ void Editor::hierarchy() {
 }
 
 void Editor::inspector() {
-    ImGui::SeparatorText("Inspector");
+    std::string heading = "SCENE ROOT";
+    if (!selected_.empty() && !draft_.empty()) heading = draft_.value("name", std::string("INSPECTOR"));
+    panel_header("INSPECTOR", heading);
+    ImGui::SetCursorPosX(10);
     ImGui::PushItemWidth(-105);
     if (!selected_.empty() && !draft_.empty()) {
         ImGui::TextDisabled("%s", selected_.c_str());
@@ -617,7 +767,9 @@ void Editor::scan_assets() {
 }
 
 void Editor::asset_browser() {
-    ImGui::SetNextItemWidth(220);
+    panel_header("ASSET BROWSER", std::to_string(files_.size()) + " FILES");
+    ImGui::SetCursorPosX(9);
+    ImGui::SetNextItemWidth(std::min(260.0f, ImGui::GetContentRegionAvail().x * 0.36f));
     ImGui::InputTextWithHint("##find-asset", "Search project files", &asset_filter_);
     ImGui::SameLine();
     ImGui::SetNextItemWidth(112);
@@ -627,7 +779,7 @@ void Editor::asset_browser() {
         ImGui::EndCombo();
     }
     ImGui::SameLine();
-    if (ImGui::Button("Refresh Files")) scan_assets();
+    if (ImGui::Button("Refresh")) scan_assets();
     if (!ImGui::BeginTable("Files", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY)) return;
     ImGui::TableSetupColumn("Project path");
     ImGui::TableSetupColumn("Type",ImGuiTableColumnFlags_WidthFixed,75);
@@ -658,11 +810,16 @@ void Editor::asset_browser() {
 }
 
 void Editor::console() {
+    panel_header("CONSOLE", std::to_string(logs_.size()) + " MESSAGES");
+    ImGui::SetCursorPosX(9);
     if (ImGui::Button("Clear")) logs_.clear();
     ImGui::SameLine();
     if (ImGui::Button("GPU Report")) log(surface_.device_report());
-    ImGui::Separator();
-    for (const auto& entry : logs_) ImGui::TextWrapped("%s", entry.c_str());
+    if (ImGui::BeginChild("##console-output", {0,0}, ImGuiChildFlags_None)) {
+        for (const auto& entry : logs_) ImGui::TextWrapped("%s", entry.c_str());
+        if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) ImGui::SetScrollHereY(1.0f);
+    }
+    ImGui::EndChild();
 }
 
 void Editor::event(const SDL_Event& event) {
@@ -697,41 +854,70 @@ void Editor::frame(float seconds) {
     }
     ImGui::SetNextWindowPos({0,0});
     ImGui::SetNextWindowSize(io.DisplaySize);
-    ImGui::Begin("NACHTKERN", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+    ImGui::Begin("##EditorRoot", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus |
         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_MenuBar);
-    if (ImGui::BeginMenuBar()) { menu(); ImGui::EndMenuBar(); }
+    if (ImGui::BeginMenuBar()) {
+        if (brand_image_.GetTexID() != 0) {
+            ImGui::Image(brand_image_, {24,24});
+            ImGui::SameLine(0,8);
+        }
+        ImGui::TextUnformatted("NACHTKERN");
+        ImGui::SameLine(0,6);
+        ImGui::TextDisabled("EDITOR");
+        ImGui::SameLine(0,14);
+        ImGui::TextDisabled("|");
+        ImGui::SameLine(0,8);
+        menu();
+        ImGui::EndMenuBar();
+    }
+    toolbar();
     const auto available = ImGui::GetContentRegionAvail();
-    const float top = std::max(100.0f, available.y - bottom_ - 36.0f);
-    const float left = std::min(left_, available.x * 0.3f);
-    const float right = std::min(right_, available.x * 0.35f);
-    const float center = std::max(100.0f, available.x - left - right - 28.0f);
-    if (ImGui::BeginChild("Hierarchy", {left, top}, ImGuiChildFlags_Borders)) hierarchy();
+    constexpr float status_height = 23.0f;
+    const float top = std::max(100.0f, available.y - bottom_ - status_height - 22.0f);
+    const float left = std::min(left_, std::min(400.0f, available.x * 0.28f));
+    const float right = std::min(right_, std::min(480.0f, available.x * 0.29f));
+    const float center = std::max(100.0f, available.x - left - right - 14.0f);
+    if (ImGui::BeginChild("Hierarchy", {left, top}, ImGuiChildFlags_None)) hierarchy();
     ImGui::EndChild();
-    ImGui::SameLine(0,4);
-    resize_panel("Hierarchy splitter", 6, top, left_, 160, 440, false, true);
-    ImGui::SameLine(0,4);
-    if (ImGui::BeginChild("Viewport", {center, top}, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar)) viewport(seconds);
+    ImGui::SameLine(0,2);
+    resize_panel("Hierarchy splitter", 4, top, left_, 220, 460, false, true);
+    ImGui::SameLine(0,2);
+    if (ImGui::BeginChild("Viewport", {center, top}, ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar)) viewport(seconds);
     ImGui::EndChild();
-    ImGui::SameLine(0,4);
-    resize_panel("Inspector splitter", 6, top, right_, 200, 520, true, true);
-    ImGui::SameLine(0,4);
-    if (ImGui::BeginChild("Inspector", {right, top}, ImGuiChildFlags_Borders)) inspector();
+    ImGui::SameLine(0,2);
+    resize_panel("Inspector splitter", 4, top, right_, 280, 520, true, true);
+    ImGui::SameLine(0,2);
+    if (ImGui::BeginChild("Inspector", {right, top}, ImGuiChildFlags_None)) inspector();
     ImGui::EndChild();
-    resize_panel("Bottom splitter", available.x, 6, bottom_, 105, std::max(105.0f, available.y - 185), true, false);
-    if (ImGui::BeginChild("Project", {0,bottom_}, ImGuiChildFlags_Borders) && ImGui::BeginTabBar("Project Tabs")) {
-        if (ImGui::BeginTabItem("Asset Browser")) { asset_browser(); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Console")) { console(); ImGui::EndTabItem(); }
-        ImGui::EndTabBar();
+    resize_panel("Bottom splitter", available.x, 5, bottom_, 145, std::max(145.0f, available.y - 180), true, false);
+    if (ImGui::BeginChild("Project", {0,bottom_}, ImGuiChildFlags_None)) {
+        panel_header("PROJECT");
+        if (ImGui::BeginTabBar("Project Tabs", ImGuiTabBarFlags_FittingPolicyScroll)) {
+            if (ImGui::BeginTabItem("ASSET BROWSER")) { asset_browser(); ImGui::EndTabItem(); }
+            if (ImGui::BeginTabItem("CONSOLE")) { console(); ImGui::EndTabItem(); }
+            ImGui::EndTabBar();
+        }
     }
     ImGui::EndChild();
-    ImGui::TextDisabled("%zu entities   |   %zu model sources   |   %.1f FPS", document_.at("entities").size(),
-        surface_.unique_assets(), static_cast<double>(io.Framerate));
-    if (edit_->dirty()) { ImGui::SameLine(); ImGui::TextUnformatted("·   Unsaved changes"); }
-    if (!status_.empty()) {
-        ImGui::SameLine();
-        ImGui::TextColored({0.96f,0.66f,0.40f,1}, "%s", status_.c_str());
+    const auto status_position = ImGui::GetCursorScreenPos();
+    ImGui::BeginChild("Editor Status", {0,status_height}, ImGuiChildFlags_None,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    ImGui::GetWindowDrawList()->AddLine(status_position,
+        {status_position.x + available.x, status_position.y}, ImGui::GetColorU32(ImGuiCol_Border));
+    ImGui::SetCursorPos({10,3});
+    ImGui::TextDisabled("SCENE");
+    ImGui::SameLine(0,7);
+    const auto scene_name = path_.empty() ? std::string("Untitled") : path_.filename().string();
+    ImGui::TextUnformatted(scene_name.c_str());
+    if (edit_->dirty()) {
+        ImGui::SameLine(0,9);
+        ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_SliderGrab), "UNSAVED");
     }
+    ImGui::SetCursorPosX(std::max(10.0f, ImGui::GetWindowWidth() - 252.0f));
+    ImGui::TextDisabled("%zu ENTITIES  ·  %zu MODELS  ·  %.0f FPS",
+        document_.at("entities").size(), surface_.unique_assets(), static_cast<double>(io.Framerate));
+    ImGui::EndChild();
     file_dialogs();
     ImGui::End();
     SDL_Delay(static_cast<Uint32>(1000 / fps_limit_));

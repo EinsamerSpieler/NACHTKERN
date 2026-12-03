@@ -23,9 +23,9 @@ The editor and CLI share [scene editing commands](docs/SCENE_EDITING.md). Press 
 
 | Empty editor | Loaded Tech Demo |
 |---|---|
-| ![NACHTKERN Editor with an empty scene](docs/evidence/v050/editor-idle.png) | ![NACHTKERN Editor showing the Tech Demo](docs/evidence/v050/editor-tech-demo.png) |
+| ![NACHTKERN Editor with an empty scene](docs/evidence/editor-visual-refresh/editor-empty-2560x1440.png) | ![NACHTKERN Editor showing the Tech Demo](docs/evidence/editor-visual-refresh/editor-tech-demo-2560x1440.png) |
 
-These actual native Wayland screenshots are 1440 × 900 at 1× scale; see [capture details](docs/evidence/v050/README.md).
+These are actual native Wayland screenshots at 2560 × 1440 and 1× display scale. The earlier v0.5.0 acceptance captures remain available in [their original evidence set](docs/evidence/v050/README.md); capture and runtime geometry are recorded in the [visual refresh evidence](docs/evidence/editor-visual-refresh/README.md).
 
 ## Core build
 

@@ -2,6 +2,8 @@
 
 NACHTKERN Editor v0.5.0 is an optional C++23 editor for Linux x86-64 in a native Wayland session. Prepare the graphics dependencies described in the README and extract the pinned editor sources. The owner accepted the Tech Demo open, live transform, light edit, Play, Stop and return-to-editor flows on the native UI. See the [actual screenshots and capture limits](evidence/v050/README.md).
 
+The current editor skin uses the NACHTKERN OLED palette: `#000000` base, `#090909` panels, `#121212` controls, `#242424` separators, `#F0F0F0` text, `#909090` secondary text, and `#B00019` as a restrained interaction accent with `#24070C` selection. Fonts use SDL's display scale and the Filagui dynamic ImGui atlas. The viewport render target follows the physical framebuffer size; UI geometry remains in native ImGui display pixels. The toolbar icons are custom line drawings based on Feather icon motifs (MIT; see [third-party notices](../THIRD_PARTY_NOTICES.md)). The original official logo appears in the menu bar and SDL window icon. See [2560 × 1440 Wayland captures and exact runtime geometry](evidence/editor-visual-refresh/README.md).
+
 ```sh
 bash tools/fetch-editor.sh
 cmake --preset linux-gpu-release -DNK_EDITOR=ON -DNK_PHYSICS=ON -DNK_AUDIO=ON -DNK_STEAM_AUDIO=ON

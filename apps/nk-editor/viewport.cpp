@@ -221,20 +221,13 @@ void Editor::overlays(ImVec2 origin, ImVec2 size) {
 }
 
 void Editor::viewport(float seconds) {
-    ImGui::TextUnformatted("Scene Viewport");
-    ImGui::SameLine();
-    for (const auto& [option, label] : std::array{std::pair{Tool::move,"Move"}, std::pair{Tool::rotate,"Rotate"}, std::pair{Tool::scale,"Scale"}}) {
-        if (tool_ == option) ImGui::PushStyleColor(ImGuiCol_Button, {0.35f,0.14f,0.16f,1});
-        const bool current = option == tool_;
-        if (ImGui::SmallButton(label) && !drag_) tool_ = option;
-        if (current) ImGui::PopStyleColor();
-        ImGui::SameLine();
-    }
-    ImGui::BeginDisabled(drag_.has_value());
-    ImGui::Checkbox("Local", &local_);
-    ImGui::SameLine();
-    if (ImGui::SmallButton("Focus")) focus();
-    ImGui::EndDisabled();
+    const std::string mode = debug_view_ == "lit" ? "PERSPECTIVE  ·  LIT" :
+        "PERSPECTIVE  ·  " + debug_view_;
+    panel_header("VIEWPORT", mode);
+    ImGui::SetCursorPosX(10);
+    ImGui::TextDisabled("RMB + mouse to look  ·  W A S D to move");
+    ImGui::SameLine(ImGui::GetWindowWidth() - 112);
+    ImGui::TextDisabled("%.0f FPS", static_cast<double>(ImGui::GetIO().Framerate));
     if (!loaded_) { ImGui::TextWrapped("%s", status_.c_str()); return; }
     const auto size = ImGui::GetContentRegionAvail();
     const auto& io = ImGui::GetIO();

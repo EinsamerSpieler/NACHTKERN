@@ -436,7 +436,7 @@ world::Result<std::vector<asset::AssetInfo>> RenderSession::attach(const world::
         msaa.sampleCount = 4;
         view_->setMultiSampleAntiAliasingOptions(msaa);
     }
-    sky_ = filament::Skybox::Builder().color({0.055f, 0.08f, 0.12f, 1.0f}).build(*engine_);
+    sky_ = filament::Skybox::Builder().color({0.0f, 0.0f, 0.0f, 1.0f}).build(*engine_);
     if (settings.debug_view == "direct") ambient_->setIntensity(0);
     scene_->setIndirectLight(ambient_);
     scene_->setSkybox(sky_);

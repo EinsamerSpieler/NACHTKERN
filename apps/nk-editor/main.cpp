@@ -6,6 +6,7 @@
 #include <backends/imgui_impl_sdl3.h>
 #include <filagui/ImGuiHelper.h>
 #include <filament/Engine.h>
+#include <filament/Texture.h>
 #include <filament/View.h>
 #include <utils/Log.h>
 
@@ -14,6 +15,7 @@
 #include <cstdlib>
 #include <mutex>
 #include <iostream>
+#include <utility>
 
 namespace {
 class FilamentLog final {
@@ -48,36 +50,82 @@ private:
     std::vector<std::string> messages_;
 };
 
+ImVec4 color(unsigned rgb, float alpha = 1.0f) {
+    constexpr float scale = 1.0f / 255.0f;
+    return {static_cast<float>((rgb >> 16) & 0xffU) * scale,
+        static_cast<float>((rgb >> 8) & 0xffU) * scale,
+        static_cast<float>(rgb & 0xffU) * scale, alpha};
+}
+
 void style(SDL_Window* window) {
     auto& style = ImGui::GetStyle();
     ImGui::StyleColorsDark();
     style.WindowRounding = 0;
-    style.ChildRounding = 3;
-    style.FrameRounding = 3;
-    style.ScrollbarRounding = 3;
-    style.FontSizeBase = 15.0f;
+    style.ChildRounding = 0;
+    style.PopupRounding = 2;
+    style.FrameRounding = 2;
+    style.ScrollbarRounding = 1;
+    style.GrabRounding = 1;
+    style.TabRounding = 0;
+    style.WindowBorderSize = 0;
+    style.ChildBorderSize = 0;
+    style.PopupBorderSize = 1;
+    style.FrameBorderSize = 0;
+    style.WindowPadding = {0, 0};
+    style.FramePadding = {8, 4};
+    style.ItemSpacing = {7, 5};
+    style.ItemInnerSpacing = {6, 4};
+    style.IndentSpacing = 14;
+    style.ScrollbarSize = 10;
+    style.GrabMinSize = 10;
+    style.FontSizeBase = 13.0f;
     const auto scale = SDL_GetWindowDisplayScale(window);
     style.FontScaleDpi = std::isfinite(scale) && scale > 0.0f ? scale : 1.0f;
     auto& colors = style.Colors;
-    colors[ImGuiCol_Text] = {0.91f,0.89f,0.90f,1};
-    colors[ImGuiCol_TextDisabled] = {0.62f,0.60f,0.61f,1};
-    colors[ImGuiCol_WindowBg] = {0.055f,0.047f,0.049f,1};
-    colors[ImGuiCol_ChildBg] = {0.081f,0.071f,0.075f,1};
-    colors[ImGuiCol_MenuBarBg] = {0.13f,0.080f,0.089f,1};
-    colors[ImGuiCol_Border] = {0.25f,0.18f,0.19f,0.65f};
-    colors[ImGuiCol_FrameBg] = {0.13f,0.12f,0.12f,1};
-    colors[ImGuiCol_FrameBgHovered] = {0.26f,0.13f,0.16f,1};
-    colors[ImGuiCol_Button] = {0.22f,0.13f,0.15f,1};
-    colors[ImGuiCol_ButtonHovered] = {0.35f,0.16f,0.19f,1};
-    colors[ImGuiCol_ButtonActive] = {0.47f,0.20f,0.24f,1};
-    colors[ImGuiCol_Header] = {0.28f,0.13f,0.16f,1};
-    colors[ImGuiCol_HeaderHovered] = {0.39f,0.18f,0.22f,1};
-    colors[ImGuiCol_HeaderActive] = {0.48f,0.21f,0.24f,1};
-    colors[ImGuiCol_Tab] = {0.18f,0.12f,0.14f,1};
-    colors[ImGuiCol_TabSelected] = {0.31f,0.14f,0.17f,1};
-    colors[ImGuiCol_TabHovered] = {0.40f,0.18f,0.22f,1};
-    colors[ImGuiCol_CheckMark] = {0.87f,0.45f,0.48f,1};
-    colors[ImGuiCol_Separator] = {0.27f,0.15f,0.17f,1};
+    colors[ImGuiCol_Text] = color(0xf0f0f0);
+    colors[ImGuiCol_TextDisabled] = color(0x909090);
+    colors[ImGuiCol_WindowBg] = color(0x000000);
+    colors[ImGuiCol_ChildBg] = color(0x090909);
+    colors[ImGuiCol_PopupBg] = color(0x121212);
+    colors[ImGuiCol_Border] = color(0x242424);
+    colors[ImGuiCol_BorderShadow] = color(0x000000, 0);
+    colors[ImGuiCol_FrameBg] = color(0x121212);
+    colors[ImGuiCol_FrameBgHovered] = color(0x1a1a1a);
+    colors[ImGuiCol_FrameBgActive] = color(0x24070c);
+    colors[ImGuiCol_TitleBg] = color(0x090909);
+    colors[ImGuiCol_TitleBgActive] = color(0x090909);
+    colors[ImGuiCol_MenuBarBg] = color(0x090909);
+    colors[ImGuiCol_ScrollbarBg] = color(0x090909);
+    colors[ImGuiCol_ScrollbarGrab] = color(0x242424);
+    colors[ImGuiCol_ScrollbarGrabHovered] = color(0x383838);
+    colors[ImGuiCol_ScrollbarGrabActive] = color(0x505050);
+    colors[ImGuiCol_CheckMark] = color(0xb00019);
+    colors[ImGuiCol_SliderGrab] = color(0xb00019);
+    colors[ImGuiCol_SliderGrabActive] = color(0xb00019);
+    colors[ImGuiCol_Button] = color(0x121212);
+    colors[ImGuiCol_ButtonHovered] = color(0x1a1a1a);
+    colors[ImGuiCol_ButtonActive] = color(0x24070c);
+    colors[ImGuiCol_Header] = color(0x24070c);
+    colors[ImGuiCol_HeaderHovered] = color(0x1a1a1a);
+    colors[ImGuiCol_HeaderActive] = color(0x24070c);
+    colors[ImGuiCol_Separator] = color(0x242424);
+    colors[ImGuiCol_SeparatorHovered] = color(0x505050);
+    colors[ImGuiCol_SeparatorActive] = color(0xb00019);
+    colors[ImGuiCol_ResizeGrip] = color(0xb00019, 0.12f);
+    colors[ImGuiCol_ResizeGripHovered] = color(0xb00019, 0.42f);
+    colors[ImGuiCol_ResizeGripActive] = color(0xb00019, 0.72f);
+    colors[ImGuiCol_Tab] = color(0x090909);
+    colors[ImGuiCol_TabSelected] = color(0x121212);
+    colors[ImGuiCol_TabHovered] = color(0x1a1a1a);
+    colors[ImGuiCol_TabUnfocused] = color(0x090909);
+    colors[ImGuiCol_TabUnfocusedActive] = color(0x121212);
+    colors[ImGuiCol_TableHeaderBg] = color(0x121212);
+    colors[ImGuiCol_TableBorderStrong] = color(0x242424);
+    colors[ImGuiCol_TableBorderLight] = color(0x242424, 0.55f);
+    colors[ImGuiCol_TableRowBg] = color(0x090909);
+    colors[ImGuiCol_TableRowBgAlt] = color(0x121212, 0.48f);
+    colors[ImGuiCol_DragDropTarget] = color(0xb00019);
+    colors[ImGuiCol_NavHighlight] = color(0xb00019);
     // Filagui passes vertex colors as linear values to the sRGB swapchain.
     const auto linear = [](float channel) {
         return channel <= 0.04045f ? channel / 12.92f : std::pow((channel + 0.055f) / 1.055f, 2.4f);
@@ -89,10 +137,64 @@ void style(SDL_Window* window) {
     }
 }
 
+struct BrandTexture final {
+    filament::Engine* engine{};
+    filament::Texture* texture{};
+    explicit BrandTexture(filament::Engine& owner) : engine(&owner) {}
+    BrandTexture(const BrandTexture&) = delete;
+    BrandTexture& operator=(const BrandTexture&) = delete;
+    BrandTexture(BrandTexture&& other) noexcept
+        : engine(other.engine), texture(std::exchange(other.texture, nullptr)) {}
+    BrandTexture& operator=(BrandTexture&&) = delete;
+    ~BrandTexture() { if (texture) engine->destroy(texture); }
+};
+
+void release_surface(void*, std::size_t, void* user) {
+    SDL_DestroySurface(static_cast<SDL_Surface*>(user));
+}
+
+BrandTexture load_brand(SDL_Window* window, filament::Engine& engine) {
+    BrandTexture brand{engine};
+    auto* source = SDL_LoadPNG(NK_EDITOR_LOGO_PATH);
+    if (!source) {
+        std::cerr << "nk-editor: logo unavailable: " << SDL_GetError() << '\n';
+        return brand;
+    }
+    if (!SDL_SetWindowIcon(window, source))
+        std::cerr << "nk-editor: window icon unavailable: " << SDL_GetError() << '\n';
+    auto* rgba = SDL_ConvertSurface(source, SDL_PIXELFORMAT_RGBA32);
+    SDL_DestroySurface(source);
+    if (!rgba) {
+        std::cerr << "nk-editor: logo conversion failed: " << SDL_GetError() << '\n';
+        return brand;
+    }
+    auto* texture = filament::Texture::Builder()
+        .width(static_cast<std::uint32_t>(rgba->w))
+        .height(static_cast<std::uint32_t>(rgba->h))
+        .levels(1)
+        .format(filament::Texture::InternalFormat::RGBA8)
+        .sampler(filament::Texture::Sampler::SAMPLER_2D)
+        .build(engine);
+    if (!texture) {
+        SDL_DestroySurface(rgba);
+        std::cerr << "nk-editor: logo texture allocation failed\n";
+        return brand;
+    }
+    const auto bytes = static_cast<std::size_t>(rgba->pitch) * static_cast<std::size_t>(rgba->h);
+    texture->setImage(engine, 0, filament::Texture::PixelBufferDescriptor(rgba->pixels, bytes,
+        filament::Texture::Format::RGBA, filament::Texture::Type::UBYTE, 1, 0, 0,
+        static_cast<std::uint32_t>(rgba->pitch / 4), release_surface, rgba));
+    brand.texture = texture;
+    return brand;
+}
+
 int run(const std::filesystem::path& path, bool smoke, bool measure, bool play_smoke) {
     nk::platform::Window window;
-    if (!window.open("NACHTKERN Editor") || !window.resize(1440,900)) return 1;
+    if (!window.open("NACHTKERN Editor")) return 1;
     auto* native = window.native_window();
+    const char* maximize = std::getenv("NK_EDITOR_MAXIMIZED");
+    if (maximize && std::string_view(maximize) == "1") SDL_MaximizeWindow(native);
+    else if (!window.resize(1440,900)) return 1;
     SDL_SetWindowMinimumSize(native, 800, 530);
     FilamentLog logs;
     nk::render::EditorSurface surface;
@@ -101,6 +203,7 @@ int run(const std::filesystem::path& path, bool smoke, bool measure, bool play_s
         return 1;
     }
     auto& engine = surface.engine();
+    auto brand = load_brand(native, engine);
     const auto destroy_view = [&](filament::View* view) { engine.destroy(view); };
     const std::unique_ptr<filament::View, decltype(destroy_view)> overlay(engine.createView(), destroy_view);
     const char* font = std::getenv("NK_EDITOR_FONT");
@@ -118,7 +221,8 @@ int run(const std::filesystem::path& path, bool smoke, bool measure, bool play_s
         }
     } backend{*overlay,native};
     style(native);
-    nk::editor::Editor editor(native, surface);
+    nk::editor::Editor editor(native, surface,
+        static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(brand.texture)));
     if (!editor.open(path)) return 1;
     std::filesystem::path layout;
     if (const char* configured = std::getenv("NK_EDITOR_LAYOUT")) {
