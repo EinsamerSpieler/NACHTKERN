@@ -324,6 +324,32 @@ world::Result<void> AssetManager::update_transforms(const world::World& world) {
     return {};
 }
 
+world::Result<void> AssetManager::preview_transform(const world::World& world, std::string_view id,
+    const world::TransformComponent& value) {
+    const auto found = roots_.find(std::string(id));
+    if (found == roots_.end()) return {};
+    const auto entity = world.find(id);
+    if (!entity) return std::unexpected("transform preview entity no longer exists");
+    world::Matrix composed = world::local_matrix(value);
+    if (entity->parent) {
+        const auto parent = world.world_matrix(*entity->parent);
+        if (!parent) return std::unexpected(parent.error());
+        world::Matrix result{};
+        for (std::size_t column = 0; column < 4; ++column)
+            for (std::size_t row = 0; row < 4; ++row)
+                for (std::size_t k = 0; k < 4; ++k)
+                    result[column * 4 + row] += (*parent)[k * 4 + row] * composed[column * 4 + k];
+        composed = result;
+    }
+    filament::math::mat4 matrix;
+    for (std::size_t column = 0; column < 4; ++column)
+        for (std::size_t row = 0; row < 4; ++row)
+            matrix[column][row] = composed[column * 4 + row];
+    auto& transforms = engine_.getTransformManager();
+    transforms.setTransform(transforms.getInstance(found->second), matrix);
+    return {};
+}
+
 std::string_view AssetManager::owner(utils::Entity entity) const {
     const auto found = pick_owners_.find(entity);
     return found == pick_owners_.end() ? std::string_view{} : found->second;

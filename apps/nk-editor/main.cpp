@@ -57,7 +57,7 @@ void style(SDL_Window* window) {
     style.ScrollbarRounding = 3;
     style.FontSizeBase = 15.0f;
     const auto scale = SDL_GetWindowDisplayScale(window);
-    style.FontScaleDpi = scale > 1 ? scale : 1;
+    style.FontScaleDpi = std::isfinite(scale) && scale > 0.0f ? scale : 1.0f;
     auto& colors = style.Colors;
     colors[ImGuiCol_Text] = {0.91f,0.89f,0.90f,1};
     colors[ImGuiCol_TextDisabled] = {0.62f,0.60f,0.61f,1};
@@ -140,13 +140,47 @@ int run(const std::filesystem::path& path, bool smoke, bool measure, bool play_s
         if (io.DisplaySize.x <= 0 || io.DisplaySize.y <= 0) { SDL_Delay(24); continue; }
         gui.setDisplaySize(static_cast<int>(io.DisplaySize.x), static_cast<int>(io.DisplaySize.y),
             io.DisplayFramebufferScale.x, io.DisplayFramebufferScale.y);
+        if (frames == 0) {
+            int pixel_width{}, pixel_height{};
+            SDL_GetWindowSize(native, &pixel_width, &pixel_height);
+            int drawable_width{}, drawable_height{};
+            SDL_GetWindowSizeInPixels(native, &drawable_width, &drawable_height);
+            std::cout << "editor_surface logical=" << pixel_width << 'x' << pixel_height
+                << " framebuffer=" << drawable_width << 'x' << drawable_height
+                << " imgui=" << io.DisplaySize.x << 'x' << io.DisplaySize.y
+                << " scale=" << io.DisplayFramebufferScale.x << 'x' << io.DisplayFramebufferScale.y
+                << " dpi=" << SDL_GetWindowDisplayScale(native) << '\n';
+        }
         editor.append_engine_logs(logs.take());
         gui.render(io.DeltaTime, [&](auto*, auto*) { editor.frame(io.DeltaTime); });
         if (surface.texture() && !surface.present(*overlay)) return 1;
-        if (editor.take_play_request()) (void)editor.play(window);
+        const auto play_ui = [&](float delta) {
+            int logical_width{}, logical_height{}, pixel_width{}, pixel_height{};
+            SDL_GetWindowSize(native, &logical_width, &logical_height);
+            SDL_GetWindowSizeInPixels(native, &pixel_width, &pixel_height);
+            if (logical_width <= 0 || logical_height <= 0 || pixel_width <= 0 || pixel_height <= 0) return false;
+            const float scale_x = static_cast<float>(pixel_width) / static_cast<float>(logical_width);
+            const float scale_y = static_cast<float>(pixel_height) / static_cast<float>(logical_height);
+            gui.setDisplaySize(logical_width, logical_height, scale_x, scale_y);
+            bool stop = false;
+            gui.render(delta, [&](auto*, auto*) {
+                ImGui::SetNextWindowPos({static_cast<float>(logical_width)-116.0f, 10.0f}, ImGuiCond_Always);
+                ImGui::SetNextWindowBgAlpha(0.92f);
+                if (ImGui::Begin("Play Controls", nullptr, ImGuiWindowFlags_NoDecoration |
+                    ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove)) {
+                    ImGui::TextUnformatted("Playing");
+                    ImGui::SameLine();
+                    stop = ImGui::Button("Stop");
+                }
+                ImGui::End();
+            });
+            return stop;
+        };
+        const auto play_event = [](const SDL_Event& event) { ImGui_ImplSDL3_ProcessEvent(&event); };
+        if (editor.take_play_request()) (void)editor.play(window, *overlay, play_ui, play_event);
         ++frames;
         if (play_smoke && (frames == 5 || frames == 10)) {
-            if (!editor.play_smoke(window, frames == 5 ? 0U : 1U)) return 1;
+            if (!editor.play_smoke(window, frames == 5 ? 0U : 1U, *overlay)) return 1;
         }
         if (play_smoke && frames == 16) break;
         if (smoke && (!editor.smoke(frames) || frames == 40)) {

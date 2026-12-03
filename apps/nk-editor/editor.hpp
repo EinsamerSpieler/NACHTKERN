@@ -28,8 +28,11 @@ public:
     // Native smoke drives the same selection and transform entry points as the UI.
     [[nodiscard]] bool smoke(unsigned frame);
     [[nodiscard]] bool take_play_request();
-    [[nodiscard]] bool play(platform::Window& window, render::PlayProbe probe = render::PlayProbe::none);
-    [[nodiscard]] bool play_smoke(platform::Window& window, unsigned cycle);
+    [[nodiscard]] bool play(platform::Window& window, filament::View& interface,
+        const std::function<bool(float)>& play_ui = {},
+        const std::function<void(const SDL_Event&)>& event_handler = {},
+        render::PlayProbe probe = render::PlayProbe::none);
+    [[nodiscard]] bool play_smoke(platform::Window& window, unsigned cycle, filament::View& interface);
 
 private:
     enum class FileAction { none, new_scene, open, save_as, quit };

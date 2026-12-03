@@ -201,8 +201,28 @@ void Editor::select(std::string id) {
 }
 
 bool Editor::apply(json group, bool reload) {
+    std::optional<json> rendering_value;
+    for (const auto& item : group)
+        if (item.is_object() && item.value("op", "") == "settings" && item.value("field", "") == "rendering")
+            rendering_value = item.value("value", json::object());
+    bool lights_only = false;
+    if (rendering_value) {
+        auto previous = document_.value("rendering", json::object());
+        auto updated = *rendering_value;
+        previous.erase("lights");
+        updated.erase("lights");
+        lights_only = previous == updated;
+        if (!lights_only) reload = true;
+    }
     const auto result = edit_->apply(group);
     if (!result) { log(result.error()); return false; }
+    if (lights_only && loaded_) {
+        const auto synchronized = surface_.update_lights(scene());
+        if (!synchronized) {
+            log("Light update failed: " + synchronized.error());
+            reload = true;
+        } else reload = false;
+    }
     if (!reload && loaded_) {
         const auto updated = surface_.update(scene());
         if (!updated) { log(updated.error()); reload = true; }
@@ -330,7 +350,9 @@ void Editor::file_dialogs() {
 
 bool Editor::take_play_request() { return std::exchange(play_requested_, false); }
 
-bool Editor::play(platform::Window& window, render::PlayProbe probe) {
+bool Editor::play(platform::Window& window, filament::View& interface,
+    const std::function<bool(float)>& play_ui,
+    const std::function<void(const SDL_Event&)>& event_handler, render::PlayProbe probe) {
     std::string camera;
     const auto selected = scene().world.find(selected_);
     if (selected && selected->camera) camera = selected_;
@@ -350,7 +372,7 @@ bool Editor::play(platform::Window& window, render::PlayProbe probe) {
     ImGui::GetIO().ClearInputKeys();
     ImGui::GetIO().ClearInputMouse();
     log("Play started from camera " + camera);
-    const auto report = surface_.play(window, scene(), camera, debug_view_, probe);
+    const auto report = surface_.play(window, scene(), camera, debug_view_, interface, play_ui, event_handler, probe);
     ImGui::GetIO().ClearInputKeys();
     ImGui::GetIO().ClearInputMouse();
     SDL_SetWindowTitle(window_, (std::string("NACHTKERN Editor · ") +
@@ -373,7 +395,7 @@ bool Editor::play(platform::Window& window, render::PlayProbe probe) {
              evidence.value("landing_transitions_checked", 0) == 3));
 }
 
-bool Editor::play_smoke(platform::Window& window, unsigned cycle) {
+bool Editor::play_smoke(platform::Window& window, unsigned cycle, filament::View& interface) {
     if (cycle == 0) {
         select(scene().world.ids().front());
         if (!field("name", "Unsaved Play smoke edit", false)) return false;
@@ -382,7 +404,7 @@ bool Editor::play_smoke(platform::Window& window, unsigned cycle) {
     const auto selection = selected_;
     if (!before || !edit_->dirty() || !edit_->can_undo()) return false;
     const auto probe = cycle == 0 ? render::PlayProbe::interaction : render::PlayProbe::movement;
-    if (!play(window, probe)) return false;
+    if (!play(window, interface, {}, {}, probe)) return false;
     const auto after = world::serialize_scene(scene());
     if (before != after || selection != selected_ || !edit_->dirty() || !edit_->can_undo()) return false;
     history(false);
@@ -396,6 +418,11 @@ void Editor::menu() {
     if (ImGui::BeginMenu("File")) {
         if (ImGui::MenuItem("New Scene", "Ctrl+N")) request(FileAction::new_scene);
         if (ImGui::MenuItem("Open Scene", "Ctrl+O")) request(FileAction::open);
+        if (ImGui::MenuItem("Open Tech Demo")) {
+            const char* configured = std::getenv("NK_TECH_DEMO_SCENE");
+            const auto demo = configured ? fs::path(configured) : fs::current_path() / "artifacts/tech-demo/plant.json";
+            request(FileAction::open, demo);
+        }
         if (ImGui::MenuItem("Save", "Ctrl+S")) {
             if (path_.empty()) request(FileAction::save_as);
             else (void)save(path_);
@@ -701,6 +728,10 @@ void Editor::frame(float seconds) {
     ImGui::TextDisabled("%zu entities   |   %zu model sources   |   %.1f FPS", document_.at("entities").size(),
         surface_.unique_assets(), static_cast<double>(io.Framerate));
     if (edit_->dirty()) { ImGui::SameLine(); ImGui::TextUnformatted("·   Unsaved changes"); }
+    if (!status_.empty()) {
+        ImGui::SameLine();
+        ImGui::TextColored({0.96f,0.66f,0.40f,1}, "%s", status_.c_str());
+    }
     file_dialogs();
     ImGui::End();
     SDL_Delay(static_cast<Uint32>(1000 / fps_limit_));

@@ -33,7 +33,7 @@ bool Window::open(const char* title) {
     return true;
 }
 
-bool Window::poll() {
+bool Window::poll(const std::function<void(const SDL_Event&)>& event_handler) {
     SDL_Event event{};
     mouse_x_ = mouse_y_ = 0;
     flashlight_toggle_ = jump_ = interact_ = drop_ = false;
@@ -41,6 +41,7 @@ bool Window::poll() {
     constexpr std::array keys{SDL_SCANCODE_W, SDL_SCANCODE_S, SDL_SCANCODE_D, SDL_SCANCODE_A,
         SDL_SCANCODE_LSHIFT, SDL_SCANCODE_RSHIFT, SDL_SCANCODE_LCTRL, SDL_SCANCODE_RCTRL};
     while (SDL_PollEvent(&event)) {
+        if (event_handler) event_handler(event);
         if (event.type == SDL_EVENT_QUIT ||
             (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE &&
                 event.key.windowID == id) ||

@@ -7,6 +7,7 @@
 #include <utils/Entity.h>
 #include <map>
 #include <memory>
+#include <string_view>
 
 namespace filament {
 class Engine;
@@ -42,6 +43,8 @@ public:
     [[nodiscard]] world::Result<std::vector<AssetInfo>> populate(const world::Scene& source, bool base_color_only = false, bool track_transforms = false, bool track_picking = false);
     [[nodiscard]] std::string_view owner(utils::Entity entity) const;
     world::Result<void> update_transforms(const world::World& world);
+    world::Result<void> preview_transform(const world::World& world, std::string_view id,
+        const world::TransformComponent& value);
 
 private:
     struct DestroyAsset {

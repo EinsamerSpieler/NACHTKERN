@@ -16,13 +16,13 @@ If the host supplies a different SDL version, set `SDL3_DIR` to an exact 3.4.20 
 | Look and fly | Hold right mouse button, move the mouse and press W/A/S/D |
 | Select | Click a rendered object or a hierarchy row |
 | Focus the selection | F or **Focus** |
-| Transform | Choose **Move**, **Rotate**, or **Scale**, then drag a colored axis. Use **Local** for entity-oriented axes. |
+| Transform | Choose **Move**, **Rotate**, or **Scale**, then drag a colored axis. The rendered model updates during the drag; release commits one undo step. Use **Local** for entity-oriented axes. |
 | Set grid and snapping | **View** menu. Translation uses the displayed step, rotation uses 15°, and scale uses a factor of 0.1. |
 | Reparent | Drag a hierarchy row to another entity or **Scene Root** |
 | Edit components | Select an entity, edit the Inspector, and choose **Apply Changes** |
-| Edit scene lighting and mixing | Choose **Scene Root**, edit the settings, and choose **Apply Settings** |
+| Edit scene lighting and mixing | Choose **Scene Root**, expand **Rendering** and **Lights**, edit the light fields, and choose **Apply Settings**. Light-only edits update Filament lights without reimporting scene models. |
 | Place a model | Double-click a glTF/GLB file or drag it to the viewport |
-| Open a scene | Ctrl+O, or double-click its JSON file in the Asset Browser |
+| Open a scene | **File → Open Scene** (Ctrl+O), **File → Open Tech Demo**, or double-click a JSON file in the Asset Browser |
 | Create a scene, save and save a copy | Ctrl+N, Ctrl+S and Ctrl+Shift+S |
 | Undo and redo | Ctrl+Z and Ctrl+Y |
 | Duplicate and delete | Ctrl+D and Delete |
@@ -33,6 +33,6 @@ Run `ctest --preset linux-gpu-release -R '^editor_native$' --output-on-failure` 
 
 ## Play and Stop
 
-Select **Play** or press F5. Play starts from the selected scene camera, or the first perspective camera when a camera is unselected. The runtime takes over the editor window. Use W/A/S/D and mouse look, Space to jump, Shift to sprint, Ctrl to crouch, E to interact, G to drop, and F for the flashlight when the scene defines one. Press Escape to stop and return to the editor. Edits made before Play and their undo history are available when you return.
+Select **Play** or press F5. Both use the same Play transition. Play starts from the selected scene camera, or the first perspective camera when a camera is unselected. The runtime takes over the editor window. Use W/A/S/D and mouse look, Space to jump, Shift to sprint, Ctrl to crouch, E to interact, G to drop, and F for the flashlight when the scene defines one. Click the **Stop** control in the play overlay or press Escape to return to the editor. Edits made before Play and their undo history are available when you return. Scene-open and Play-start failures appear in the editor status line and Console.
 
 Play uses the scene's optional runtime modules. Build with physics, audio and Steam Audio for the full v0.4.0 Tech Demo. Run `ctest --preset linux-gpu-release -R '^editor_play_isolation$|^industrial_demo_replay$' --output-on-failure` for repeated native Play/Stop and the full gameplay-route replay.

@@ -3,6 +3,9 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
+
+#include <SDL3/SDL_events.h>
 
 struct SDL_Window;
 
@@ -32,7 +35,7 @@ public:
     Window& operator=(const Window&) = delete;
 
     [[nodiscard]] bool open(const char* title = "NACHTKERN — Debug Triangle");
-    [[nodiscard]] bool poll();
+    [[nodiscard]] bool poll(const std::function<void(const SDL_Event&)>& event_handler = {});
     [[nodiscard]] bool capture_mouse();
     void release_mouse();
     [[nodiscard]] FirstPersonInput first_person_input() const;

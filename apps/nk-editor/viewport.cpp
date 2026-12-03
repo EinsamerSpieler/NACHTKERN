@@ -205,6 +205,8 @@ void Editor::overlays(ImVec2 origin, ImVec2 size) {
                 preview.scale[component] = gesture.original.scale[component] * factor;
             }
         }
+        if (const auto updated = surface_.preview_transform(scene().world, selected_, preview); !updated)
+            log("Transform preview failed: " + updated.error());
         if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
             commit = preview;
             drag_.reset();

@@ -61,6 +61,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <functional>
 #include <memory>
 #include <string>
 #include <thread>
@@ -155,7 +156,10 @@ public:
     filament::View& view() { return *view_; }
     std::string_view owner(utils::Entity entity) const { return assets_ ? assets_->owner(entity) : std::string_view{}; }
     world::Result<void> update_transforms(const world::World& world) { return assets_->update_transforms(world); }
+    world::Result<void> preview_transform(const world::World& world, std::string_view id,
+        const world::TransformComponent& value) { return assets_->preview_transform(world, id, value); }
     void update_lights(const world::World& world, const world::CameraPose& pose, double seconds, bool flashlight);
+    world::Result<void> sync_lights(const world::Scene& source);
     nlohmann::json lighting_info() const;
     void set_camera(const world::Camera& settings, const world::CameraPose& pose);
     world::Result<void> set_interaction_prompt(SDL_Window* window, std::string_view prompt, bool editor_play);
@@ -193,6 +197,7 @@ private:
     bool flashlight_enabled_{};
     double light_time_{};
     bool add_light(const world::SceneLight& settings, bool camera_bound = false);
+    void clear_lights();
     filament::View* view_{};
     filament::Camera* camera_{};
     filament::Material* material_{};
@@ -479,6 +484,39 @@ bool RenderSession::add_light(const world::SceneLight& settings, bool camera_bou
     if (builder.build(*engine_, entity) != Manager::Builder::Success) return false;
     scene_->addEntity(entity);
     return true;
+}
+
+void RenderSession::clear_lights() {
+    auto& entities = utils::EntityManager::get();
+    for (const auto& light : lights_) {
+        scene_->remove(light.entity);
+        engine_->destroy(light.entity);
+        entities.destroy(light.entity);
+    }
+    lights_.clear();
+}
+
+world::Result<void> RenderSession::sync_lights(const world::Scene& source) {
+    if (!source.rendering) return std::unexpected("scene has no rendering settings");
+    if (!wait()) return std::unexpected("could not retire the previous viewport frame");
+    clear_lights();
+    const auto& settings = *source.rendering;
+    if (settings.lights) {
+        for (const auto& light : *settings.lights)
+            if (!add_light(light)) return std::unexpected("could not create scene light: " + light.name);
+    } else {
+        world::SceneLight sun;
+        sun.name = "Reference sun";
+        sun.type = world::SceneLight::Type::directional;
+        sun.direction = {0.35, -0.8, -0.55};
+        sun.color = {1, 0.88, 0.72};
+        sun.intensity = settings.sun_intensity;
+        sun.shadows = true;
+        if (!add_light(sun)) return std::unexpected("could not restore the reference sun");
+    }
+    if (settings.flashlight && !add_light(*settings.flashlight, true))
+        return std::unexpected("could not recreate the camera flashlight");
+    return {};
 }
 
 double light_power(const world::SceneLight& light, double seconds) {
@@ -828,6 +866,15 @@ world::Result<void> EditorSurface::update(const world::Scene& scene) {
     return state_->session.update_transforms(scene.world);
 }
 
+world::Result<void> EditorSurface::preview_transform(const world::World& world, std::string_view id,
+    const world::TransformComponent& value) {
+    return state_->session.preview_transform(world, id, value);
+}
+
+world::Result<void> EditorSurface::update_lights(const world::Scene& scene) {
+    return state_->session.sync_lights(scene);
+}
+
 bool EditorSurface::resize(std::uint32_t width, std::uint32_t height) {
     auto& state = *state_;
     const Extent extent{width, height};
@@ -895,7 +942,10 @@ std::string EditorSurface::device_report() const {
 }
 
 static world::Result<std::string> run_scene_impl(world::Scene& source, const SceneRequest& request,
-    platform::Window* editor_window = nullptr, RenderSession* editor_session = nullptr) try {
+    platform::Window* editor_window = nullptr, RenderSession* editor_session = nullptr,
+    filament::View* editor_interface = nullptr,
+    const std::function<bool(float)>& editor_play_ui = {},
+    const std::function<void(const SDL_Event&)>& editor_event = {}) try {
     using nlohmann::json;
     const bool interactive = request.action == SceneAction::play;
     const bool capture = request.action == SceneAction::render;
@@ -1108,7 +1158,7 @@ static world::Result<std::string> run_scene_impl(world::Scene& source, const Sce
 #endif
         const auto start = last_frame;
         const auto stop_probe = [&] { return editor_window ? window.request_escape() : window.request_close(); };
-        while (window.poll()) {
+        while (window.poll(editor_window ? editor_event : std::function<void(const SDL_Event&)>{})) {
             const auto now = std::chrono::steady_clock::now();
 #if defined(NK_PHYSICS) && defined(NK_AUDIO)
             unsigned physics_ticks_this_frame{};
@@ -1293,7 +1343,8 @@ static world::Result<std::string> run_scene_impl(world::Scene& source, const Sce
             }
             session.set_camera(settings, pose);
             session.update_lights(source.world, pose, request.light_time + std::chrono::duration<double>(now - start).count(), flashlight);
-            if (!session.draw()) {
+            if (editor_window && editor_play_ui && editor_play_ui(static_cast<float>(seconds))) break;
+            if (!session.draw(nullptr, editor_window && editor_play_ui ? editor_interface : nullptr)) {
                 std::this_thread::sleep_for(1ms);
                 continue;
             }
@@ -1525,7 +1576,9 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
 }
 
 world::Result<std::string> EditorSurface::play(platform::Window& window, const world::Scene& source,
-    std::string_view camera_id, std::string_view editor_debug_view, PlayProbe probe) try {
+    std::string_view camera_id, std::string_view editor_debug_view,
+    filament::View& interface, const std::function<bool(float)>& play_ui,
+    const std::function<void(const SDL_Event&)>& event_handler, PlayProbe probe) try {
     if (window.native_window() != state_->window || !state_->target)
         return std::unexpected("Play requires an active editor viewport");
     const auto physics = std::ranges::any_of(source.world.ids(), [&](const auto& id) {
@@ -1551,7 +1604,7 @@ world::Result<std::string> EditorSurface::play(platform::Window& window, const w
     session.clear_scene();
     session.view().setRenderTarget(nullptr);
     SDL_SetWindowTitle(state_->window, "NACHTKERN Editor · Playing · Esc to Stop");
-    const auto result = run_scene_impl(*runtime, request, &window, &session);
+    const auto result = run_scene_impl(*runtime, request, &window, &session, &interface, play_ui, event_handler);
     window.release_mouse();
     const auto restored = load(source, editor_debug_view);
     session.view().setRenderTarget(state_->target);
