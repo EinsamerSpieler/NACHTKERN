@@ -138,6 +138,10 @@ build/gpu-release/nk-audio physics-demo artifacts/audio-workshop/workshop-audio.
 
 The replay writes an event/selected-variant CSV beside the real engine-generated stereo WAV. `physics-demo` steps a dynamic test body into the workshop floor and records its Jolt contact and resulting impact sample. Run `nk-audio set-bus SCENE ambience 0.35` to persist a bus gain. The verified audio device path is PipeWire through PulseAudio on the recorded CachyOS host. Other backends/devices remain unverified. See [Audio](docs/AUDIO.md) and [PROGRESS.md](PROGRESS.md) for measured results and limits.
 
+## Playable Tech Demo candidate
+
+The 0.4.0 development branch contains a standalone underground industrial plant with a 24 m service corridor, a control room, a machine room, stores and an exit. The current CLI version remains 0.3.0 while the owner reviews the candidate. Start the scene with `bash tools/run-tech-demo.sh` after building the Linux GPU Release preset with physics and spatial audio enabled. See the [demo guide](examples/tech-demo/README.md) for controls, replay and capture commands. [Vulkan screenshots and the separate DESCENT report](docs/evidence/v040/README.md) document the local candidate.
+
 ## Physics development (NK-013)
 
 ```sh

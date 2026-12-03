@@ -137,11 +137,11 @@ model("exit-marker", Module().box("steel",(0,0,0),(.82,.30,.095))
       .box("rubber",(.13,.05,.092),(.035,.12,.02)))
 put("Green egress marker", "exit-marker", (0,2.62,-23.93))
 
-door = Module().box("green",(0,0,0),(3.96,2.32,.22))
+door = Module().box("green",(0,0,0),(3.86,2.32,.22))
 for x in (-1.55,-.78,0,.78,1.55):
     door.box("steel",(x,0,.13),(.10,2.28,.06))
 for side in (-1,1):
-    door.box("paint",(0,-.63,side*.138),(3.9,.18,.055))
+    door.box("paint",(0,-.63,side*.138),(3.8,.18,.055))
     door.box("rubber",(0,0,side*.14),(.48,.14,.08))
 model("lift-gate", door)
 for x in (-1.99,1.99):
@@ -149,7 +149,7 @@ for x in (-1.99,1.99):
 for z in (-9.72, -10.28):
     slab("Gate pocket fascia", (0,3.58,z), (4.11,2.38,.13), "steel")
 slab("Gate housing cap", (0,4.88,-10), (4.13,.14,.65), "steel")
-gate = put("Service wing lift gate", "lift-gate", (0,1.17,-10), (3.96,2.32,.22),
+gate = put("Service wing lift gate", "lift-gate", (0,1.17,-10), (3.86,2.32,.22),
            motion="kinematic", material="metal",
            interactable=dict(kind="door", prompt="Service wing gate", locked=True, travel=1.1, lift=2.42))
 

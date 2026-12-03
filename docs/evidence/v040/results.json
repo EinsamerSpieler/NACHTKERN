@@ -1,0 +1,3052 @@
+{
+  "metadata": {
+    "protocol": "industrial-fixed-stops-v1",
+    "mode": "serial offscreen renders and separate batched throughput",
+    "camera_stops": [
+      "corridor",
+      "machine",
+      "storage"
+    ],
+    "frames_per_stop": 120,
+    "warmup_frames_per_stop": 30,
+    "version": "0.3.0",
+    "commit": "1c62823921424f8a099ddab09e5dbc67ee82e5c3",
+    "tracked_diff_sha256": "b8ab0745ace03f5eeff8cc94e71f311945089bc8cdcfcd23fdd990cb278628bc",
+    "binary_sha256": "ddae130bffeab882f78727fd4a7a563c5bb0420152f200345b1faa0a9899d2f9",
+    "platform": "Linux-7.3.6-3-cachyos-x86_64-with-glibc2.44",
+    "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+    "scene_sha256": "6c5220639a0a80251af5a58a3eed3c13554a8d9482dfca3ce9a472bd08a8e78b",
+    "asset_instances": 80,
+    "scene_triangles": 6012,
+    "visible_instances": null,
+    "draw_calls": null,
+    "interactive_throughput": null,
+    "physics_audio": "Measured separately in fixed-tick replay; not included in raster frame samples"
+  },
+  "runs": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "low",
+      "repeat": 1,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 0.9510034388888889,
+          "minimum": 0.80975,
+          "maximum": 1.517409,
+          "p50": 0.882929,
+          "p95": 1.15206,
+          "p99": 1.295319,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.108045675,
+          "minimum": 0.07637,
+          "maximum": 0.18824,
+          "p50": 0.10272,
+          "p95": 0.149041,
+          "p99": 0.17138,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.5259138502824858,
+          "minimum": 0.488,
+          "maximum": 0.81162,
+          "p50": 0.50712,
+          "p95": 0.57272,
+          "p99": 0.75097,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 0.8154863972222223,
+          "minimum": 0.63833,
+          "maximum": 1.213449,
+          "p50": 0.756259,
+          "p95": 0.987749,
+          "p99": 1.123279,
+          "count": 360
+        }
+      },
+      "throughput_fps": 1278.872087110827,
+      "peak_rss_kib": 94728,
+      "sampled_rss_kib": [
+        92004,
+        91860,
+        92644
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11082477568,
+            "estimated_usage_bytes": 146198528,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11082477568,
+            "estimated_usage_bytes": 139710464,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11082477568,
+            "estimated_usage_bytes": 141873152,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "low",
+      "repeat": 2,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 0.9581746277777777,
+          "minimum": 0.811619,
+          "maximum": 1.43272,
+          "p50": 0.89405,
+          "p95": 1.146399,
+          "p99": 1.29026,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.1063000888888889,
+          "minimum": 0.07216,
+          "maximum": 0.19489,
+          "p50": 0.10085,
+          "p95": 0.14305,
+          "p99": 0.17075,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.523681104519774,
+          "minimum": 0.48676,
+          "maximum": 0.65724,
+          "p50": 0.50812,
+          "p95": 0.57316,
+          "p99": 0.5838,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 0.8241536416666667,
+          "minimum": 0.699679,
+          "maximum": 1.27874,
+          "p50": 0.768039,
+          "p95": 0.992839,
+          "p99": 1.1596,
+          "count": 360
+        }
+      },
+      "throughput_fps": 1273.1307613012866,
+      "peak_rss_kib": 94664,
+      "sampled_rss_kib": [
+        92572,
+        92004,
+        91944
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11082477568,
+            "estimated_usage_bytes": 146198528,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11069296640,
+            "estimated_usage_bytes": 139710464,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11042226176,
+            "estimated_usage_bytes": 141873152,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "low",
+      "repeat": 3,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 0.9740882555555556,
+          "minimum": 0.81375,
+          "maximum": 1.334979,
+          "p50": 0.92166,
+          "p95": 1.164489,
+          "p99": 1.259349,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11161153055555556,
+          "minimum": 0.07268,
+          "maximum": 0.21911,
+          "p50": 0.11011,
+          "p95": 0.14391,
+          "p99": 0.173711,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.5254170338983051,
+          "minimum": 0.4872,
+          "maximum": 0.78804,
+          "p50": 0.5082,
+          "p95": 0.57236,
+          "p99": 0.6256,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 0.8354060583333334,
+          "minimum": 0.69123,
+          "maximum": 1.19939,
+          "p50": 0.78653,
+          "p95": 1.008509,
+          "p99": 1.076509,
+          "count": 360
+        }
+      },
+      "throughput_fps": 1274.4682504257044,
+      "peak_rss_kib": 95144,
+      "sampled_rss_kib": [
+        92956,
+        95004,
+        94784
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11030429696,
+            "estimated_usage_bytes": 146198528,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11030429696,
+            "estimated_usage_bytes": 139710464,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11030429696,
+            "estimated_usage_bytes": 141873152,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "medium",
+      "repeat": 1,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.0168480944444445,
+          "minimum": 0.83434,
+          "maximum": 1.683859,
+          "p50": 0.964199,
+          "p95": 1.227169,
+          "p99": 1.500119,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11157334166666667,
+          "minimum": 0.07333,
+          "maximum": 0.2556,
+          "p50": 0.10975,
+          "p95": 0.14925,
+          "p99": 0.20452,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.5580307033898305,
+          "minimum": 0.52056,
+          "maximum": 0.62708,
+          "p50": 0.54208,
+          "p95": 0.60988,
+          "p99": 0.61888,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 0.8750958583333334,
+          "minimum": 0.72191,
+          "maximum": 1.470629,
+          "p50": 0.824069,
+          "p95": 1.056259,
+          "p99": 1.298519,
+          "count": 360
+        }
+      },
+      "throughput_fps": 1197.3755204916552,
+      "peak_rss_kib": 95376,
+      "sampled_rss_kib": [
+        94292,
+        93104,
+        94436
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11030425600,
+            "estimated_usage_bytes": 155045888,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11023081472,
+            "estimated_usage_bytes": 148557824,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11020992512,
+            "estimated_usage_bytes": 150720512,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "medium",
+      "repeat": 2,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.020167836111111,
+          "minimum": 0.855,
+          "maximum": 1.702499,
+          "p50": 0.956229,
+          "p95": 1.2518,
+          "p99": 1.613,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11174559722222223,
+          "minimum": 0.07434,
+          "maximum": 0.22643,
+          "p50": 0.10667,
+          "p95": 0.16237,
+          "p99": 0.20854,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.5613222514124294,
+          "minimum": 0.52196,
+          "maximum": 0.84564,
+          "p50": 0.54396,
+          "p95": 0.61688,
+          "p99": 0.63412,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 0.8797218805555556,
+          "minimum": 0.73683,
+          "maximum": 1.441689,
+          "p50": 0.81998,
+          "p95": 1.099399,
+          "p99": 1.39241,
+          "count": 360
+        }
+      },
+      "throughput_fps": 1225.1058491453662,
+      "peak_rss_kib": 94784,
+      "sampled_rss_kib": [
+        81080,
+        92452,
+        91492
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11020988416,
+            "estimated_usage_bytes": 155045888,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11018891264,
+            "estimated_usage_bytes": 148557824,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11020492800,
+            "estimated_usage_bytes": 150720512,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "medium",
+      "repeat": 3,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.0033239472222222,
+          "minimum": 0.85195,
+          "maximum": 1.445999,
+          "p50": 0.94495,
+          "p95": 1.185799,
+          "p99": 1.285829,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11198366944444445,
+          "minimum": 0.07718,
+          "maximum": 0.25356,
+          "p50": 0.10794,
+          "p95": 0.14574,
+          "p99": 0.17363,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.5596223700564972,
+          "minimum": 0.52084,
+          "maximum": 0.77884,
+          "p50": 0.543,
+          "p95": 0.60976,
+          "p99": 0.62304,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 0.8639502888888889,
+          "minimum": 0.73231,
+          "maximum": 1.294289,
+          "p50": 0.806349,
+          "p95": 1.03409,
+          "p99": 1.136819,
+          "count": 360
+        }
+      },
+      "throughput_fps": 1224.389849891131,
+      "peak_rss_kib": 94872,
+      "sampled_rss_kib": [
+        92340,
+        92272,
+        94916
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11021000704,
+            "estimated_usage_bytes": 155045888,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11021000704,
+            "estimated_usage_bytes": 148557824,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11023097856,
+            "estimated_usage_bytes": 150720512,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "high",
+      "repeat": 1,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.0123128805555555,
+          "minimum": 0.83597,
+          "maximum": 1.570859,
+          "p50": 0.947039,
+          "p95": 1.222799,
+          "p99": 1.396309,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11351002222222221,
+          "minimum": 0.07444,
+          "maximum": 0.23558,
+          "p50": 0.10812,
+          "p95": 0.1553,
+          "p99": 0.18999,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.563687231638418,
+          "minimum": 0.51924,
+          "maximum": 0.80348,
+          "p50": 0.54336,
+          "p95": 0.61676,
+          "p99": 0.73364,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 0.872574675,
+          "minimum": 0.72411,
+          "maximum": 1.383669,
+          "p50": 0.811769,
+          "p95": 1.067999,
+          "p99": 1.19034,
+          "count": 360
+        }
+      },
+      "throughput_fps": 1195.838744254518,
+      "peak_rss_kib": 94780,
+      "sampled_rss_kib": [
+        91892,
+        90464,
+        92408
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11023097856,
+            "estimated_usage_bytes": 155045888,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11023085568,
+            "estimated_usage_bytes": 148557824,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11024281600,
+            "estimated_usage_bytes": 150720512,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "high",
+      "repeat": 2,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.0110108222222223,
+          "minimum": 0.85014,
+          "maximum": 1.53302,
+          "p50": 0.94652,
+          "p95": 1.21847,
+          "p99": 1.472309,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11418734166666666,
+          "minimum": 0.07713,
+          "maximum": 0.19416,
+          "p50": 0.108,
+          "p95": 0.16057,
+          "p99": 0.19062,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.5615359322033898,
+          "minimum": 0.51948,
+          "maximum": 0.91932,
+          "p50": 0.54424,
+          "p95": 0.61144,
+          "p99": 0.64395,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 0.8707339027777777,
+          "minimum": 0.74114,
+          "maximum": 1.36657,
+          "p50": 0.810659,
+          "p95": 1.052079,
+          "p99": 1.289269,
+          "count": 360
+        }
+      },
+      "throughput_fps": 1215.1975194200043,
+      "peak_rss_kib": 94816,
+      "sampled_rss_kib": [
+        92748,
+        92192,
+        91664
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11032145920,
+            "estimated_usage_bytes": 155045888,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11034230784,
+            "estimated_usage_bytes": 148557824,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11038437376,
+            "estimated_usage_bytes": 150720512,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "high",
+      "repeat": 3,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.0066419638888888,
+          "minimum": 0.848279,
+          "maximum": 1.416459,
+          "p50": 0.95947,
+          "p95": 1.2012,
+          "p99": 1.297409,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11136715833333333,
+          "minimum": 0.07213,
+          "maximum": 0.24178,
+          "p50": 0.10893,
+          "p95": 0.14551,
+          "p99": 0.16374,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.5610801949152542,
+          "minimum": 0.523159,
+          "maximum": 0.79128,
+          "p50": 0.54276,
+          "p95": 0.61152,
+          "p99": 0.63898,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 0.8673005861111112,
+          "minimum": 0.729989,
+          "maximum": 1.236869,
+          "p50": 0.81995,
+          "p95": 1.035479,
+          "p99": 1.130239,
+          "count": 360
+        }
+      },
+      "throughput_fps": 1224.7419719567088,
+      "peak_rss_kib": 94584,
+      "sampled_rss_kib": [
+        92360,
+        92508,
+        91772
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11038437376,
+            "estimated_usage_bytes": 155045888,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11040026624,
+            "estimated_usage_bytes": 148557824,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11040026624,
+            "estimated_usage_bytes": 150720512,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "ultra",
+      "repeat": 1,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.076107113888889,
+          "minimum": 0.915589,
+          "maximum": 1.573469,
+          "p50": 1.011889,
+          "p95": 1.28782,
+          "p99": 1.481409,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11206056111111111,
+          "minimum": 0.07972,
+          "maximum": 0.22076,
+          "p50": 0.10958,
+          "p95": 0.14529,
+          "p99": 0.17387,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.6217957316384181,
+          "minimum": 0.57908,
+          "maximum": 0.86872,
+          "p50": 0.60264,
+          "p95": 0.67904,
+          "p99": 0.68656,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 0.9380055722222223,
+          "minimum": 0.803319,
+          "maximum": 1.405069,
+          "p50": 0.876519,
+          "p95": 1.121689,
+          "p99": 1.321579,
+          "count": 360
+        }
+      },
+      "throughput_fps": 1128.030984003048,
+      "peak_rss_kib": 94808,
+      "sampled_rss_kib": [
+        80632,
+        81528,
+        92896
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11052412928,
+            "estimated_usage_bytes": 239976448,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11060277248,
+            "estimated_usage_bytes": 233488384,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11077906432,
+            "estimated_usage_bytes": 235651072,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "ultra",
+      "repeat": 2,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.1184725305555556,
+          "minimum": 0.925769,
+          "maximum": 1.56035,
+          "p50": 1.120889,
+          "p95": 1.30783,
+          "p99": 1.416659,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11960303333333333,
+          "minimum": 0.08288,
+          "maximum": 0.21155,
+          "p50": 0.11738,
+          "p95": 0.1554,
+          "p99": 0.18055,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.6259222288135593,
+          "minimum": 0.57808,
+          "maximum": 0.89584,
+          "p50": 0.60424,
+          "p95": 0.68348,
+          "p99": 0.85212,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 0.96948165,
+          "minimum": 0.807039,
+          "maximum": 1.36316,
+          "p50": 0.97627,
+          "p95": 1.15231,
+          "p99": 1.229769,
+          "count": 360
+        }
+      },
+      "throughput_fps": 1112.6820636458035,
+      "peak_rss_kib": 94676,
+      "sampled_rss_kib": [
+        79800,
+        91892,
+        90936
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11087081472,
+            "estimated_usage_bytes": 239976448,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11088261120,
+            "estimated_usage_bytes": 233488384,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11061125120,
+            "estimated_usage_bytes": 235651072,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "ultra",
+      "repeat": 3,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.0748769694444444,
+          "minimum": 0.91794,
+          "maximum": 1.84792,
+          "p50": 1.002759,
+          "p95": 1.311629,
+          "p99": 1.597239,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11141394444444444,
+          "minimum": 0.02915,
+          "maximum": 0.25312,
+          "p50": 0.10274,
+          "p95": 0.15342,
+          "p99": 0.19219,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.6201614689265537,
+          "minimum": 0.582,
+          "maximum": 0.7846,
+          "p50": 0.60096,
+          "p95": 0.67784,
+          "p99": 0.68784,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 0.9362578027777778,
+          "minimum": 0.79071,
+          "maximum": 1.62949,
+          "p50": 0.872489,
+          "p95": 1.141469,
+          "p99": 1.432299,
+          "count": 360
+        }
+      },
+      "throughput_fps": 1121.2381234603706,
+      "peak_rss_kib": 95092,
+      "sampled_rss_kib": [
+        80488,
+        67916,
+        92336
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11061051392,
+            "estimated_usage_bytes": 239976448,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11061063680,
+            "estimated_usage_bytes": 233488384,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11061063680,
+            "estimated_usage_bytes": 235651072,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 2560,
+      "height": 1440,
+      "preset": "low",
+      "repeat": 1,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.2775886527777778,
+          "minimum": 1.10361,
+          "maximum": 1.671959,
+          "p50": 1.200999,
+          "p95": 1.509909,
+          "p99": 1.607109,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11123200555555555,
+          "minimum": 0.077,
+          "maximum": 0.18293,
+          "p50": 0.10594,
+          "p95": 0.14618,
+          "p99": 0.166311,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.8361735451977401,
+          "minimum": 0.7758,
+          "maximum": 1.0716,
+          "p50": 0.80824,
+          "p95": 0.91608,
+          "p99": 0.928039,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 1.1418399055555555,
+          "minimum": 0.996479,
+          "maximum": 1.494609,
+          "p50": 1.07004,
+          "p95": 1.35314,
+          "p99": 1.450649,
+          "count": 360
+        }
+      },
+      "throughput_fps": 907.8737369859168,
+      "peak_rss_kib": 94676,
+      "sampled_rss_kib": [
+        91984,
+        91852,
+        79684
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11061067776,
+            "estimated_usage_bytes": 194813952,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11059474432,
+            "estimated_usage_bytes": 188325888,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11059474432,
+            "estimated_usage_bytes": 190488576,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 2560,
+      "height": 1440,
+      "preset": "low",
+      "repeat": 2,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.2814063361111112,
+          "minimum": 1.101119,
+          "maximum": 1.807969,
+          "p50": 1.215069,
+          "p95": 1.52852,
+          "p99": 1.700589,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11281066388888888,
+          "minimum": 0.07962,
+          "maximum": 0.19158,
+          "p50": 0.10924,
+          "p95": 0.15327,
+          "p99": 0.17567,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.8362382259887006,
+          "minimum": 0.77332,
+          "maximum": 0.95421,
+          "p50": 0.81096,
+          "p95": 0.91452,
+          "p99": 0.92556,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 1.144568663888889,
+          "minimum": 0.989649,
+          "maximum": 1.651879,
+          "p50": 1.07765,
+          "p95": 1.359569,
+          "p99": 1.513099,
+          "count": 360
+        }
+      },
+      "throughput_fps": 899.2969116885038,
+      "peak_rss_kib": 94900,
+      "sampled_rss_kib": [
+        91392,
+        78324,
+        79272
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11059474432,
+            "estimated_usage_bytes": 194813952,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11047673856,
+            "estimated_usage_bytes": 188325888,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11018428416,
+            "estimated_usage_bytes": 190488576,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 2560,
+      "height": 1440,
+      "preset": "low",
+      "repeat": 3,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.290241413888889,
+          "minimum": 1.117119,
+          "maximum": 1.843289,
+          "p50": 1.221459,
+          "p95": 1.505739,
+          "p99": 1.704639,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11535791388888889,
+          "minimum": 0.07075,
+          "maximum": 0.27684,
+          "p50": 0.11195,
+          "p95": 0.15171,
+          "p99": 0.18452,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.8395083587570621,
+          "minimum": 0.77928,
+          "maximum": 1.18488,
+          "p50": 0.81324,
+          "p95": 0.9166,
+          "p99": 0.93016,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 1.1510353222222223,
+          "minimum": 0.99225,
+          "maximum": 1.591779,
+          "p50": 1.08309,
+          "p95": 1.350759,
+          "p99": 1.523379,
+          "count": 360
+        }
+      },
+      "throughput_fps": 902.8025134172441,
+      "peak_rss_kib": 94492,
+      "sampled_rss_kib": [
+        91352,
+        92940,
+        78708
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11016335360,
+            "estimated_usage_bytes": 194813952,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11016335360,
+            "estimated_usage_bytes": 188325888,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 10990186496,
+            "estimated_usage_bytes": 190488576,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 2560,
+      "height": 1440,
+      "preset": "medium",
+      "repeat": 1,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.3672526638888889,
+          "minimum": 1.1761,
+          "maximum": 1.860839,
+          "p50": 1.306869,
+          "p95": 1.613689,
+          "p99": 1.766929,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.122719075,
+          "minimum": 0.07024,
+          "maximum": 0.39038,
+          "p50": 0.11705,
+          "p95": 0.17539,
+          "p99": 0.23583,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.9045387514124293,
+          "minimum": 0.83776,
+          "maximum": 1.28708,
+          "p50": 0.87672,
+          "p95": 0.98796,
+          "p99": 1.032439,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 1.2218281333333334,
+          "minimum": 1.0569,
+          "maximum": 1.700929,
+          "p50": 1.157149,
+          "p95": 1.438259,
+          "p99": 1.526899,
+          "count": 360
+        }
+      },
+      "throughput_fps": 841.6986390375971,
+      "peak_rss_kib": 95256,
+      "sampled_rss_kib": [
+        93220,
+        94292,
+        91976
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 10990182400,
+            "estimated_usage_bytes": 210542592,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 10990182400,
+            "estimated_usage_bytes": 204054528,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 10993131520,
+            "estimated_usage_bytes": 206217216,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 2560,
+      "height": 1440,
+      "preset": "medium",
+      "repeat": 2,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.3532655,
+          "minimum": 1.178399,
+          "maximum": 1.894589,
+          "p50": 1.27909,
+          "p95": 1.597879,
+          "p99": 1.70315,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11715383888888889,
+          "minimum": 0.07426,
+          "maximum": 0.21902,
+          "p50": 0.1124,
+          "p95": 0.16456,
+          "p99": 0.18457,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.9043822994350282,
+          "minimum": 0.84196,
+          "maximum": 1.03659,
+          "p50": 0.87832,
+          "p95": 0.98476,
+          "p99": 1.01397,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 1.21382605,
+          "minimum": 1.067319,
+          "maximum": 1.732969,
+          "p50": 1.14465,
+          "p95": 1.429639,
+          "p99": 1.508439,
+          "count": 360
+        }
+      },
+      "throughput_fps": 803.1964846196029,
+      "peak_rss_kib": 95020,
+      "sampled_rss_kib": [
+        62636,
+        91204,
+        95212
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 10993131520,
+            "estimated_usage_bytes": 210542592,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 10993131520,
+            "estimated_usage_bytes": 204054528,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 10996817920,
+            "estimated_usage_bytes": 206217216,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 2560,
+      "height": 1440,
+      "preset": "medium",
+      "repeat": 3,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.3851244416666666,
+          "minimum": 1.18042,
+          "maximum": 2.209949,
+          "p50": 1.251399,
+          "p95": 1.847129,
+          "p99": 1.958778,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.12168303611111111,
+          "minimum": 0.02582,
+          "maximum": 0.44973,
+          "p50": 0.10557,
+          "p95": 0.20416,
+          "p99": 0.22479,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.9043764463276837,
+          "minimum": 0.84296,
+          "maximum": 1.021999,
+          "p50": 0.87692,
+          "p95": 0.98588,
+          "p99": 1.01317,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 1.2362547361111111,
+          "minimum": 1.061059,
+          "maximum": 1.763729,
+          "p50": 1.120019,
+          "p95": 1.610259,
+          "p99": 1.696308,
+          "count": 360
+        }
+      },
+      "throughput_fps": 862.5785829755035,
+      "peak_rss_kib": 95204,
+      "sampled_rss_kib": [
+        92712,
+        92296,
+        95008
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 10996817920,
+            "estimated_usage_bytes": 210542592,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 10997997568,
+            "estimated_usage_bytes": 204054528,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 10997985280,
+            "estimated_usage_bytes": 206217216,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 2560,
+      "height": 1440,
+      "preset": "high",
+      "repeat": 1,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.3395075527777778,
+          "minimum": 1.169029,
+          "maximum": 2.143399,
+          "p50": 1.272669,
+          "p95": 1.565079,
+          "p99": 1.893449,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.10737888055555556,
+          "minimum": 0.07204,
+          "maximum": 0.33594,
+          "p50": 0.10362,
+          "p95": 0.14164,
+          "p99": 0.1936,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.9050727570621468,
+          "minimum": 0.84244,
+          "maximum": 1.18056,
+          "p50": 0.87856,
+          "p95": 0.98396,
+          "p99": 1.00727,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 1.204462086111111,
+          "minimum": 1.059129,
+          "maximum": 1.739279,
+          "p50": 1.139909,
+          "p95": 1.408359,
+          "p99": 1.572979,
+          "count": 360
+        }
+      },
+      "throughput_fps": 857.9817692458746,
+      "peak_rss_kib": 94992,
+      "sampled_rss_kib": [
+        95048,
+        91876,
+        91724
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11006255104,
+            "estimated_usage_bytes": 210542592,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11006255104,
+            "estimated_usage_bytes": 204054528,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11095306240,
+            "estimated_usage_bytes": 206217216,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 2560,
+      "height": 1440,
+      "preset": "high",
+      "repeat": 2,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.3412360972222221,
+          "minimum": 1.172029,
+          "maximum": 1.817849,
+          "p50": 1.25834,
+          "p95": 1.584049,
+          "p99": 1.681869,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.10797331666666667,
+          "minimum": 0.0531,
+          "maximum": 0.22748,
+          "p50": 0.10338,
+          "p95": 0.14112,
+          "p99": 0.17435,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.9017090564971751,
+          "minimum": 0.84356,
+          "maximum": 1.05985,
+          "p50": 0.87388,
+          "p95": 0.9838,
+          "p99": 0.99828,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 1.2072731583333334,
+          "minimum": 1.056169,
+          "maximum": 1.653769,
+          "p50": 1.131509,
+          "p95": 1.427109,
+          "p99": 1.484079,
+          "count": 360
+        }
+      },
+      "throughput_fps": 853.1786418074299,
+      "peak_rss_kib": 95008,
+      "sampled_rss_kib": [
+        90656,
+        93128,
+        93620
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11082440704,
+            "estimated_usage_bytes": 210542592,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11051331584,
+            "estimated_usage_bytes": 204054528,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11029241856,
+            "estimated_usage_bytes": 206217216,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 2560,
+      "height": 1440,
+      "preset": "high",
+      "repeat": 3,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.3509006944444444,
+          "minimum": 1.17558,
+          "maximum": 1.808218,
+          "p50": 1.287489,
+          "p95": 1.556979,
+          "p99": 1.669679,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11209264444444444,
+          "minimum": 0.07444,
+          "maximum": 0.20651,
+          "p50": 0.11057,
+          "p95": 0.14945,
+          "p99": 0.18,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 0.903138720338983,
+          "minimum": 0.83352,
+          "maximum": 1.05124,
+          "p50": 0.879,
+          "p95": 0.98236,
+          "p99": 0.99448,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 1.215212663888889,
+          "minimum": 1.06431,
+          "maximum": 1.585269,
+          "p50": 1.153069,
+          "p95": 1.405189,
+          "p99": 1.480839,
+          "count": 360
+        }
+      },
+      "throughput_fps": 857.7550246503068,
+      "peak_rss_kib": 94612,
+      "sampled_rss_kib": [
+        90536,
+        91672,
+        93964
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11007377408,
+            "estimated_usage_bytes": 210542592,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 10974183424,
+            "estimated_usage_bytes": 204054528,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 10991026176,
+            "estimated_usage_bytes": 206217216,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 2560,
+      "height": 1440,
+      "preset": "ultra",
+      "repeat": 1,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.5006873194444443,
+          "minimum": 1.312649,
+          "maximum": 1.996568,
+          "p50": 1.441569,
+          "p95": 1.71518,
+          "p99": 1.764659,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11919326388888889,
+          "minimum": 0.02472,
+          "maximum": 0.20893,
+          "p50": 0.11879,
+          "p95": 0.153781,
+          "p99": 0.17219,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 1.040237802259887,
+          "minimum": 0.96764,
+          "maximum": 1.3764,
+          "p50": 1.00784,
+          "p95": 1.13284,
+          "p99": 1.1438,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 1.3567795944444445,
+          "minimum": 1.206039,
+          "maximum": 1.811969,
+          "p50": 1.291759,
+          "p95": 1.548609,
+          "p99": 1.600569,
+          "count": 360
+        }
+      },
+      "throughput_fps": 753.0595334100865,
+      "peak_rss_kib": 94908,
+      "sampled_rss_kib": [
+        92760,
+        93492,
+        65712
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 10991026176,
+            "estimated_usage_bytes": 363323392,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11019005952,
+            "estimated_usage_bytes": 356835328,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11017691136,
+            "estimated_usage_bytes": 358998016,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 2560,
+      "height": 1440,
+      "preset": "ultra",
+      "repeat": 2,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.4920707583333332,
+          "minimum": 1.317529,
+          "maximum": 1.958338,
+          "p50": 1.421689,
+          "p95": 1.734429,
+          "p99": 1.824399,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.11503386111111111,
+          "minimum": 0.07748,
+          "maximum": 0.22673,
+          "p50": 0.11196,
+          "p95": 0.14941,
+          "p99": 0.17714,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 1.0413660197740113,
+          "minimum": 0.97176,
+          "maximum": 1.18488,
+          "p50": 1.012959,
+          "p95": 1.13404,
+          "p99": 1.14836,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 1.354826775,
+          "minimum": 1.191439,
+          "maximum": 1.807788,
+          "p50": 1.282939,
+          "p95": 1.571229,
+          "p99": 1.658359,
+          "count": 360
+        }
+      },
+      "throughput_fps": 736.5430304580962,
+      "peak_rss_kib": 94852,
+      "sampled_rss_kib": [
+        91132,
+        78988,
+        91880
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11017691136,
+            "estimated_usage_bytes": 363323392,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11019280384,
+            "estimated_usage_bytes": 356835328,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11017687040,
+            "estimated_usage_bytes": 358998016,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 2560,
+      "height": 1440,
+      "preset": "ultra",
+      "repeat": 3,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 1.5490903305555555,
+          "minimum": 1.335169,
+          "maximum": 1.974909,
+          "p50": 1.481879,
+          "p95": 1.792048,
+          "p99": 1.886379,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.13310126111111112,
+          "minimum": 0.08861,
+          "maximum": 0.23366,
+          "p50": 0.13157,
+          "p95": 0.17042,
+          "p99": 0.20002,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 1.0452255451977401,
+          "minimum": 0.9764,
+          "maximum": 1.34664,
+          "p50": 1.0132,
+          "p95": 1.13864,
+          "p99": 1.14932,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 1.3952537055555556,
+          "minimum": 1.21176,
+          "maximum": 1.799309,
+          "p50": 1.322539,
+          "p95": 1.609229,
+          "p99": 1.725419,
+          "count": 360
+        }
+      },
+      "throughput_fps": 707.9842192677472,
+      "peak_rss_kib": 94840,
+      "sampled_rss_kib": [
+        81640,
+        92104,
+        91228
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11010936832,
+            "estimated_usage_bytes": 363323392,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11012251648,
+            "estimated_usage_bytes": 356835328,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11040628736,
+            "estimated_usage_bytes": 358998016,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "low",
+      "repeat": 1,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 2.294964652777778,
+          "minimum": 2.019228,
+          "maximum": 2.969278,
+          "p50": 2.211019,
+          "p95": 2.627408,
+          "p99": 2.860359,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.15729280833333334,
+          "minimum": 0.10482,
+          "maximum": 0.28706,
+          "p50": 0.15186,
+          "p95": 0.21409,
+          "p99": 0.24251,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 1.74426795480226,
+          "minimum": 1.61604,
+          "maximum": 2.17628,
+          "p50": 1.70092,
+          "p95": 1.88248,
+          "p99": 1.93722,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 2.120142508333333,
+          "minimum": 1.880539,
+          "maximum": 2.767468,
+          "p50": 2.031559,
+          "p95": 2.418769,
+          "p99": 2.669559,
+          "count": 360
+        }
+      },
+      "throughput_fps": 475.5157099632029,
+      "peak_rss_kib": 94860,
+      "sampled_rss_kib": [
+        84616,
+        95072,
+        73556
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11050975232,
+            "estimated_usage_bytes": 334102528,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11025440768,
+            "estimated_usage_bytes": 327614464,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11033698304,
+            "estimated_usage_bytes": 329777152,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "low",
+      "repeat": 2,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 2.2678664611111112,
+          "minimum": 2.025169,
+          "maximum": 2.988368,
+          "p50": 2.152688,
+          "p95": 2.601628,
+          "p99": 2.744498,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.15172360277777777,
+          "minimum": 0.1023,
+          "maximum": 0.25644,
+          "p50": 0.13994,
+          "p95": 0.20981,
+          "p99": 0.238261,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 1.7385193418079097,
+          "minimum": 1.61828,
+          "maximum": 1.88228,
+          "p50": 1.6964,
+          "p95": 1.87372,
+          "p99": 1.8806,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 2.0967450472222224,
+          "minimum": 1.891889,
+          "maximum": 2.758258,
+          "p50": 1.993609,
+          "p95": 2.388319,
+          "p99": 2.567088,
+          "count": 360
+        }
+      },
+      "throughput_fps": 478.84346215501597,
+      "peak_rss_kib": 94708,
+      "sampled_rss_kib": [
+        95416,
+        91036,
+        66072
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11037892608,
+            "estimated_usage_bytes": 334102528,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11041579008,
+            "estimated_usage_bytes": 327614464,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11054718976,
+            "estimated_usage_bytes": 329777152,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "low",
+      "repeat": 3,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 2.2597790555555557,
+          "minimum": 1.997819,
+          "maximum": 2.689868,
+          "p50": 2.164818,
+          "p95": 2.550828,
+          "p99": 2.609188,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.14540053611111112,
+          "minimum": 0.09872,
+          "maximum": 0.23683,
+          "p50": 0.14057,
+          "p95": 0.18934,
+          "p99": 0.21317,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 1.7397792005649717,
+          "minimum": 1.61852,
+          "maximum": 2.044719,
+          "p50": 1.69696,
+          "p95": 1.87428,
+          "p99": 1.88788,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 2.0939456416666666,
+          "minimum": 1.875709,
+          "maximum": 2.510848,
+          "p50": 2.001979,
+          "p95": 2.351198,
+          "p99": 2.419458,
+          "count": 360
+        }
+      },
+      "throughput_fps": 480.38531962692775,
+      "peak_rss_kib": 95308,
+      "sampled_rss_kib": [
+        94560,
+        93184,
+        81804
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11066925056,
+            "estimated_usage_bytes": 334102528,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11085930496,
+            "estimated_usage_bytes": 327614464,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11085930496,
+            "estimated_usage_bytes": 329777152,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "medium",
+      "repeat": 1,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 2.4266144055555556,
+          "minimum": 2.205369,
+          "maximum": 2.882508,
+          "p50": 2.334188,
+          "p95": 2.697589,
+          "p99": 2.811968,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.1598084,
+          "minimum": 0.10325,
+          "maximum": 0.28335,
+          "p50": 0.15993,
+          "p95": 0.19934,
+          "p99": 0.23397,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 1.8724311553672317,
+          "minimum": 1.75208,
+          "maximum": 2.04116,
+          "p50": 1.83092,
+          "p95": 2.009039,
+          "p99": 2.02812,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 2.248334875,
+          "minimum": 2.056059,
+          "maximum": 2.706708,
+          "p50": 2.156379,
+          "p95": 2.496128,
+          "p99": 2.610409,
+          "count": 360
+        }
+      },
+      "throughput_fps": 451.9238590748456,
+      "peak_rss_kib": 95280,
+      "sampled_rss_kib": [
+        91120,
+        64236,
+        93632
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11106914304,
+            "estimated_usage_bytes": 367525888,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11104296960,
+            "estimated_usage_bytes": 361037824,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11098435584,
+            "estimated_usage_bytes": 363200512,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "medium",
+      "repeat": 2,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 2.4061308944444444,
+          "minimum": 2.190449,
+          "maximum": 3.011758,
+          "p50": 2.295458,
+          "p95": 2.717668,
+          "p99": 2.907868,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.14880515555555557,
+          "minimum": 0.10402,
+          "maximum": 0.26594,
+          "p50": 0.14345,
+          "p95": 0.19616,
+          "p99": 0.24238,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 1.8738732033898304,
+          "minimum": 1.74704,
+          "maximum": 2.19935,
+          "p50": 1.82832,
+          "p95": 2.01508,
+          "p99": 2.02736,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 2.237007713888889,
+          "minimum": 2.036799,
+          "maximum": 2.807188,
+          "p50": 2.134708,
+          "p95": 2.513988,
+          "p99": 2.686738,
+          "count": 360
+        }
+      },
+      "throughput_fps": 456.326351099046,
+      "peak_rss_kib": 94932,
+      "sampled_rss_kib": [
+        91644,
+        92680,
+        92020
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11098435584,
+            "estimated_usage_bytes": 367525888,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11099222016,
+            "estimated_usage_bytes": 361037824,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11097133056,
+            "estimated_usage_bytes": 363200512,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "medium",
+      "repeat": 3,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 2.421089011111111,
+          "minimum": 2.179328,
+          "maximum": 3.029038,
+          "p50": 2.313458,
+          "p95": 2.736438,
+          "p99": 2.968698,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.155129525,
+          "minimum": 0.107071,
+          "maximum": 0.23563,
+          "p50": 0.14888,
+          "p95": 0.1997,
+          "p99": 0.20965,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 1.8743571920903954,
+          "minimum": 1.7476,
+          "maximum": 2.2048,
+          "p50": 1.82908,
+          "p95": 2.015,
+          "p99": 2.07793,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 2.2479124,
+          "minimum": 2.020478,
+          "maximum": 2.814828,
+          "p50": 2.146078,
+          "p95": 2.544158,
+          "p99": 2.758579,
+          "count": 360
+        }
+      },
+      "throughput_fps": 455.34092191275175,
+      "peak_rss_kib": 94804,
+      "sampled_rss_kib": [
+        91824,
+        90856,
+        91076
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11101130752,
+            "estimated_usage_bytes": 367525888,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11101130752,
+            "estimated_usage_bytes": 361037824,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11103227904,
+            "estimated_usage_bytes": 363200512,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "high",
+      "repeat": 1,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 2.412254361111111,
+          "minimum": 2.147868,
+          "maximum": 3.057248,
+          "p50": 2.286818,
+          "p95": 2.797828,
+          "p99": 2.992608,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.14949355,
+          "minimum": 0.04252,
+          "maximum": 0.38427,
+          "p50": 0.13496,
+          "p95": 0.23319,
+          "p99": 0.28402,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 1.8732571807909604,
+          "minimum": 1.7486,
+          "maximum": 2.09624,
+          "p50": 1.82884,
+          "p95": 2.0144,
+          "p99": 2.04464,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 2.242694766666667,
+          "minimum": 2.008409,
+          "maximum": 2.864808,
+          "p50": 2.134148,
+          "p95": 2.558389,
+          "p99": 2.736538,
+          "count": 360
+        }
+      },
+      "throughput_fps": 455.0370767180491,
+      "peak_rss_kib": 95048,
+      "sampled_rss_kib": [
+        93528,
+        93376,
+        94800
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11102720000,
+            "estimated_usage_bytes": 367525888,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11102720000,
+            "estimated_usage_bytes": 361037824,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11094855680,
+            "estimated_usage_bytes": 363200512,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "high",
+      "repeat": 2,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 2.426787338888889,
+          "minimum": 2.143859,
+          "maximum": 3.229088,
+          "p50": 2.344368,
+          "p95": 2.766428,
+          "p99": 2.975178,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.15725049166666666,
+          "minimum": 0.08772,
+          "maximum": 0.32365,
+          "p50": 0.154021,
+          "p95": 0.22182,
+          "p99": 0.28223,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 1.8724449322033898,
+          "minimum": 1.74128,
+          "maximum": 2.11526,
+          "p50": 1.83181,
+          "p95": 2.01232,
+          "p99": 2.02868,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 2.250805758333333,
+          "minimum": 2.015909,
+          "maximum": 2.906638,
+          "p50": 2.159588,
+          "p95": 2.536339,
+          "p99": 2.745138,
+          "count": 360
+        }
+      },
+      "throughput_fps": 454.5538597743389,
+      "peak_rss_kib": 95364,
+      "sampled_rss_kib": [
+        93096,
+        94084,
+        93768
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11101147136,
+            "estimated_usage_bytes": 367525888,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11101147136,
+            "estimated_usage_bytes": 361037824,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11101147136,
+            "estimated_usage_bytes": 363200512,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "high",
+      "repeat": 3,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 2.404977413888889,
+          "minimum": 2.114489,
+          "maximum": 3.516877,
+          "p50": 2.257559,
+          "p95": 2.855118,
+          "p99": 3.081738,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.1388645861111111,
+          "minimum": 0.0877,
+          "maximum": 0.34009,
+          "p50": 0.122381,
+          "p95": 0.23113,
+          "p99": 0.31132,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 1.8782167514124293,
+          "minimum": 1.73668,
+          "maximum": 2.22564,
+          "p50": 1.82848,
+          "p95": 2.03548,
+          "p99": 2.19456,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 2.2429907527777777,
+          "minimum": 1.996828,
+          "maximum": 3.175267,
+          "p50": 2.118589,
+          "p95": 2.626829,
+          "p99": 2.842438,
+          "count": 360
+        }
+      },
+      "throughput_fps": 453.0465973564688,
+      "peak_rss_kib": 95508,
+      "sampled_rss_kib": [
+        93680,
+        93732,
+        92616
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11038052352,
+            "estimated_usage_bytes": 367525888,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11097374720,
+            "estimated_usage_bytes": 361037824,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11069689856,
+            "estimated_usage_bytes": 363200512,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "ultra",
+      "repeat": 1,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 3.1524758444444445,
+          "minimum": 2.864199,
+          "maximum": 4.642687,
+          "p50": 3.002348,
+          "p95": 3.765427,
+          "p99": 4.186856,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.16269175555555557,
+          "minimum": 0.09407,
+          "maximum": 0.63471,
+          "p50": 0.13738,
+          "p95": 0.29959,
+          "p99": 0.44699,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 2.5578512429378533,
+          "minimum": 2.43704,
+          "maximum": 2.98528,
+          "p50": 2.5184,
+          "p95": 2.69004,
+          "p99": 2.76513,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 2.9682325138888888,
+          "minimum": 2.727548,
+          "maximum": 4.197397,
+          "p50": 2.839708,
+          "p95": 3.434338,
+          "p99": 3.697368,
+          "count": 360
+        }
+      },
+      "throughput_fps": 343.02038004897275,
+      "peak_rss_kib": 94404,
+      "sampled_rss_kib": [
+        92456,
+        92172,
+        92060
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11031900160,
+            "estimated_usage_bytes": 703827968,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11031900160,
+            "estimated_usage_bytes": 697339904,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11026649088,
+            "estimated_usage_bytes": 699502592,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "ultra",
+      "repeat": 2,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 3.0726711527777777,
+          "minimum": 2.760708,
+          "maximum": 3.858857,
+          "p50": 2.982388,
+          "p95": 3.403278,
+          "p99": 3.564378,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.14433868611111111,
+          "minimum": 0.10056,
+          "maximum": 0.26034,
+          "p50": 0.14025,
+          "p95": 0.18933,
+          "p99": 0.22594,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 2.5280503361581923,
+          "minimum": 2.33112,
+          "maximum": 3.2076,
+          "p50": 2.50904,
+          "p95": 2.70392,
+          "p99": 2.97536,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 2.9058252666666666,
+          "minimum": 2.619938,
+          "maximum": 3.689487,
+          "p50": 2.825028,
+          "p95": 3.218168,
+          "p99": 3.393258,
+          "count": 360
+        }
+      },
+      "throughput_fps": 351.76632110133437,
+      "peak_rss_kib": 94920,
+      "sampled_rss_kib": [
+        78632,
+        92728,
+        94964
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 11006001152,
+            "estimated_usage_bytes": 703827968,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 11008098304,
+            "estimated_usage_bytes": 697339904,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 10994139136,
+            "estimated_usage_bytes": 699502592,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "ultra",
+      "repeat": 3,
+      "timing": {
+        "frametimes_ms": {
+          "mean": 3.135894102777778,
+          "minimum": 2.909488,
+          "maximum": 3.740397,
+          "p50": 3.061108,
+          "p95": 3.433667,
+          "p99": 3.574477,
+          "count": 360
+        },
+        "caller_cpu_ms": {
+          "mean": 0.16315939722222222,
+          "minimum": 0.11908,
+          "maximum": 0.27895,
+          "p50": 0.1603,
+          "p95": 0.20076,
+          "p99": 0.250361,
+          "count": 360
+        },
+        "gpu_execution_ms": {
+          "mean": 2.555513271186441,
+          "minimum": 2.4594,
+          "maximum": 2.8572,
+          "p50": 2.5144,
+          "p95": 2.69204,
+          "p99": 2.74632,
+          "count": 354
+        },
+        "after_end_frame_until_completion_ms": {
+          "mean": 2.953174636111111,
+          "minimum": 2.746059,
+          "maximum": 3.577537,
+          "p50": 2.870678,
+          "p95": 3.211278,
+          "p99": 3.360057,
+          "count": 360
+        }
+      },
+      "throughput_fps": 340.41373766531035,
+      "peak_rss_kib": 94804,
+      "sampled_rss_kib": [
+        92704,
+        90668,
+        90704
+      ],
+      "device_local_heap_estimates": [
+        [
+          {
+            "estimated_budget_bytes": 10976272384,
+            "estimated_usage_bytes": 703827968,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 10989285376,
+            "estimated_usage_bytes": 697339904,
+            "heap": 1
+          }
+        ],
+        [
+          {
+            "estimated_budget_bytes": 10958888960,
+            "estimated_usage_bytes": 699502592,
+            "heap": 1
+          }
+        ]
+      ],
+      "gpu": {
+        "backend": "Vulkan",
+        "device": "AMD Radeon RX 9070 GRE (RADV GFX1201)",
+        "device_id": 30032,
+        "driver_info": "Mesa 26.3.1-arch3.5",
+        "driver_name": "radv",
+        "driver_version_raw": 109064193,
+        "vendor_id": 4098,
+        "vulkan_api_raw": 4211051
+      }
+    }
+  ]
+}

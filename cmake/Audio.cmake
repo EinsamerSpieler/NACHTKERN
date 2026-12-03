@@ -78,3 +78,15 @@ if(BUILD_TESTING AND NK_STEAM_AUDIO AND NK_PHYSICS)
     "${PROJECT_SOURCE_DIR}/examples/audio/generate.py")
   set_tests_properties(spatial_audio_signals PROPERTIES TIMEOUT 60)
 endif()
+
+if(NK_PHYSICS)
+  add_executable(nk-demo-replay apps/nk-demo-replay/main.cpp)
+  target_link_libraries(nk-demo-replay PRIVATE nk_audio nk_interaction)
+  if(BUILD_TESTING AND NK_STEAM_AUDIO)
+    add_test(NAME industrial_demo_replay COMMAND "${Python3_EXECUTABLE}"
+      "${PROJECT_SOURCE_DIR}/examples/tech-demo/verify.py"
+      "$<TARGET_FILE:nk-demo-replay>" "${PROJECT_BINARY_DIR}/industrial-demo/plant.json"
+      "${PROJECT_BINARY_DIR}/industrial-demo/replay" --generate)
+    set_tests_properties(industrial_demo_replay PROPERTIES TIMEOUT 60)
+  endif()
+endif()

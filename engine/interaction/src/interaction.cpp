@@ -30,7 +30,7 @@ world::Result<std::optional<physics::RayHit>> System::query(const world::CameraP
     if (!std::isfinite(magnitude) || magnitude < 0.999 || magnitude > 1.001)
         return std::unexpected("invalid camera direction");
     for (auto& x : direction) x /= magnitude;
-    auto hit = physics_.raycast(camera.eye, {direction[0]*range, direction[1]*range, direction[2]*range});
+    auto hit = physics_.raycast(camera.eye, {direction[0]*range, direction[1]*range, direction[2]*range}, 255, false);
     if (!hit || !*hit) return hit;
     const auto target = scene_.world.find((**hit).id);
     if (!target) {
@@ -149,14 +149,14 @@ world::Result<ResultState> System::update(double seconds, std::uint64_t tick,
             const auto& p = entity->transform.position;
             const auto& c = character->feet;
             if (std::abs(c[0]-p[0]) < d[0]+0.3 && std::abs(c[2]-p[2]) < d[2]+0.3 &&
-                c[1] >= p[1]-d[1] && c[1] <= p[1]+d[1]+1.8) now.insert(id);
+                c[1] >= p[1]-d[1]-0.02 && c[1] <= p[1]+d[1]+1.8) now.insert(id);
         }
         for (const auto& id : now) {
             const auto trigger = scene_.world.find(id)->trigger;
             const bool entered = !overlaps_.contains(id);
             send(id, entered ? EventType::trigger_enter : EventType::trigger_stay, false,
-                trigger && !trigger->events.empty() ? trigger->events[entered ? 0 :
-                    (trigger->events.size() > 2 ? 1 : trigger->events.size())] : std::string{});
+                trigger && (entered ? !trigger->events.empty() : trigger->events.size() > 2)
+                    ? trigger->events[entered ? 0 : 1] : std::string{});
         }
         for (const auto& id : overlaps_) if (!now.contains(id)) {
             const auto entity = scene_.world.find(id);

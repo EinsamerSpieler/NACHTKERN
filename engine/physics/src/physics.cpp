@@ -103,6 +103,12 @@ struct SolidRayFilter final : JPH::BodyFilter {
     }
     bool include_sensors;
 };
+struct MovingBodyFilter final : JPH::BodyFilter {
+    explicit MovingBodyFilter(JPH::BodyID id) : moving(id) {}
+    bool ShouldCollide(const JPH::BodyID& id) const override { return id != moving; }
+    bool ShouldCollideLocked(const JPH::Body& body) const override { return !body.IsSensor(); }
+    JPH::BodyID moving;
+};
 struct CharacterFilter final : JPH::ObjectLayerFilter {
     bool ShouldCollide(JPH::ObjectLayer layer) const override {
         return (layer & (1u << 3)) != 0; // Virtual player occupies object layer zero.
@@ -124,10 +130,11 @@ struct ContactCapture final : JPH::ContactListener {
     void OnContactAdded(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& manifold,
         JPH::ContactSettings& settings) override {
         if (!enabled.load(std::memory_order_relaxed) || settings.mIsSensor) return;
-        if (manifold.mPenetrationDepth < 0 || manifold.mRelativeContactPointsOn1.empty()) return;
+        if (manifold.mRelativeContactPointsOn1.empty()) return;
         const auto relative = a.GetLinearVelocity() - b.GetLinearVelocity();
-        const float speed = std::abs(relative.Dot(manifold.mWorldSpaceNormal));
-        if (speed < 0.25f) return;
+        const float speed = relative.Dot(manifold.mWorldSpaceNormal);
+        // Admit approaching predictive contacts that can reach the surface this tick.
+        if (speed < 0.25f || manifold.mPenetrationDepth + speed / 60.0f < 0) return;
         const auto* motion_a = a.GetMotionPropertiesUnchecked();
         const auto* motion_b = b.GetMotionPropertiesUnchecked();
         const float inverse_mass = (motion_a ? motion_a->GetInverseMass() : 0.0f) +
@@ -519,7 +526,7 @@ Result<bool> PhysicsWorld::can_move_body(std::string_view id, const TransformCom
     const auto transform = JPH::RMat44::sRotationTranslation(rotation(target.rotation), vector(target.position));
     JPH::CollideShapeSettings settings;
     JPH::AnyHitCollisionCollector<JPH::CollideShapeCollector> collector;
-    const JPH::IgnoreSingleBodyFilter ignore(it->second.handle);
+    const MovingBodyFilter ignore(it->second.handle);
     impl_->system.GetNarrowPhaseQuery().CollideShape(shape, JPH::Vec3::sOne(), transform,
         settings, vector(target.position), collector, {}, {}, ignore);
     return !collector.HadHit();

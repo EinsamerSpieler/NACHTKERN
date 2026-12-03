@@ -1,0 +1,30 @@
+# label ticks forward right mouse_dx mouse_dy action
+entry 130 1 0 0 0 -
+locked 20 0 0 0 0 E
+turnback 58 -1 0 0 0 -
+control 57 0 -1 0 0 -
+settle 14 0 0 0 0 -
+unlock 12 0 0 -185 50 E
+north 1 0 0 185 -50 -
+hall 57 0 1 0 0 -
+approach 54 1 0 0 0 -
+raise 90 0 0 0 0 E
+machine_portal 124 1 0 0 0 -
+machine_room 55 0 1 0 0 -
+machine_settle 15 0 0 0 0 -
+work_light 12 0 0 1050 100 E
+north_again 1 0 0 -1050 -100 -
+back_to_hall 55 0 -1 0 0 -
+stores_portal 86 1 0 0 0 -
+stores_stop 15 0 0 0 0 -
+case_approach 27 0 -1 0 0 -
+case_stop 14 0 0 0 0 -
+pickup 12 0 0 -805 265 E
+reset_look 1 0 0 805 -265 -
+store_enter 29 0 -1 0 0 -
+set_down 16 0 0 0 0 G
+store_leave 53 0 1 0 0 -
+exit_walk 53 1 0 0 0 -
+exit_stop 14 0 0 0 0 -
+# Hold the exit position to complete the 60-second regression trace.
+hold_exit 2525 0 0 0 0 -

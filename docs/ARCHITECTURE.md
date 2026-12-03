@@ -85,3 +85,7 @@ The physics controller uses Jolt CharacterVirtual, a fixed tick input state and 
 ## Audio and gameplay events
 
 The optional miniaudio module owns the device, decoders, mixer buses and fixed PCM transport ring. Game-thread commands prepare sources and controls; the device callback only copies prepared samples. Steam Audio is a separate optional producer-side DSP path. Jolt geometry queries and the bounded contact listener feed the audio event layer outside the callback. Scene v1 stores relative sample paths, deterministic event selection state, bus gains and ambience-zone descriptions. The ECS/session path turns movement, landing, interaction, trigger and collision state into named events; headless replay uses the same mixer and serializes the selected variant. See [Audio](AUDIO.md) for limitations and playback scope.
+
+## Industrial plant evidence path
+
+The standalone example generates reusable glTF geometry, scene v1 and its local audio resources without a renderer dependency in the generator. The optional interaction `lift` field sets the vertical clearance in metres while `travel` remains the duration in seconds. Movement and interaction ray queries ignore trigger sensors. The headless industrial replay drives the existing controller and interaction system at 60 Hz with recorded input segments, and renders audio through the normal offline mixer. It records player positions, target states, interaction events, selected audio variants and PCM energy. Separate Filament offscreen commands measure the same scene from three fixed camera stops.

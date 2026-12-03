@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="538" viewBox="0 0 1000 538">
+<title>NACHTKERN DESCENT – Industrial Plant</title>
+<rect width="100%" height="100%" fill="#111215"/>
+<g font-family="sans-serif" fill="#e9ebef">
+<text x="36" y="52" font-size="30" font-weight="bold">NACHTKERN DESCENT · Industrial Plant</text>
+<text x="36" y="84" font-size="15">Median of three repeats · GPU Vulkan offscreen benchmark · lower frame time is better</text>
+<text x="118" y="119" font-size="13">PRESET</text><text x="325" y="119" font-size="13">FRAME P50</text><text x="465" y="119" font-size="13">FRAME P95</text><text x="605" y="119" font-size="13">GPU P50</text><text x="745" y="119" font-size="13">BATCHED FPS</text><text x="875" y="119" font-size="13">PEAK RSS</text>
+<rect x="27" y="131" width="946" height="114" rx="8" fill="#22242a"/>
+<text x="43" y="156" font-size="15" fill="#ef5264">1080p</text>
+<text x="118" y="156" font-size="14">Low</text>
+<text x="325" y="156" font-size="14">0.89 ms</text>
+<text x="465" y="156" font-size="14">1.15 ms</text>
+<text x="605" y="156" font-size="14">0.51 ms</text>
+<text x="745" y="156" font-size="14">1274.5</text>
+<text x="875" y="156" font-size="14">92.5 MiB</text>
+<text x="118" y="180" font-size="14">Medium</text>
+<text x="325" y="180" font-size="14">0.96 ms</text>
+<text x="465" y="180" font-size="14">1.23 ms</text>
+<text x="605" y="180" font-size="14">0.54 ms</text>
+<text x="745" y="180" font-size="14">1224.4</text>
+<text x="875" y="180" font-size="14">92.6 MiB</text>
+<text x="118" y="204" font-size="14">High</text>
+<text x="325" y="204" font-size="14">0.95 ms</text>
+<text x="465" y="204" font-size="14">1.22 ms</text>
+<text x="605" y="204" font-size="14">0.54 ms</text>
+<text x="745" y="204" font-size="14">1215.2</text>
+<text x="875" y="204" font-size="14">92.6 MiB</text>
+<text x="118" y="228" font-size="14">Ultra</text>
+<text x="325" y="228" font-size="14">1.01 ms</text>
+<text x="465" y="228" font-size="14">1.31 ms</text>
+<text x="605" y="228" font-size="14">0.60 ms</text>
+<text x="745" y="228" font-size="14">1121.2</text>
+<text x="875" y="228" font-size="14">92.6 MiB</text>
+<rect x="27" y="257" width="946" height="114" rx="8" fill="#22242a"/>
+<text x="43" y="282" font-size="15" fill="#ef5264">1440p</text>
+<text x="118" y="282" font-size="14">Low</text>
+<text x="325" y="282" font-size="14">1.22 ms</text>
+<text x="465" y="282" font-size="14">1.51 ms</text>
+<text x="605" y="282" font-size="14">0.81 ms</text>
+<text x="745" y="282" font-size="14">902.8</text>
+<text x="875" y="282" font-size="14">92.5 MiB</text>
+<text x="118" y="306" font-size="14">Medium</text>
+<text x="325" y="306" font-size="14">1.28 ms</text>
+<text x="465" y="306" font-size="14">1.61 ms</text>
+<text x="605" y="306" font-size="14">0.88 ms</text>
+<text x="745" y="306" font-size="14">841.7</text>
+<text x="875" y="306" font-size="14">93.0 MiB</text>
+<text x="118" y="330" font-size="14">High</text>
+<text x="325" y="330" font-size="14">1.27 ms</text>
+<text x="465" y="330" font-size="14">1.57 ms</text>
+<text x="605" y="330" font-size="14">0.88 ms</text>
+<text x="745" y="330" font-size="14">857.8</text>
+<text x="875" y="330" font-size="14">92.8 MiB</text>
+<text x="118" y="354" font-size="14">Ultra</text>
+<text x="325" y="354" font-size="14">1.44 ms</text>
+<text x="465" y="354" font-size="14">1.73 ms</text>
+<text x="605" y="354" font-size="14">1.01 ms</text>
+<text x="745" y="354" font-size="14">736.5</text>
+<text x="875" y="354" font-size="14">92.6 MiB</text>
+<rect x="27" y="383" width="946" height="114" rx="8" fill="#22242a"/>
+<text x="43" y="408" font-size="15" fill="#ef5264">2160p</text>
+<text x="118" y="408" font-size="14">Low</text>
+<text x="325" y="408" font-size="14">2.16 ms</text>
+<text x="465" y="408" font-size="14">2.60 ms</text>
+<text x="605" y="408" font-size="14">1.70 ms</text>
+<text x="745" y="408" font-size="14">478.8</text>
+<text x="875" y="408" font-size="14">92.6 MiB</text>
+<text x="118" y="432" font-size="14">Medium</text>
+<text x="325" y="432" font-size="14">2.31 ms</text>
+<text x="465" y="432" font-size="14">2.72 ms</text>
+<text x="605" y="432" font-size="14">1.83 ms</text>
+<text x="745" y="432" font-size="14">455.3</text>
+<text x="875" y="432" font-size="14">92.7 MiB</text>
+<text x="118" y="456" font-size="14">High</text>
+<text x="325" y="456" font-size="14">2.29 ms</text>
+<text x="465" y="456" font-size="14">2.80 ms</text>
+<text x="605" y="456" font-size="14">1.83 ms</text>
+<text x="745" y="456" font-size="14">454.6</text>
+<text x="875" y="456" font-size="14">93.1 MiB</text>
+<text x="118" y="480" font-size="14">Ultra</text>
+<text x="325" y="480" font-size="14">3.00 ms</text>
+<text x="465" y="480" font-size="14">3.43 ms</text>
+<text x="605" y="480" font-size="14">2.51 ms</text>
+<text x="745" y="480" font-size="14">343.0</text>
+<text x="875" y="480" font-size="14">92.6 MiB</text>
+<text x="36" y="520" font-size="13" fill="#aeb4bf">AMD Radeon RX 9070 GRE (RADV GFX1201) · three fixed camera stops per repeat</text>
+</g></svg>

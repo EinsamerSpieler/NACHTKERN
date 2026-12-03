@@ -1017,7 +1017,7 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                         velocity[axis] = (feet[axis] - (*previous_audio_feet)[axis]) / seconds;
                     previous_audio_feet = feet;
                     std::string surface = "concrete";
-                    auto floor = simulation->raycast({feet[0], feet[1] + 0.1, feet[2]}, {0, -0.5, 0});
+                    auto floor = simulation->raycast({feet[0], feet[1] + 0.1, feet[2]}, {0, -0.5, 0}, 255, false);
                     if (floor && *floor) if (const auto entity = source.world.find((**floor).id); entity && entity->acoustic_material)
                         surface = entity->acoustic_material->surface;
                     const auto movement = input.crouch ? audio::Movement::crouch : input.sprint ? audio::Movement::sprint :
