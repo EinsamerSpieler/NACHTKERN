@@ -4,13 +4,13 @@
 
 # NACHTKERN Engine
 
-**Version 0.4.0 — Playable Tech Demo** · **Early Development / Pre-Alpha**
+**Version 0.5.0 — NACHTKERN Editor** · **Early Development / Pre-Alpha**
 
-NACHTKERN is a C++23 game engine for realistic 3D games and automated content development. Version 0.4.0 adds a playable underground industrial plant with modular PBR assets, interactive switches and doors, physics-driven object handling, ambient sound and a reproducible gameplay replay to the existing Vulkan renderer, spatial audio, EnTT scenes, glTF/GLB assets and Jolt Physics.
+NACHTKERN is a C++23 game engine for realistic 3D games and automated content development. Version 0.5.0 adds an optional native scene editor to the Vulkan renderer, EnTT scenes, glTF/GLB assets, Jolt Physics, spatial audio and the v0.4.0 playable industrial Tech Demo.
 
-## Native editor candidate
+## NACHTKERN Editor
 
-The `editor/v0.5.0` development branch adds the optional NACHTKERN Editor. The public engine version remains **0.4.0**. Build and launch the editor on a native Linux x86-64 Wayland session after preparing the graphics, physics and audio dependencies.
+Build and launch the optional NACHTKERN Editor on a native Linux x86-64 Wayland session after preparing the graphics, physics and audio dependencies.
 
 ```sh
 bash tools/fetch-editor.sh
@@ -19,7 +19,13 @@ cmake --build --preset linux-gpu-release
 bash tools/run-editor.sh --tech-demo
 ```
 
-The editor and CLI share [scene editing commands](docs/SCENE_EDITING.md). Press F5 to play an isolated scene snapshot and Escape to return to editing. See the [editor guide](docs/EDITOR.md), [candidate release notes](RELEASE_NOTES_v0.5.0.md), and [verification record](PROGRESS.md).
+The editor and CLI share [scene editing commands](docs/SCENE_EDITING.md). Press F5 to play an isolated scene snapshot and Escape to return to editing. See the [editor guide](docs/EDITOR.md), [v0.5.0 release notes](RELEASE_NOTES_v0.5.0.md), and [verification record](PROGRESS.md).
+
+| Empty editor | Loaded Tech Demo |
+|---|---|
+| ![NACHTKERN Editor with an empty scene](docs/evidence/v050/editor-idle.png) | ![NACHTKERN Editor showing the Tech Demo](docs/evidence/v050/editor-tech-demo.png) |
+
+These actual native Wayland screenshots are 1440 × 900 at 1× scale; see [capture details](docs/evidence/v050/README.md).
 
 ## Core build
 
@@ -142,7 +148,7 @@ Representative real Vulkan framebuffer captures from the 0.2.0 DESCENT matrix:
 
 ## Project status
 
-NACHTKERN remains **Early Development / Pre-Alpha**. Version 0.4.0 was verified on the recorded Linux x86-64 KDE Wayland host (Radeon RX 9070 GRE / Mesa RADV 26.3.1; PipeWire through PulseAudio), with the owner accepting the current footsteps and landing sounds as a known quality limitation. Further acoustic refinement is deferred to v0.8.0; this release does not claim that issue is resolved. Windows, XWayland rendering, other GPUs/audio devices and backends, game packaging, and HDR display output remain unverified or unsupported. The known RADV LeakSanitizer driver-unload allocation and process-scoped validation procedure are documented in [PROGRESS.md](PROGRESS.md). Historical releases and DESCENT benchmark records remain preserved. Read the [v0.4.0 release notes](RELEASE_NOTES_v0.4.0.md). The source is licensed under MPL-2.0; see [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+NACHTKERN remains **Early Development / Pre-Alpha**. The v0.5.0 editor was owner-accepted and its GPU Release and ASan/UBSan suites passed on the recorded Linux x86-64 KDE Wayland host (Radeon RX 9070 GRE / Mesa RADV 26.3.1; PipeWire through PulseAudio). The accepted v0.4.0 footsteps and landing sounds remain a known quality limitation, with refinement deferred to v0.8.0. Windows, XWayland rendering, other GPUs/audio devices and backends, non-1× display scales, and game packaging remain unverified or unsupported. Validation details and the process-local RADV LeakSanitizer setup are documented in [PROGRESS.md](PROGRESS.md). Actual editor-window captures are in [v0.5.0 evidence](docs/evidence/v050/README.md). Historical releases and DESCENT records remain preserved. Read the [v0.4.0 release notes](RELEASE_NOTES_v0.4.0.md). The source is licensed under MPL-2.0; see [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ### Spatial audio (NK-016–018)
 

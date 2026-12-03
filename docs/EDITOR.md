@@ -1,6 +1,6 @@
 # NACHTKERN Editor
 
-Build on Linux x86-64 in a native Wayland session. Prepare the graphics dependencies described in the README and extract the pinned editor sources.
+NACHTKERN Editor v0.5.0 is an optional C++23 editor for Linux x86-64 in a native Wayland session. Prepare the graphics dependencies described in the README and extract the pinned editor sources. The owner accepted the Tech Demo open, live transform, light edit, Play, Stop and return-to-editor flows on the native UI. See the [actual screenshots and capture limits](evidence/v050/README.md).
 
 ```sh
 bash tools/fetch-editor.sh
@@ -35,4 +35,4 @@ Run `ctest --preset linux-gpu-release -R '^editor_native$' --output-on-failure` 
 
 Select **Play** or press F5. Both use the same Play transition. Play starts from the selected scene camera, or the first perspective camera when a camera is unselected. The runtime takes over the editor window. Use W/A/S/D and mouse look, Space to jump, Shift to sprint, Ctrl to crouch, E to interact, G to drop, and F for the flashlight when the scene defines one. Click the **Stop** control in the play overlay or press Escape to return to the editor. Edits made before Play and their undo history are available when you return. Scene-open and Play-start failures appear in the editor status line and Console.
 
-Play uses the scene's optional runtime modules. Build with physics, audio and Steam Audio for the full v0.4.0 Tech Demo. Run `ctest --preset linux-gpu-release -R '^editor_play_isolation$|^industrial_demo_replay$' --output-on-failure` for repeated native Play/Stop and the full gameplay-route replay.
+Play uses the scene's optional runtime modules. Build with physics, audio and Steam Audio for the v0.4.0 Tech Demo. Run `ctest --preset linux-gpu-release -R '^editor_play_isolation$|^industrial_demo_replay$' --output-on-failure` for repeated native Play/Stop and the full gameplay-route replay.

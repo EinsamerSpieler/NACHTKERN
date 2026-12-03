@@ -422,7 +422,7 @@ The v0.4.0 renderer also failed compilation when optional physics or audio modul
 
 The two editor windows were sampled at 1440 × 900 during seconds 2.0–3.9 at a 60 FPS cap. The Play probe sampled 11.9 seconds and waits for GPU completion each presented frame. It presented 1,442 frames and received 2,265 PulseAudio callbacks with zero ring underrun frames. VRAM values are point-in-time RADV estimates, not peak values or guarantees. See `artifacts/v050/editor-{idle,tech-demo,play}-measure.json`. Final Wayland screenshots are `artifacts/v050/editor-idle.png` and `artifacts/v050/editor-tech-demo.png`. The banner candidate is `docs/branding/nachtkern-editor-v0.5.0-candidate.svg`. The candidate docs and lossless capture hashes are in `RELEASE_NOTES_v0.5.0.md` and `artifacts/v050/editor-captures-sha256.txt`.
 
-The technical gate is complete on the recorded Linux x86-64 KDE Wayland / RADV / PipeWire host. Owner editor acceptance and explicit release approval remain pending. The engine's reported version remains 0.4.0. The accepted footstep and landing acoustic-quality limitation remains scheduled for v0.8.0. Historical releases and DESCENT records are preserved.
+At this checkpoint, technical tests were complete on Linux x86-64 KDE Wayland / RADV / PipeWire, but owner interaction acceptance and release approval were still pending. The later v0.5.0 release verification section below records their completion. Historical releases and DESCENT records are preserved.
 
 ## v0.5.0 editor hotfix — 2026-12-03
 
@@ -442,4 +442,22 @@ The current Release editor build completed without compiler warnings. Full GPU R
 
 `bash tools/run-editor.sh --tech-demo` built with `ninja: no work to do`, opened `/home/nico/Dokumente/NACHTKERN/artifacts/tech-demo/plant.json`, and presented 197 frames through SDL3 3.4.20 / ImGui 1.92.5 / Vulkan RADV on native Wayland. The recorded geometry was 1440×900 logical and physical, scale 1×, DPI 1. The log is `artifacts/v050-hotfix/startup.log`. The session exposed no controllable native application surface, so actual mouse clicks, a live transform drag, direct-menu scene open, light-image comparison, Play overlay click, five manual Play/Stop cycles, maximized 2560×1440 layout and new screenshots remain **unverified**. Do not treat automated GUI startup or the old v0.5.0 screenshots as passing those checks.
 
-The user-facing acceptance remains pending for those interactive checks. Continue with the same `bash tools/run-editor.sh` binary path on the owner's Wayland desktop, capture before/after screenshots at 2560×1440 and at a resized window, then exercise the five reported controls through the visible UI. No merge, tag, publication or version promotion was performed for this hotfix.
+At this hotfix checkpoint, those interactive checks, version promotion and publication remained pending. The owner subsequently completed the six personal interaction checks and explicitly authorized release subject to final technical gates; see the v0.5.0 release verification section below.
+
+
+## v0.5.0 release verification — 2026-12-03
+
+The owner reported successful personal acceptance after hotfix commit `0d94b10`: sharp UI, opening the Tech Demo, immediate object transforms, light editing, Play and return to Editor. This closes the interactive acceptance gate on the owner’s native desktop. The recorded screenshots are actual KDE Spectacle captures from the editor, 1440 × 900 at 1× scale. They are documented at `docs/evidence/v050/`; no 2560 × 1440 or fractional-scale screenshot is claimed.
+
+### Final technical gates
+
+- ASan/UBSan CTest passed **28/28** with LeakSanitizer active (default options, `ASAN_OPTIONS` and `LSAN_OPTIONS` unset). The process-local RADV Vulkan driver preload was used for the known driver-unload allocation. Logs: `artifacts/v050-release/build-sanitize.log` and `ctest-sanitize.log`.
+- On the final versioned source, Vulkan Core and Synchronization Validation completed on Debug and Release renderer plus editor/Play paths with no Vulkan validation diagnostics. Renderer/reference coverage ran ten Vulkan instances per build configuration. The final helper passed four editor Vulkan instances per configuration, including two Play/Stop cycles. A previous combined Debug editor run had a timing-sensitive interaction probe failure without a Vulkan diagnostic; the isolated rerun and final full Debug run passed. Log: `artifacts/v050-release-final/vulkan-validation.log`; detailed instance logs are under `artifacts/v050/nk023-vulkan-baseline/`.
+- The Debug Play rerun recorded a live Vulkan presentation on RADV, Jolt player control and interaction probe, PulseAudio/PipeWire playback with zero ring underrun frames, and scene mutation inside the isolated runtime snapshot. Release Play validation also passed.
+- Public product claims are limited to the owner-accepted UI flows and automated evidence listed above. Remaining limits include Linux native Wayland only, unverified other GPUs/platforms/audio backends and non-1× scale factors, glTF-authored visual material properties, and the accepted v0.4.0 footstep/landing audio quality limitation.
+
+The release commit and publication steps are recorded below after the local commit, fast-forward integration and GitHub release are complete. The untracked user files `scene.json` and `NACHTKERN Engine Logo.png` are preserved and excluded.
+
+### Versioned release build
+
+After updating CMake to 0.5.0, the first Release regression run caught `tests/cli.cmake` still asserting `0.4.0`. The expectation was updated to `0.5.0`; the complete Release CTest then passed **28/28**, as did the complete ASan/UBSan CTest with LeakSanitizer active (**28/28**). `build/gpu-release/nk --version` printed `0.5.0`. The versioned build and test logs are in `artifacts/v050-release-final/`. Both builds completed without compiler warning/error diagnostics.

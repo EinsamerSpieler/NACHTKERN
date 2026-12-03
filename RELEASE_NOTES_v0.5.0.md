@@ -1,30 +1,29 @@
 # NACHTKERN Engine v0.5.0 — NACHTKERN Editor
 
-Local release candidate for owner acceptance. NACHTKERN remains Early Development / Pre-Alpha. The engine and CLI report version 0.4.0 until promotion.
+**Early Development / Pre-Alpha.** This source release adds the optional native scene editor to the existing engine and v0.4.0 industrial Tech Demo. It does not include binary packages.
 
-## Scene authoring
+## Editor
 
-- The CLI and editor share transactional scene v1 commands for entity and component edits, hierarchy changes, subtree duplication and deletion, and asset references.
-- The editor supports grouped undo and redo, dirty state, and atomic Save and Save As. Scene files and asset paths retain their existing format.
-- The new `nk scene commands` entry point returns structured JSON. The verified native editor and CLI produced identical saved bytes for the same transform edit.
+- Open the existing v0.4.0 Tech Demo directly from **File → Open Tech Demo**. The editor loads its models, materials and scene lights.
+- Move, rotate and scale selected entities with a live viewport update while dragging. Each completed drag is one undo step.
+- Edit supported scene light properties and see the updated lighting in the viewport without reloading model assets.
+- Use **Play** or F5 to enter the same isolated runtime. Stop from the play overlay or press Escape to return to the edit scene with its unsaved edits, selection and undo history intact.
+- Open Scene reports validation and asset-loading errors in the editor status area and Console.
 
-## Native editor
+The owner personally accepted these six interactive behaviors on the native editor after hotfix commit `0d94b10`. Automated native editor and Play/Stop isolation tests also pass. See [the editor guide](docs/EDITOR.md) and [verification record](PROGRESS.md).
 
-- Optional C++23 editor with SDL3 3.4.20 and Dear ImGui 1.92.5. Filament renders the scene viewport and interface through the native Wayland Vulkan swapchain.
-- Scene Hierarchy, Inspector, Asset Browser, and Console share a single adjustable layout. The viewport supports a perspective camera, GPU picking, local and world transform axes, snapping, and lighting and collider guides.
-- Open the v0.4.0 Tech Demo with `bash tools/run-editor.sh --tech-demo`. See the [editor guide](docs/EDITOR.md) for build options, controls and asset authoring limits.
+## Verification
 
-## Play mode
+- Linux x86-64, KDE Wayland, AMD Radeon RX 9070 GRE with Mesa RADV 26.3.1, and PipeWire through PulseAudio.
+- Full GPU Release and ASan/UBSan CTest suites passed 28/28. LeakSanitizer was active; the RADV driver library was preloaded process-locally as documented in the verification record.
+- Vulkan Core and Synchronization Validation completed on Debug and Release renderer and editor/Play paths with no Vulkan validation diagnostics. A Debug Play smoke probe had one timing-sensitive interaction failure; the isolated rerun passed, and the Release Play validation passed.
+- The committed actual editor screenshots are 1440 × 900 at 1× scale. A separate 2560 × 1440 or fractional-scale screenshot comparison is not part of this verification record.
+- Actual editor captures are in [`docs/evidence/v050`](docs/evidence/v050/README.md).
 
-- Press F5 or select **Play** to run an isolated scene snapshot through the existing first-person runtime in the editor window.
-- Press Escape to return to the edit scene. Play/Stop preserves saved files, unsaved edits, selection, and undo history.
-- On the tested setup, Play exercised Vulkan presentation, Jolt physics, object pickup and drop, and the Steam Audio room profile through a PulseAudio device backed by PipeWire. The existing deterministic demo replay verified the full gate, light relay, room triggers and audio route.
+## Known limitations
 
-## Verification and limits
-
-- Linux x86-64 on KDE Wayland, an AMD Radeon RX 9070 GRE, and Mesa RADV 26.3.1-arch3.5. The GPU Debug, Release and ASan/UBSan CTest suites each passed 28 tests. A graphics and editor build with physics and audio disabled passed 19 tests.
-- Vulkan Core and synchronization validation passed 14 instances each in Debug and Release, including editor and Play/Stop. Existing PBR and lighting checks passed 27 image comparisons.
-- Visual material parameters remain authored in glTF. The inspector manages the scene's model references. The browser reports file and model metadata. The user-facing layout uses adjustable splitters and project-local persistence.
-- Footstep and landing cues retain the accepted v0.4.0 acoustic quality limitation. Further refinement is scheduled for v0.8.0. Other platforms, GPUs, desktop scale factors and audio backends remain unverified.
-
-See [PROGRESS.md](PROGRESS.md) for local Wayland screenshots, resource measurements, build logs, and the remaining acceptance gate. Dependency and license details are in [Dependencies](docs/DEPENDENCIES.md) and [Third-party notices](THIRD_PARTY_NOTICES.md).
+- NACHTKERN remains **Early Development / Pre-Alpha**. This release has no game binary or packaging workflow.
+- Windows, XWayland, other GPU vendors, audio backends and non-1× desktop scale factors are unverified.
+- Scene material properties are authored in the referenced glTF/GLB assets; the editor manages scene model references rather than individual material parameters.
+- Footstep and landing cues retain the owner-accepted v0.4.0 acoustic quality limitation. Further refinement is planned for v0.8.0.
+- The current editor evidence contains native 1440 × 900 screenshots; it does not claim a 2560 × 1440 screenshot comparison.
