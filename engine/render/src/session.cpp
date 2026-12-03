@@ -11,6 +11,7 @@
 #ifdef NK_PHYSICS
 #include <nk/physics/physics.hpp>
 #include <nk/interaction/interaction.hpp>
+#include <nk/core/fixed_step.hpp>
 #endif
 
 #include "asset_manager.hpp"
@@ -908,7 +909,7 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
             });
 #endif
         auto last_frame = std::chrono::steady_clock::now();
-        const auto deadline = last_frame + 8s;
+        const auto deadline = last_frame + (request.smoke_interactions ? 20s : 8s);
         Extent previous{};
         bool confirmed_present = false;
         bool probe_requested = false;
@@ -929,10 +930,19 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
         auto action_feedback_expiry = std::chrono::steady_clock::time_point{};
         bool interaction_probe_rejected = false;
         bool jump_probe_saw_airborne = false;
+        bool jump_probe_was_airborne = false;
         unsigned jump_probe_airborne_frames = 0;
+        unsigned jump_probe_landings = 0;
+        std::size_t jump_phase_land_baseline = 0;
+        std::size_t jump_phase_footstep_baseline = 0;
+        std::uint64_t jump_walk_start_tick{};
+        std::size_t jump_probe_presteps{};
         const auto start = last_frame;
         while (window.poll()) {
             const auto now = std::chrono::steady_clock::now();
+#ifdef NK_PHYSICS
+            unsigned physics_ticks_this_frame{};
+#endif
             if (request.smoke && now >= deadline) return std::unexpected("reference window timed out");
             const double seconds = std::min(0.1, std::chrono::duration<double>(now - last_frame).count());
             last_frame = now;
@@ -951,6 +961,7 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 }
                 auto frame = simulation->advance(seconds);
                 if (!frame) return std::unexpected(frame.error());
+                physics_ticks_this_frame = frame->ticks;
 #ifdef NK_AUDIO
                 audio_physics_tick += frame->ticks;
                 if (audio_events) {
@@ -1039,14 +1050,19 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
             }
 #endif
 #ifdef NK_AUDIO
-            if (audio_events && request.physics_camera && simulation) {
+            if (audio_events && request.physics_camera && simulation && physics_ticks_this_frame > 0) {
                 const auto character = simulation->character_state();
                 if (character) {
                     const auto feet = character->feet;
-                    world::Vec3 velocity{};
-                    if (previous_audio_feet && seconds > 0) for (unsigned axis=0; axis<3; ++axis)
-                        velocity[axis] = (feet[axis] - (*previous_audio_feet)[axis]) / seconds;
+                    const double audio_seconds = static_cast<double>(physics_ticks_this_frame) * core::FixedStep::step_seconds;
+                    const auto previous_feet = previous_audio_feet;
+                    world::Vec3 velocity = character->velocity;
+                    if (previous_feet && audio_seconds > 0) {
+                        velocity[0] = (feet[0] - (*previous_feet)[0]) / audio_seconds;
+                        velocity[2] = (feet[2] - (*previous_feet)[2]) / audio_seconds;
+                    }
                     previous_audio_feet = feet;
+                    const bool audio_grounded = character->grounded && !character->jumping;
                     std::string surface = "concrete";
                     auto floor = simulation->raycast({feet[0], feet[1] + 0.1, feet[2]}, {0, -0.5, 0}, 255, false);
                     if (floor && *floor) if (const auto entity = source.world.find((**floor).id); entity && entity->acoustic_material)
@@ -1057,16 +1073,23 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                     auto landing_speed = simulation->consume_character_landing_speed();
                     if (!landing_speed) return std::unexpected(landing_speed.error());
                     const auto audio_record_count = audio_events->records().size();
-                    auto audio_update = audio_events->update_player(seconds, interaction_tick, feet, velocity,
-                        character->grounded, movement, surface, *landing_speed);
+                    auto audio_update = audio_events->update_player(audio_seconds, audio_physics_tick, feet, velocity,
+                        audio_grounded, movement, surface, *landing_speed);
                     if (!audio_update) return std::unexpected(audio_update.error());
-                    if (request.smoke_interactions && interaction_probe_stage >= 7 && !character->grounded) {
+                    const bool airborne = !character->grounded || character->jumping;
+                    if (request.smoke_interactions && (interaction_probe_stage == 7 || interaction_probe_stage == 8) && airborne) {
                         jump_probe_saw_airborne = true;
+                        jump_probe_was_airborne = true;
                         ++jump_probe_airborne_frames;
                         const auto& records = audio_events->records();
                         for (std::size_t record = audio_record_count; record < records.size(); ++record)
                             if (records[record].event.starts_with("footstep."))
                                 return std::unexpected("footstep emitted during the native Wayland jump probe");
+                    } else if (request.smoke_interactions && (interaction_probe_stage == 7 || interaction_probe_stage == 8) && jump_probe_was_airborne) {
+                        jump_probe_was_airborne = false;
+                        ++jump_probe_landings;
+                        if (jump_probe_landings < 3 && !window.request_jump_pulse())
+                            return std::unexpected("could not enqueue next native jump pulse");
                     }
                     (void)audio_events->update_zones(seconds, pose.eye);
                 }
@@ -1118,16 +1141,63 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                             if (!window.request_interaction_probe(next_is_interact)) return std::unexpected("could not enqueue next interaction probe");
                         }
                     } else if (interaction_probe_stage == 6) {
-                        if (!window.request_jump_probe()) return std::unexpected("could not enqueue native jump probe");
-                        interaction_probe_stage = 7;
-                    } else if (interaction_probe_stage == 7) {
+#ifdef NK_AUDIO
+                        if (!audio_events) return std::unexpected("native jump probe requires an available audio device");
+                        jump_phase_footstep_baseline = audio_events->records().size();
+#endif
+                        if (!window.request_forward_probe()) return std::unexpected("could not enqueue native pre-jump walk");
+                        jump_walk_start_tick = audio_physics_tick;
+                        interaction_probe_stage = 10;
+                    } else if (interaction_probe_stage == 10) {
+                        const auto walked_ticks = audio_physics_tick - jump_walk_start_tick;
+#ifdef NK_AUDIO
+                        if (!audio_events) return std::unexpected("native audio diagnostics require the scene audio system");
+                        const auto& records = audio_events->records();
+                        const auto steps = std::count_if(records.begin() + static_cast<std::ptrdiff_t>(jump_phase_footstep_baseline),
+                            records.end(), [](const auto& event) { return event.event.starts_with("footstep."); });
+                        if (walked_ticks >= 45 && steps == 0)
+                            return std::unexpected("native jump probe did not create a pre-jump grounded footstep");
+                        if (walked_ticks >= 45 && steps > 0) {
+                            jump_phase_land_baseline = records.size();
+                            jump_probe_presteps = static_cast<std::size_t>(steps);
+#else
+                        if (walked_ticks >= 45) {
+#endif
+                            if (!window.request_jump_probe()) return std::unexpected("could not enqueue native jump probe");
+                            interaction_probe_stage = 7;
+                        }
+                    } else if (interaction_probe_stage == 7 || interaction_probe_stage == 8) {
                         const auto character = simulation->character_state();
                         if (!character) return std::unexpected(character.error());
-                        if (jump_probe_saw_airborne && jump_probe_airborne_frames >= 10 && character->grounded) {
-                            if (!window.request_forward_release_probe()) return std::unexpected("could not release native jump movement probe");
-                            interaction_probe_stage = 8;
+                        if (jump_probe_landings >= 3 && jump_probe_airborne_frames >= 30 && character->grounded) {
+                            if (interaction_probe_stage == 7) {
+#ifdef NK_AUDIO
+                                const auto& records = audio_events->records();
+                                const auto landings = std::count_if(records.begin() + static_cast<std::ptrdiff_t>(jump_phase_land_baseline),
+                                    records.end(), [](const auto& event) { return event.event.starts_with("land."); });
+                                if (landings != 3) return std::unexpected("native walking jump probe did not emit exactly three landing events");
+#endif
+                                if (!window.request_jump_release() || !window.request_jump_probe(true))
+                                    return std::unexpected("could not start native sprint-jump probe");
+#ifdef NK_AUDIO
+                                jump_phase_land_baseline = records.size();
+#endif
+                                jump_probe_landings = 0;
+                                jump_probe_airborne_frames = 0;
+                                jump_probe_was_airborne = false;
+                                interaction_probe_stage = 8;
+                            } else {
+#ifdef NK_AUDIO
+                                const auto& records = audio_events->records();
+                                const auto landings = std::count_if(records.begin() + static_cast<std::ptrdiff_t>(jump_phase_land_baseline),
+                                    records.end(), [](const auto& event) { return event.event.starts_with("land."); });
+                                if (landings != 3) return std::unexpected("native sprint-jump probe did not emit exactly three landing events");
+#endif
+                                if (!window.request_jump_release(true)) return std::unexpected("could not release native sprint-jump probe");
+                                interaction_probe_stage = 9;
+                            }
                         }
-                    } else if (interaction_probe_stage == 8 && !window.request_close()) {
+                    } else if (interaction_probe_stage == 9 && !window.request_close()) {
                         return std::unexpected("could not close interaction smoke window");
                     }
                 } else if (!probe_requested) {
@@ -1139,8 +1209,8 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
             }
         }
         if (request.smoke && request.smoke_interactions &&
-            (!confirmed_present || !interaction_probe_requested || interaction_probe_stage != 8 || !interaction_probe_rejected ||
-                !jump_probe_saw_airborne || jump_probe_airborne_frames < 10))
+            (!confirmed_present || !interaction_probe_requested || interaction_probe_stage != 9 || !interaction_probe_rejected ||
+                !jump_probe_saw_airborne || jump_probe_airborne_frames < 30 || jump_probe_landings != 3))
             return std::unexpected("native interaction and airborne-audio smoke incomplete");
         if (request.smoke && !request.smoke_interactions && (!confirmed_present || !probe_applied || !flashlight_probe))
             return std::unexpected("reference presentation or input probe incomplete");
@@ -1153,6 +1223,10 @@ world::Result<std::string> run_scene(world::Scene& source, const SceneRequest& r
                 report["final_hands_empty"] = !held_item;
                 report["jump_airborne_audio_checked"] = jump_probe_saw_airborne;
                 report["airborne_frames_checked"] = jump_probe_airborne_frames;
+                report["landing_transitions_checked"] = jump_probe_landings;
+#ifdef NK_AUDIO
+                report["pre_jump_footstep_events"] = jump_probe_presteps;
+#endif
             }
             if (has_flashlight && !request.smoke_interactions) report["flashlight_probe"] = flashlight_probe;
         }

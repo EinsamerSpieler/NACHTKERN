@@ -32,7 +32,7 @@ struct CharacterInput {
     double forward{}, right{}, mouse_x{}, mouse_y{};
     bool jump{}, sprint{}, crouch{};
 };
-struct CharacterState { Vec3 feet; bool grounded; bool crouched; };
+struct CharacterState { Vec3 feet; bool grounded; bool crouched; Vec3 velocity{}; bool jumping{}; };
 class PhysicsWorld final {
 public:
     static Result<std::unique_ptr<PhysicsWorld>> create(Vec3 gravity = {0, -9.81, 0}, unsigned capacity = 4096);

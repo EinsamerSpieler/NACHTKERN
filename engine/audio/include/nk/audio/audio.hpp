@@ -7,6 +7,7 @@
 #include <functional>
 #include <nk/world/camera.hpp>
 #include <memory>
+#include <optional>
 #include <span>
 #include <map>
 

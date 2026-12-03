@@ -48,7 +48,7 @@ for surface in ("concrete", "metal", "wood", "gravel"):
             "variants": [{"asset": f"step-{surface}-{variant}.wav", "volume": 1.0 - 0.06 * variant,
                           "pitch": 0.96 + 0.04 * variant} for variant in range(3)]})
     events.append({"name": f"land.{surface}", "bus": "sfx", "volume": 1.25,
-        "variants": [{"asset": f"step-{surface}-{variant}.wav", "volume": 1.2, "pitch": 0.78 + 0.06 * variant}
+        "variants": [{"asset": f"impact-{surface}-{variant}.wav", "volume": 1.2, "pitch": 0.78 + 0.06 * variant}
                      for variant in range(3)]})
 for surface in ("concrete", "metal", "wood", "gravel"):
     events.append({"name": f"impact.{surface}", "bus": "sfx", "volume": 0.8,

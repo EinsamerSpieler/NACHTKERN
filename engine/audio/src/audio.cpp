@@ -605,7 +605,7 @@ world::Result<void> EventSystem::update_player(double dt, std::uint64_t tick, wo
     if (!(dt > 0 && dt <= 0.1) || !std::isfinite(dt) || !std::ranges::all_of(position, [](double v){return std::isfinite(v);}) ||
         !std::ranges::all_of(velocity, [](double v){return std::isfinite(v);})) return std::unexpected("invalid audio movement sample");
     if (!std::isfinite(landing_speed) || landing_speed < 0) return std::unexpected("invalid landing speed");
-    if (grounded && landing_speed > 0.25) {
+    if (landing_speed > 0.25) {
         const auto impact = static_cast<float>(std::clamp(landing_speed / 3.0, 0.25, 2.0));
         if (auto result = emit("land", surface, position, tick, impact); !result && result.error().find("not configured") == std::string::npos) return result;
         step_distance_ = 0;

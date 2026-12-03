@@ -106,7 +106,15 @@ bool Window::request_interaction_probe(bool interact) const {
     return SDL_PushEvent(&key);
 }
 
-bool Window::request_jump_probe() const {
+bool Window::request_forward_probe() const {
+    SDL_Event key{};
+    key.type = SDL_EVENT_KEY_DOWN;
+    key.key.windowID = SDL_GetWindowID(window_);
+    key.key.scancode = SDL_SCANCODE_W;
+    return SDL_PushEvent(&key);
+}
+
+bool Window::request_jump_probe(bool sprint) const {
     SDL_Event move{};
     move.type = SDL_EVENT_KEY_DOWN;
     move.key.windowID = SDL_GetWindowID(window_);
@@ -115,15 +123,38 @@ bool Window::request_jump_probe() const {
     jump.type = SDL_EVENT_KEY_DOWN;
     jump.key.windowID = move.key.windowID;
     jump.key.scancode = SDL_SCANCODE_SPACE;
-    return SDL_PushEvent(&move) && SDL_PushEvent(&jump);
+    if (!SDL_PushEvent(&move)) return false;
+    if (sprint) {
+        SDL_Event fast{};
+        fast.type = SDL_EVENT_KEY_DOWN;
+        fast.key.windowID = move.key.windowID;
+        fast.key.scancode = SDL_SCANCODE_LSHIFT;
+        if (!SDL_PushEvent(&fast)) return false;
+    }
+    return SDL_PushEvent(&jump);
 }
 
-bool Window::request_forward_release_probe() const {
+bool Window::request_jump_pulse() const {
+    SDL_Event key{};
+    key.type = SDL_EVENT_KEY_UP;
+    key.key.windowID = SDL_GetWindowID(window_);
+    key.key.scancode = SDL_SCANCODE_SPACE;
+    if (!SDL_PushEvent(&key)) return false;
+    key.type = SDL_EVENT_KEY_DOWN;
+    return SDL_PushEvent(&key);
+}
+
+bool Window::request_jump_release(bool sprint) const {
     SDL_Event key{};
     key.type = SDL_EVENT_KEY_UP;
     key.key.windowID = SDL_GetWindowID(window_);
     key.key.scancode = SDL_SCANCODE_W;
-    return SDL_PushEvent(&key);
+    if (!SDL_PushEvent(&key)) return false;
+    if (sprint) {
+        key.key.scancode = SDL_SCANCODE_LSHIFT;
+        return SDL_PushEvent(&key);
+    }
+    return true;
 }
 
 bool Window::pixel_extent(Extent& extent) const {

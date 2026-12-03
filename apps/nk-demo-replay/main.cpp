@@ -106,9 +106,10 @@ int main(int argc, char** argv) try {
                 const auto e = scene.world.find(floor->id);
                 if (e && e->acoustic_material) surface = e->acoustic_material->surface;
             }
-            checked(sounds.update_player(dt, tick, feet, velocity, player.grounded,
+            const auto landing_speed = checked(physics->consume_character_landing_speed());
+            checked(sounds.update_player(dt, tick, feet, velocity, player.grounded && !player.jumping,
                 (std::abs(keys.forward) > 0.001 || std::abs(keys.right) > 0.001) ?
-                    audio::Movement::walk : audio::Movement::idle, surface));
+                    audio::Movement::walk : audio::Movement::idle, surface, landing_speed));
             checked(sounds.update_zones(dt, pose.eye));
             checked(mixer->render(pcm));
             for (const auto sample : pcm) energy += sample*sample;

@@ -39,7 +39,7 @@ for event in audio["events"]:
     if event["name"] == "door":
         event["volume"] = 0.45
         event["variants"] = [{"asset": door_sample.name, "volume": 1.0, "pitch": 1.0}]
-    elif event["name"].startswith(("footstep.", "land.")):
+    elif event["name"].startswith("footstep."):
         surface = event["name"].split(".")[1]
         if surface in real_footsteps:
             event["volume"] = 0.45

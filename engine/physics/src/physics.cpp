@@ -174,6 +174,7 @@ struct PhysicsWorld::Impl {
         double yaw{}, pitch{}, bob_phase{};
         bool crouched{}, jump_pending{};
         bool grounded{};
+        bool jumping{};
         double landing_speed{};
     };
     std::optional<Character> character;
@@ -197,12 +198,17 @@ struct PhysicsWorld::Impl {
         const auto current = body.GetLinearVelocity();
         body.UpdateGroundVelocity();
         const auto support = body.GetGroundVelocity();
-        const bool grounded_before = body.GetGroundState() == JPH::CharacterBase::EGroundState::OnGround &&
-            current.GetY() - support.GetY() < 0.1f;
+        const double current_vertical = static_cast<double>(current.GetY() - support.GetY());
+        const bool grounded_before = c.grounded &&
+            body.GetGroundState() == JPH::CharacterBase::EGroundState::OnGround &&
+            current_vertical < 0.1;
         auto velocity = grounded_before ? support : JPH::Vec3(0, current.GetY(), 0);
-        if (grounded_before && c.jump_pending && !c.crouched)
+        const bool takeoff = grounded_before && c.jump_pending && !c.crouched;
+        if (takeoff) {
+            c.jumping = true;
             velocity += JPH::Vec3(0, static_cast<float>(c.settings.jump_speed), 0);
-        c.jump_pending = false;
+        }
+        if (takeoff) c.jump_pending = false;
         body.SetLinearVelocity(velocity + gravity * tick + c.horizontal);
         body.ExtendedUpdate(tick, gravity, {}, {}, CharacterFilter{}, {}, {}, scratch);
         body.UpdateGroundVelocity();
@@ -211,9 +217,13 @@ struct PhysicsWorld::Impl {
         const bool grounded_after = body.GetGroundState() == JPH::CharacterBase::EGroundState::OnGround &&
             after_velocity.GetY() - after_support.GetY() < 0.1f;
         const double incoming_vertical = static_cast<double>(velocity.GetY() + gravity.GetY() * tick - support.GetY());
-        if (!c.grounded && grounded_after && incoming_vertical < -0.25)
-            c.landing_speed = std::max(c.landing_speed, -incoming_vertical);
-        c.grounded = grounded_after;
+        if (!c.grounded && !takeoff && grounded_after && incoming_vertical < -0.25) {
+            // `incoming_vertical` is only the one-tick gravity increment when Jolt
+            // first resolves a contact. Preserve the pre-collision fall speed too.
+            c.landing_speed = std::max(c.landing_speed, std::max(-incoming_vertical, -current_vertical));
+            c.jumping = false;
+        }
+        c.grounded = grounded_after && !c.jumping;
         if (c.settings.head_bob && grounded_after) {
             const auto displacement = body.GetPosition() - c.previous;
             c.bob_phase += std::hypot(displacement.GetX(), displacement.GetZ()) * 12;
@@ -330,7 +340,9 @@ Result<CharacterState> PhysicsWorld::character_state() const {
     if (!impl_->character) return std::unexpected("character missing");
     const auto& c = *impl_->character;
     const auto p = c.body->GetPosition();
-    return CharacterState{{p.GetX(), p.GetY(), p.GetZ()}, c.grounded, c.crouched};
+    const auto velocity = c.body->GetLinearVelocity();
+    return CharacterState{{p.GetX(), p.GetY(), p.GetZ()}, c.grounded, c.crouched,
+        {velocity.GetX(),velocity.GetY(),velocity.GetZ()},c.jumping};
 }
 Result<double> PhysicsWorld::consume_character_landing_speed() {
     if (!impl_->character) return std::unexpected("character missing");

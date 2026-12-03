@@ -49,9 +49,9 @@ int replay(int argc, char** argv) {
     if (!trace) { std::cerr << trace.error() << '\n'; return 1; }
     std::cout << "tick,x,y,z,grounded,crouched\n" << std::setprecision(9);
     for (std::size_t tick = 0; tick < trace->size(); ++tick) {
-        const auto& [feet, grounded, crouched] = (*trace)[tick];
-        std::cout << tick + 1 << ',' << feet[0] << ',' << feet[1] << ',' << feet[2]
-            << ',' << grounded << ',' << crouched << '\n';
+        const auto& state = (*trace)[tick];
+        std::cout << tick + 1 << ',' << state.feet[0] << ',' << state.feet[1] << ',' << state.feet[2]
+            << ',' << state.grounded << ',' << state.crouched << '\n';
     }
     return 0;
 }

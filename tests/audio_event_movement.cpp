@@ -42,7 +42,7 @@ void write_wav(const std::string& path, const std::vector<float>& pcm) {
 #ifdef NK_PHYSICS
 world::Scene* scene_for_material{};
 std::optional<world::Vec3> previous_feet;
-world::Scene physics_scene(bool wall, bool stairs, double spawn_height = 1.65) {
+world::Scene physics_scene(bool wall, bool stairs, double spawn_height = 1.65, double floor_size = 20) {
     world::Scene scene;
     auto add = [&](std::string id, world::Vec3 p, world::Vec3 dimensions, std::string surface) {
         world::Entity entity; entity.id = std::move(id); entity.name = surface;
@@ -51,7 +51,7 @@ world::Scene physics_scene(bool wall, bool stairs, double spawn_height = 1.65) {
         entity.acoustic_material->surface = std::move(surface);
         require(scene.world.create(entity).has_value(), "create test collision material");
     };
-    add("25000000-0000-4000-8000-000000000001", {0,-0.5,0}, {20,0.5,20}, "concrete");
+    add("25000000-0000-4000-8000-000000000001", {0,-0.5,0}, {floor_size,0.5,floor_size}, "concrete");
     if (wall) add("25000000-0000-4000-8000-000000000002", {0,1.3,-1.5}, {3,1.3,0.1}, "metal");
     if (stairs) {
         add("25000000-0000-4000-8000-000000000003", {0,0.09,-1.5}, {2,0.09,0.4}, "metal");
@@ -98,15 +98,17 @@ int main(int argc, char** argv) {
         const auto impact = simulation.consume_character_landing_speed();
         require(impact.has_value(), "consume Jolt landing impulse");
         const auto before = events.records().size();
-        require(events.update_player(dt,++tick,state->feet,velocity,state->grounded,gait,surface,*impact).has_value(),
+        require(events.update_player(dt,++tick,state->feet,velocity,state->grounded && !state->jumping,gait,surface,*impact).has_value(),
             "route grounded audio events");
         for (std::size_t i=before;i<events.records().size();++i) {
             const auto& record=events.records()[i];
             if (record.event.starts_with("footstep."))
-                require(state->grounded && std::hypot(velocity[0],velocity[2]) >= 0.15,
+                require(state->grounded && !state->jumping && std::hypot(velocity[0],velocity[2]) >= 0.15,
                     "footstep requires grounded physical movement");
             if (record.event.starts_with("land."))
-                require(state->grounded && *impact > 0.5, "landing event uses a Jolt impact transition");
+                require(*impact > 0.5, "landing event uses a Jolt impact transition");
+            if (record.event.starts_with("land."))
+                require(record.asset.starts_with("impact-"), "landing cue must use a distinct impact sample, not the footstep sample");
         }
         require((*mixer)->render(block).has_value(), "render engine mixer block");
         captured.insert(captured.end(),block.begin(),block.end());
@@ -139,6 +141,69 @@ int main(int argc, char** argv) {
     require(airborne_seen && land_after==land_before+1,"jump has no airborne steps and exactly one landing event");
     const auto jump_landing=events.records().back();
     require(jump_landing.event=="land.concrete" && jump_landing.intensity>0,"landing uses contact surface and measured fall speed");
+
+    auto repeated_scene = physics_scene(false,false,1.65,100);
+    auto repeated = create_physics(repeated_scene);
+    scene_for_material = &repeated_scene;
+    previous_feet.reset();
+    auto repeated_jumps = [&](bool sprint) {
+        const auto first = events.records().size();
+        const auto initial_lands = std::count_if(events.records().begin(),events.records().end(),
+            [](const auto& event) { return event.event.starts_with("land."); });
+        unsigned landings{};
+        bool jump_next = true;
+        for (unsigned frame=0; frame<900 && landings<3; ++frame) {
+            (void)drive(*repeated,{.forward=1,.jump=jump_next,.sprint=sprint},
+                sprint ? audio::Movement::sprint : audio::Movement::walk);
+            jump_next = false;
+            const auto recorded_lands = std::count_if(events.records().begin(),events.records().end(),
+                [](const auto& event) { return event.event.starts_with("land."); });
+            if (recorded_lands > initial_lands + static_cast<std::ptrdiff_t>(landings)) {
+                ++landings;
+                jump_next = landings < 3;
+            }
+        }
+        require(landings == 3, sprint ? "three consecutive sprint jumps complete" : "three consecutive walking jumps complete");
+        const auto& records = events.records();
+        const auto recorded = std::count_if(records.begin()+static_cast<std::ptrdiff_t>(first),records.end(),
+            [](const auto& event) { return event.event.starts_with("land."); });
+        require(recorded == 3, sprint ? "sprint jumps emit exactly three landing events" : "walking jumps emit exactly three landing events");
+        for (auto event=records.begin()+static_cast<std::ptrdiff_t>(first); event!=records.end(); ++event)
+            if (event->event.starts_with("land."))
+                require(event->asset.starts_with("impact-"), "repeated jump landing is not rendered with a footstep recording");
+    };
+    repeated_jumps(false);
+    repeated_jumps(true);
+
+    auto high_rate_scene = physics_scene(false,false,1.65,100);
+    auto high_rate = create_physics(high_rate_scene);
+    scene_for_material = &high_rate_scene;
+    previous_feet.reset();
+    const auto high_rate_first = events.records().size();
+    for (unsigned render=0; render<240; ++render) {
+        require(high_rate->character_input({.forward=1}).has_value(), "set 120 Hz render input");
+        const auto frame = high_rate->advance(1.0/120.0);
+        require(frame.has_value(), "advance 120 Hz rendered Jolt frame");
+        if (frame->ticks == 0) continue;
+        const double elapsed = static_cast<double>(frame->ticks)/60.0;
+        const auto state = high_rate->character_state();
+        require(state.has_value(), "read 120 Hz character state");
+        world::Vec3 velocity=state->velocity;
+        if (previous_feet) for (unsigned axis=0;axis<3;++axis)
+            velocity[axis]=(state->feet[axis]-(*previous_feet)[axis])/elapsed;
+        previous_feet=state->feet;
+        const auto impact=high_rate->consume_character_landing_speed();
+        require(impact.has_value(), "consume 120 Hz landing transition");
+        const auto before=events.records().size();
+        require(events.update_player(elapsed,++tick,state->feet,velocity,state->grounded && !state->jumping,
+            audio::Movement::walk,"concrete",*impact).has_value(), "route audio on actual 60 Hz Jolt ticks");
+        for (std::size_t i=before;i<events.records().size();++i)
+            if (events.records()[i].event.starts_with("footstep."))
+                require(state->grounded && !state->jumping, "120 Hz rendering never routes airborne footsteps");
+    }
+    require(std::any_of(events.records().begin()+static_cast<std::ptrdiff_t>(high_rate_first),events.records().end(),
+        [](const auto& event) { return event.event=="footstep.concrete.walk"; }),
+        "120 Hz render updates preserve grounded step accumulation across zero-tick frames");
 
     // Free fall with input held is silent until Jolt reports grounded contact.
     auto falling_scene=physics_scene(false,false);

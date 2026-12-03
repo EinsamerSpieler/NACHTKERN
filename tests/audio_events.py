@@ -38,8 +38,11 @@ with tempfile.TemporaryDirectory(prefix="nk-audio-events-") as temporary:
     require(any(",footstep.concrete.sprint,concrete," in line for line in movement_events), "grounded sprint event absent")
     require(any(",footstep.concrete.crouch,concrete," in line for line in movement_events), "grounded crouch event absent")
     require(any(",footstep.metal.walk,metal," in line for line in movement_events), "stair surface event absent")
-    require(sum(",land.concrete,concrete," in line for line in movement_events) == 2,
-        "jump and high fall must each produce one material-specific landing")
+    require(sum(",land.concrete,concrete," in line for line in movement_events) == 8,
+        "single jump, high fall, and repeated walk/sprint jumps must each produce one material-specific landing")
+    land_rows = [line.split(",") for line in movement_events[1:] if ",land." in line]
+    require(len(land_rows) == 8 and all(row[3].startswith("impact-") for row in land_rows),
+        "landing cues must use distinct impact samples instead of footstep recordings")
     movement_raw = movement_wav.read_bytes()
     require(movement_raw[:4] == b"RIFF" and movement_raw[8:12] == b"WAVE", "Jolt audio proof is not WAV")
     movement_data = next((movement_raw[o+8:o+8+struct.unpack_from("<I", movement_raw, o+4)[0]]
